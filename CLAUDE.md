@@ -4,10 +4,11 @@
 
 ## 프로젝트 개요
 
-**wallet_card_dashboard** - 부부의 금융 거래 내역(카드, 은행, 상품권, 투자)을 통합하여 지출/소득을 분석하는 모바일 웹 앱
+**wallet_card_dashboard** - 금융 거래 내역(카드, 은행, 상품권, 투자)을 통합하여 지출/소득을 분석하는 모바일 웹 앱
 
 - **배포 URL:** https://wallet-terry-lynn.vercel.app
-- **타겟 유저:** 부부 2인 (향후 SaaS로 확장 예정)
+- **계정 유형:** 2인 계정 (Terry & Lynn) / 1인 계정 (테스트)
+- **계정 모드:** 가입 시 결정, 고정됨 (전환 불가)
 
 ## 핵심 문서
 
@@ -68,15 +69,17 @@ src/
 │   │   ├── classify/       # 재분류 API
 │   │   ├── mappings/       # 매핑 관리 API
 │   │   └── transactions/   # CRUD API
+│   ├── expense/            # 지출 내역
 │   ├── dashboard/          # 지출 분석 화면
 │   ├── income/             # 소득 내역 + 분석
 │   ├── household/          # 가계분석 (소득+지출 통합)
 │   ├── investment/         # 투자 현황 (예정)
-│   └── page.tsx            # 지출 내역 (메인)
+│   └── page.tsx            # 랜딩 페이지 (계정 선택 / 리다이렉트)
 ├── components/
 │   ├── dashboard/          # 차트 컴포넌트 (DashboardPageContent)
 │   ├── transactions/       # 거래 컴포넌트 (TransactionPageContent)
 │   ├── layout/             # 공통 레이아웃 (SharedHeader, SharedBottomNav)
+│   ├── landing/            # 계정 선택 화면 (ModeSelector)
 │   ├── Providers.tsx       # 전역 프로바이더 (QueryClient, AppContext)
 │   ├── DataPrefetcher.tsx  # 앱 레벨 프리페칭 (성능 최적화)
 │   ├── settings/           # 설정 컴포넌트
@@ -118,7 +121,7 @@ CREATE TABLE transactions (
     amount INTEGER NOT NULL,
     category TEXT NOT NULL,
     source_type TEXT NOT NULL,
-    owner TEXT NOT NULL,           -- 'husband' | 'wife'
+    owner TEXT NOT NULL,           -- 'husband' | 'wife' | 'solo'
     transaction_type TEXT NOT NULL, -- 'expense' | 'income'
     is_deleted BOOLEAN DEFAULT FALSE,
     file_id UUID REFERENCES uploaded_files(id)
@@ -127,6 +130,19 @@ CREATE TABLE transactions (
 -- 매핑
 CREATE TABLE category_mappings (pattern, category, source, match_count, owner);
 CREATE TABLE merchant_name_mappings (original_pattern, preferred_name, match_count, owner);
+```
+
+## 계정 모드
+
+| 모드 | Owner 값 | UI 특성 |
+|------|----------|---------|
+| 2인 (couple) | husband, wife | Owner 탭 표시, 계정 전환 가능 |
+| 1인 (single) | solo | Owner 탭 숨김, 계정 전환 없음 |
+
+```typescript
+// src/types/index.ts
+type Owner = 'husband' | 'wife' | 'solo';
+type AccountMode = 'single' | 'couple';
 ```
 
 ## 카테고리 (23개)

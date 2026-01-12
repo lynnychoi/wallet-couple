@@ -2,7 +2,7 @@
  * 데이터 로더(파서) 관련 타입 정의
  */
 
-import type { ParsedTransaction, ParseResult, SourceType } from '@/types';
+import type { ParsedTransaction, ParseResult, SourceType, Owner } from '@/types';
 
 /** 파서 인터페이스 - Strategy Pattern */
 export interface Parser {
@@ -23,8 +23,8 @@ export type ExcelRow = (string | number | null | undefined)[];
 export interface ParseOptions {
   /** 파일명 (파서 선택에 사용) */
   fileName: string;
-  /** 소유자 (husband/wife) */
-  owner: 'husband' | 'wife';
+  /** 소유자 (husband/wife/solo) */
+  owner: Owner;
   /** 시트 인덱스 (기본값: 0) */
   sheetIndex?: number;
   /** 비밀번호 (암호화된 파일용) */

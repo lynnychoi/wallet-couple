@@ -24,6 +24,7 @@ export function SharedHeader() {
     selectedOwner,
     setSelectedOwner,
     currentUser,
+    accountMode,
   } = useAppContext();
 
   return (
@@ -50,38 +51,43 @@ export function SharedHeader() {
 
         {/* Owner 선택 + 사용자 설정 */}
         <div className="flex gap-1 shrink-0 items-center">
-          <button
-            onClick={() => setSelectedOwner(null)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-              selectedOwner === null
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-500'
-            }`}
-          >
-            전체
-          </button>
-          <button
-            onClick={() => setSelectedOwner('husband')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-              selectedOwner === 'husband'
-                ? 'text-white'
-                : 'bg-slate-100 text-slate-500'
-            }`}
-            style={selectedOwner === 'husband' ? { backgroundColor: owner.husband } : undefined}
-          >
-            남편
-          </button>
-          <button
-            onClick={() => setSelectedOwner('wife')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-              selectedOwner === 'wife'
-                ? 'text-white'
-                : 'bg-slate-100 text-slate-500'
-            }`}
-            style={selectedOwner === 'wife' ? { backgroundColor: owner.wife } : undefined}
-          >
-            아내
-          </button>
+          {/* Owner 선택 - 2인 모드에서만 표시 */}
+          {accountMode === 'couple' && (
+            <>
+              <button
+                onClick={() => setSelectedOwner(null)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  selectedOwner === null
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                전체
+              </button>
+              <button
+                onClick={() => setSelectedOwner('husband')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  selectedOwner === 'husband'
+                    ? 'text-white'
+                    : 'bg-slate-100 text-slate-500'
+                }`}
+                style={selectedOwner === 'husband' ? { backgroundColor: owner.husband } : undefined}
+              >
+                남편
+              </button>
+              <button
+                onClick={() => setSelectedOwner('wife')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+                  selectedOwner === 'wife'
+                    ? 'text-white'
+                    : 'bg-slate-100 text-slate-500'
+                }`}
+                style={selectedOwner === 'wife' ? { backgroundColor: owner.wife } : undefined}
+              >
+                아내
+              </button>
+            </>
+          )}
 
           {/* 사용자 설정 드롭다운 */}
           <SettingsDropdown onUploadClick={() => fileUploaderRef.current?.trigger()} />

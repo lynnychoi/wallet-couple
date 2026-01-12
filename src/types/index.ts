@@ -57,8 +57,11 @@ export type ExpenseCategory = (typeof ALL_EXPENSE_CATEGORIES)[number];
 /** 거래 유형 */
 export type TransactionType = 'expense' | 'income';
 
-/** 거래 내역 소유자 (부부 구분) */
-export type Owner = 'husband' | 'wife';
+/** 거래 내역 소유자 (부부 구분 + 1인 모드) */
+export type Owner = 'husband' | 'wife' | 'solo';
+
+/** 계정 모드 (1인/2인) */
+export type AccountMode = 'single' | 'couple';
 
 /** 데이터 소스 타입 */
 export type SourceType =

@@ -18,4 +18,5 @@ export const SOURCE_TYPE_NAMES: Record<string, string> = {
 export const OWNER_NAMES: Record<Owner, string> = {
   husband: '남편',
   wife: '아내',
+  solo: '나',
 };

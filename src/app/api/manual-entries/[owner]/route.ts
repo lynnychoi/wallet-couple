@@ -18,6 +18,7 @@ interface RouteContext {
 const OWNER_NAMES: Record<Owner, string> = {
   husband: '남편',
   wife: '아내',
+  solo: '나',
 };
 
 export async function GET(

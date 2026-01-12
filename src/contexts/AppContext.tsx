@@ -8,7 +8,10 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { getLastMonth, getAdjacentMonth } from '@/lib/utils/date';
 import { getPrefetchManager } from '@/lib/prefetch';
-import type { Owner } from '@/types';
+import type { Owner, AccountMode } from '@/types';
+
+/** localStorage 키 */
+const ACCOUNT_MODE_KEY = 'wallet_account_mode';
 
 /** 탭 타입 */
 export type TabType = 'expense' | 'income' | 'household' | 'investment';
@@ -28,6 +31,9 @@ interface AppContextType {
   setActiveTab: (tab: TabType) => void;
   /** 사용자 액션 알림 (프리페칭 우선순위 조정) */
   notifyUserAction: () => void;
+  /** 계정 모드 (1인/2인) */
+  accountMode: AccountMode;
+  setAccountMode: (mode: AccountMode) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -35,8 +41,38 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [selectedMonth, setSelectedMonth] = useState(getLastMonth);
   const [selectedOwner, setSelectedOwner] = useState<Owner | null>(null);
-  const [currentUser, setCurrentUser] = useState<Owner>('husband');
+  const [currentUser, setCurrentUserState] = useState<Owner>('husband');
   const [activeTab, setActiveTab] = useState<TabType>('expense');
+
+  // accountMode 상태 (localStorage에서 초기화)
+  const [accountMode, setAccountModeState] = useState<AccountMode>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(ACCOUNT_MODE_KEY);
+      return (saved as AccountMode) || 'couple';
+    }
+    return 'couple';
+  });
+
+  // currentUser 설정 (accountMode와 동기화)
+  const setCurrentUser = useCallback((user: Owner) => {
+    setCurrentUserState(user);
+  }, []);
+
+  // accountMode 변경 시 localStorage 저장 및 관련 상태 초기화
+  const setAccountMode = useCallback((mode: AccountMode) => {
+    setAccountModeState(mode);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(ACCOUNT_MODE_KEY, mode);
+    }
+    // 모드 전환 시 상태 초기화
+    if (mode === 'single') {
+      setCurrentUserState('solo');
+      setSelectedOwner(null);
+    } else {
+      setCurrentUserState('husband');
+      setSelectedOwner(null);
+    }
+  }, []);
 
   const goToPrevMonth = useCallback(() => {
     setSelectedMonth((m) => getAdjacentMonth(m, -1));
@@ -66,6 +102,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         activeTab,
         setActiveTab,
         notifyUserAction,
+        accountMode,
+        setAccountMode,
       }}
     >
       {children}

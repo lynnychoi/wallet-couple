@@ -1,6 +1,6 @@
 # Current_Status.md
 
-마지막 업데이트: 2026-01-11
+마지막 업데이트: 2026-01-13
 
 ## 현재 구현 상태
 
@@ -24,6 +24,7 @@
 | **queryKey 팩토리** | queryKeys.ts로 일관성 확보 |
 | **추세 캐싱** | stale-while-revalidate 패턴으로 빈 화면 방지 |
 | **AI 인사이트** | 가계분석 차트 AI 요약 (Claude API) |
+| **1인/2인 계정 지원** | 계정 유형별 데이터 분리 (couple/single) |
 
 ### 지원 소스 타입
 
@@ -39,7 +40,87 @@
 
 ---
 
-## 최근 작업 (2026-01-11)
+## 최근 작업 (2026-01-13)
+
+### 1인/2인 계정 지원 ✅
+
+#### 개념
+- **계정 유형은 가입 시점에 결정되고 고정됨** (전환 불가)
+- Terry&Lynn = 2인 계정 → 평생 2인 모드
+- 새로운 1인 유저 = 1인 계정 → 평생 1인 모드
+- 현재 랜딩 페이지는 "어떤 계정으로 들어갈지" 선택하는 **임시 UI**
+- 나중에 로그인 기능 구현 시 계정별 모드가 DB에 저장됨
+
+#### 타입 확장
+
+```typescript
+// src/types/index.ts
+export type Owner = 'husband' | 'wife' | 'solo';
+export type AccountMode = 'single' | 'couple';
+```
+
+#### 색상 시스템 확장
+
+```typescript
+// src/constants/colors.ts
+export const owner = {
+  husband: '#3B82F6',
+  wife: '#EC4899',
+  solo: '#6366F1',      // indigo-500
+  soloLight: '#E0E7FF',
+};
+```
+
+#### 전역 상태 확장
+
+```typescript
+// src/contexts/AppContext.tsx
+interface AppContextType {
+  accountMode: AccountMode;
+  setAccountMode: (mode: AccountMode) => void;
+  // 1인 모드일 때 currentUser = 'solo'
+}
+```
+
+#### UI 조건부 렌더링
+
+| 컴포넌트 | 2인 모드 | 1인 모드 |
+|----------|----------|----------|
+| SharedHeader Owner 탭 | 전체/남편/아내 | 숨김 |
+| SettingsDropdown 계정 전환 | 표시 | 숨김 |
+
+#### 신규/수정 파일
+
+| 파일 | 변경 내용 |
+|------|----------|
+| `src/types/index.ts` | Owner에 'solo' 추가, AccountMode 타입 추가 |
+| `src/constants/colors.ts` | solo 색상 추가 |
+| `src/contexts/AppContext.tsx` | accountMode 상태 추가, localStorage 연동 |
+| `src/app/page.tsx` | 조건부 랜딩/리다이렉트 로직 |
+| `src/components/landing/ModeSelector.tsx` | **신규** - 계정 선택 UI |
+| `src/components/landing/index.ts` | **신규** - export |
+| `src/components/layout/SharedHeader.tsx` | Owner 탭 조건부 표시 |
+| `src/components/settings/SettingsDropdown.tsx` | 계정 전환 조건부 표시 |
+| `src/lib/loaders/types.ts` | ParseOptions owner 타입 수정 |
+| `src/lib/ingestion/constants.ts` | OWNER_NAMES에 solo 추가 |
+| `src/app/api/manual-entries/[owner]/route.ts` | OWNER_NAMES에 solo 추가 |
+
+#### DB 마이그레이션
+
+```sql
+-- add_solo_owner_type
+ALTER TABLE transactions DROP CONSTRAINT transactions_owner_check;
+ALTER TABLE transactions ADD CONSTRAINT transactions_owner_check
+CHECK (owner = ANY (ARRAY['husband'::text, 'wife'::text, 'solo'::text]));
+```
+
+#### 테스트 데이터
+
+- solo owner로 80개 지출, 20개 소득 거래 생성 완료
+
+---
+
+## 이전 작업 (2026-01-11)
 
 ### 가계분석 AI 인사이트 기능 ✅
 

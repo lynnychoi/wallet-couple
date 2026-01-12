@@ -51,6 +51,8 @@ export const owner = {
   husbandLight: '#DBEAFE',
   wife: '#EC4899',          // 아내 (핑크)
   wifeLight: '#FCE7F3',
+  solo: '#6366F1',          // 1인 모드 (인디고)
+  soloLight: '#E0E7FF',
 } as const;
 
 // ============================================
@@ -189,9 +191,10 @@ export function getTransactionTypeColor(type: 'expense' | 'income'): string {
 /**
  * 소유자에 따른 색상 반환
  */
-export function getOwnerColor(ownerType: 'husband' | 'wife' | string): string {
+export function getOwnerColor(ownerType: 'husband' | 'wife' | 'solo' | string): string {
   if (ownerType === 'husband') return owner.husband;
   if (ownerType === 'wife') return owner.wife;
+  if (ownerType === 'solo') return owner.solo;
   return neutral.textSecondary;
 }
 

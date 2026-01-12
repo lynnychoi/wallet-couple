@@ -45,6 +45,16 @@ function FemaleIcon({ className }: { className?: string }) {
   );
 }
 
+/** 1인 모드 아이콘 */
+function SoloIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="7" r="4" />
+      <path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2" />
+    </svg>
+  );
+}
+
 interface SettingsDropdownProps {
   onUploadClick?: () => void;
 }
@@ -60,7 +70,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [desktopGuideOpen, setDesktopGuideOpen] = useState(false);
 
-  const { currentUser, setCurrentUser } = useAppContext();
+  const { currentUser, setCurrentUser, accountMode } = useAppContext();
   const { isInstallable, isInstalled, isIOS, isInstalling, isMounted, promptInstall } = usePWAInstall();
 
   // 외부 클릭 시 드롭다운 닫기
@@ -204,12 +214,18 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
       iosGuideOpen,
   });
 
-  // 현재 사용자 및 전환 대상 아이콘/텍스트
-  const CurrentIcon = currentUser === 'husband' ? MaleIcon : FemaleIcon;
+  // 현재 사용자 및 전환 대상 아이콘/텍스트 (모드에 따라 분기)
+  const CurrentIcon = accountMode === 'single'
+    ? SoloIcon
+    : (currentUser === 'husband' ? MaleIcon : FemaleIcon);
   const SwitchIcon = currentUser === 'husband' ? FemaleIcon : MaleIcon;
   const switchToText = currentUser === 'husband' ? '아내' : '남편';
-  const currentIconBgColor = currentUser === 'husband' ? 'bg-blue-500' : 'bg-pink-500';
-  const currentIconHoverColor = currentUser === 'husband' ? 'hover:bg-blue-600' : 'hover:bg-pink-600';
+  const currentIconBgColor = accountMode === 'single'
+    ? 'bg-indigo-500'
+    : (currentUser === 'husband' ? 'bg-blue-500' : 'bg-pink-500');
+  const currentIconHoverColor = accountMode === 'single'
+    ? 'hover:bg-indigo-600'
+    : (currentUser === 'husband' ? 'hover:bg-blue-600' : 'hover:bg-pink-600');
 
   return (
     <>
@@ -229,22 +245,26 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
             ref={dropdownRef}
             className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50"
           >
-            {/* 1. 계정 전환 */}
-            <button
-              onClick={handleSwitchUser}
-              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
-            >
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${currentUser === 'husband' ? 'bg-pink-100' : 'bg-blue-100'}`}>
-                <SwitchIcon className={`w-4 h-4 ${currentUser === 'husband' ? 'text-pink-600' : 'text-blue-600'}`} />
-              </div>
-              <div className="flex-1 text-left">
-                <p className="text-sm font-medium text-slate-900">계정 전환</p>
-                <p className="text-xs text-slate-500">{switchToText}(으)로 전환</p>
-              </div>
-              <ArrowRightLeft className="w-4 h-4 text-slate-400" />
-            </button>
+            {/* 1. 계정 전환 - 2인 모드에서만 표시 */}
+            {accountMode === 'couple' && (
+              <button
+                onClick={handleSwitchUser}
+                className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
+              >
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${currentUser === 'husband' ? 'bg-pink-100' : 'bg-blue-100'}`}>
+                  <SwitchIcon className={`w-4 h-4 ${currentUser === 'husband' ? 'text-pink-600' : 'text-blue-600'}`} />
+                </div>
+                <div className="flex-1 text-left">
+                  <p className="text-sm font-medium text-slate-900">계정 전환</p>
+                  <p className="text-xs text-slate-500">{switchToText}(으)로 전환</p>
+                </div>
+                <ArrowRightLeft className="w-4 h-4 text-slate-400" />
+              </button>
+            )}
 
-            <div className="border-t border-slate-100 my-1" />
+            {accountMode === 'couple' && (
+              <div className="border-t border-slate-100 my-1" />
+            )}
 
             {/* 2. 파일 관리 */}
             <button
