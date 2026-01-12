@@ -148,6 +148,7 @@ export function HouseholdDashboardContent() {
             expenseTotal={expenseTotal}
             month={selectedMonth}
             isLoading={isLoadingMonthly}
+            owner={selectedOwner || undefined}
           />
 
           {/* 월별 소득/지출 변화 (통합 차트) */}
@@ -157,6 +158,7 @@ export function HouseholdDashboardContent() {
             headerMonth={selectedMonth}
             period={period}
             onPeriodChange={setPeriod}
+            owner={selectedOwner || undefined}
           />
 
           {/* 월별 청구금액 비교 - Intersection Observer로 lazy load */}

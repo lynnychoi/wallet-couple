@@ -160,8 +160,8 @@ export function DualPieChartCard({
     );
   };
 
-  // 로딩 중이거나 데이터가 아직 없을 때 스켈레톤 표시
-  if (isLoading || hasNoData) {
+  // 로딩 중일 때만 스켈레톤 표시
+  if (isLoading) {
     return (
       <Card className="rounded-2xl">
         <CardHeader className="pb-2">
@@ -172,6 +172,53 @@ export function DualPieChartCard({
             <Skeleton className="flex-1 aspect-square rounded-full" />
             <Skeleton className="flex-1 aspect-square rounded-full" />
           </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // 데이터가 없을 때 빈 상태 표시
+  if (hasNoData) {
+    return (
+      <Card className="rounded-2xl">
+        <CardHeader className="pb-1">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-medium">
+              {formatYearMonth(month)} 소득/지출 비중
+            </CardTitle>
+            <span className="text-sm font-medium text-slate-400">
+              0원
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="px-1 pb-4">
+          <div className="flex gap-0">
+            {/* 소득 빈 도넛 */}
+            <div className="flex-1 flex flex-col items-center">
+              <div className="relative w-full aspect-square max-w-[180px] flex items-center justify-center">
+                <div className="w-[90%] h-[90%] rounded-full border-[20px] border-slate-100 flex items-center justify-center">
+                  <div className="text-center">
+                    <p className="text-[10px] text-emerald-600 font-medium">소득</p>
+                    <p className="text-xs font-bold text-slate-400">0원</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* 지출 빈 도넛 */}
+            <div className="flex-1 flex flex-col items-center">
+              <div className="relative w-full aspect-square max-w-[180px] flex items-center justify-center">
+                <div className="w-[90%] h-[90%] rounded-full border-[20px] border-slate-100 flex items-center justify-center">
+                  <div className="text-center">
+                    <p className="text-[10px] text-blue-600 font-medium">지출</p>
+                    <p className="text-xs font-bold text-slate-400">0원</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p className="text-center text-sm text-slate-400 mt-2">
+            해당 월에 거래 내역이 없습니다
+          </p>
         </CardContent>
       </Card>
     );

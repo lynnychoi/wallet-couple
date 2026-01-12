@@ -271,6 +271,14 @@ export function IncomeExpenseBarCard({
       .reduce((sum, d) => sum + (d.amount || 0), 0);
   }, [categoryChartData]);
 
+  // 기간 손익 통산 계산 (isExtended 제외)
+  const periodBalance = useMemo(() => {
+    const validData = filteredData.filter((d) => !d.isExtended);
+    const totalBalance = validData.reduce((sum, d) => sum + d.balance, 0);
+    const monthCount = validData.length;
+    return { totalBalance, monthCount };
+  }, [filteredData]);
+
   // 이전 데이터도 없는 초기 로딩 상태
   if (isLoading && previousDataRef.current.length === 0) {
     return (
@@ -381,7 +389,20 @@ export function IncomeExpenseBarCard({
       <CardContent className="px-2 space-y-6">
         {/* ===== 섹션 1: 소득/지출 분석 ===== */}
         <div>
-          <h4 className="text-sm font-medium text-slate-700 mb-2 px-2">소득/지출 분석</h4>
+          <div className="flex items-center justify-between mb-2 px-2">
+            <h4 className="text-sm font-medium text-slate-700">소득/지출 분석</h4>
+            {periodBalance.monthCount > 0 && (
+              <span
+                className="text-xs font-medium"
+                style={{
+                  color: periodBalance.totalBalance >= 0 ? transaction.income : transaction.expense,
+                }}
+              >
+                {periodBalance.totalBalance >= 0 ? '+' : ''}
+                {formatManwon(periodBalance.totalBalance)}/{periodBalance.monthCount}개월
+              </span>
+            )}
+          </div>
           <div className="h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
