@@ -8,7 +8,7 @@
  * 출금(지출): 찾으신금액 > 0, 맡기신금액 = 0
  */
 
-import type { ParsedTransaction, ParseResult, Category } from '@/types';
+import type { ParsedTransaction, ParseResult } from '@/types';
 import type { Parser } from './types';
 
 /** 우리은행 컬럼 인덱스 */
@@ -23,114 +23,6 @@ const COLUMNS = {
   BRANCH: 7,         // 취급기관
   MEMO: 8,           // 메모
 } as const;
-
-/** 입금(소득) 제외 패턴 */
-const INCOME_SKIP_PATTERNS = [
-  '1002798840223',      // 본인 다른 계좌
-  '*엄태웅*',           // 본인 이름
-  '*최유경*',           // 배우자 이름
-  '*예금결산이자*',     // 예금 이자
-];
-
-/** 출금(지출) 제외 패턴 */
-const EXPENSE_SKIP_PATTERNS = [
-  '1002798840223',      // 본인 다른 계좌
-  '*최유경*',           // 배우자 이름
-  '엄태웅',             // 본인 이름 (정확히)
-  '한국엄태웅',         // 본인 이름
-  '온누리충전',         // 상품권 충전 (다른 로더에서 처리)
-  '온누리자동충전',
-  '성남사랑상품권',
-  '*카드*',             // 카드 결제 (다른 로더에서 처리)
-  'AMA 입금스윙',       // 투자 이체
-  '엄태웅청약*',        // 청약
-];
-
-/** 소득 카테고리 매핑 */
-const INCOME_CATEGORY_PATTERNS: Array<{ pattern: string; category: Category }> = [
-  { pattern: '*월급여', category: '급여' },
-  { pattern: '*상여', category: '상여' },
-  { pattern: '코스맥스(주)', category: '상여' },
-  { pattern: '*환급*', category: '정부/환급' },
-];
-
-/** 지출 카테고리 매핑 */
-const EXPENSE_CATEGORY_PATTERNS: Array<{ pattern: string; category: Category }> = [
-  // 대출이자
-  { pattern: '토뱅엄태웅', category: '대출이자' },
-  { pattern: '*이자*', category: '대출이자' },
-  // 양육비
-  { pattern: '*박찬하*', category: '양육비' },
-  // 세금 (국세, 지방세, 교통범칙금 등)
-  { pattern: '*경찰청*', category: '세금' },
-  { pattern: '*인천서구*', category: '세금' },
-  { pattern: '*68저*', category: '세금' },
-  { pattern: '*179호*', category: '세금' },
-  { pattern: '*국세*', category: '세금' },
-  { pattern: '*지방세*', category: '세금' },
-  { pattern: '*자동차세*', category: '세금' },
-  { pattern: '*재산세*', category: '세금' },
-  { pattern: '*주민세*', category: '세금' },
-  // 쇼핑
-  { pattern: '*네이버페이충전*', category: '쇼핑' },
-  { pattern: '*당근페이*', category: '쇼핑' },
-];
-
-/** 기본 소득 카테고리 */
-const DEFAULT_INCOME_CATEGORY: Category = '강연/도서';
-
-/** 기본 지출 카테고리 */
-const DEFAULT_EXPENSE_CATEGORY: Category = '기타';
-
-/** 최소 금액 (이하는 무시) */
-const MIN_AMOUNT = 5000;
-
-/**
- * 와일드카드 패턴 매칭
- * '*' = 임의의 문자열
- */
-function matchPattern(text: string, pattern: string): boolean {
-  if (!text || !pattern) return false;
-
-  const normalizedText = text.trim().toLowerCase();
-  const normalizedPattern = pattern.trim().toLowerCase();
-
-  // 와일드카드가 없으면 정확히 일치
-  if (!normalizedPattern.includes('*')) {
-    return normalizedText === normalizedPattern;
-  }
-
-  // 와일드카드를 정규식으로 변환
-  const regexPattern = normalizedPattern
-    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*/g, '.*');
-
-  const regex = new RegExp(`^${regexPattern}$`);
-  return regex.test(normalizedText);
-}
-
-/**
- * 패턴 목록 중 하나라도 매칭되는지 확인
- */
-function matchAnyPattern(text: string, patterns: string[]): boolean {
-  return patterns.some(pattern => matchPattern(text, pattern));
-}
-
-/**
- * 카테고리 패턴 매핑
- */
-function getCategoryFromPatterns(
-  text: string,
-  patterns: Array<{ pattern: string; category: Category }>,
-  defaultCategory: Category
-): Category {
-  for (const { pattern, category } of patterns) {
-    if (matchPattern(text, pattern)) {
-      return category;
-    }
-  }
-  return defaultCategory;
-}
 
 /**
  * 날짜 파싱 (2025.12.31 08:39 -> 2025-12-31)
@@ -243,20 +135,11 @@ export class WooriParser implements Parser {
 
       // 입금 (소득)
       if (deposit > 0 && withdrawal === 0) {
-        if (deposit < MIN_AMOUNT) continue;
-        if (matchAnyPattern(description, INCOME_SKIP_PATTERNS)) continue;
-
-        const category = getCategoryFromPatterns(
-          description,
-          INCOME_CATEGORY_PATTERNS,
-          DEFAULT_INCOME_CATEGORY
-        );
-
         transactions.push({
           date,
           merchant,
           amount: deposit,
-          category,
+          category: '기타소득',  // 기본값, AI가 분류
           is_installment: false,
           transaction_type: 'income',
         });
@@ -265,20 +148,11 @@ export class WooriParser implements Parser {
       }
       // 출금 (지출)
       else if (withdrawal > 0 && deposit === 0) {
-        if (withdrawal < MIN_AMOUNT) continue;
-        if (matchAnyPattern(description, EXPENSE_SKIP_PATTERNS)) continue;
-
-        const category = getCategoryFromPatterns(
-          description,
-          EXPENSE_CATEGORY_PATTERNS,
-          DEFAULT_EXPENSE_CATEGORY
-        );
-
         transactions.push({
           date,
           merchant,
           amount: withdrawal,
-          category,
+          category: '기타',  // 기본값, AI가 분류
           is_installment: false,
           transaction_type: 'expense',
         });

@@ -6,7 +6,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle } from 'lucide-react';
+import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle, Ban } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDateTime } from '@/lib/utils/format';
@@ -19,6 +19,8 @@ import {
 } from './MappingDetailPopup';
 import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
+import { useIgnorePatterns } from '@/hooks/useIgnorePatterns';
+import type { IgnorePattern } from '@/types';
 
 /** 업로드된 파일 타입 */
 interface UploadedFile {
@@ -39,6 +41,9 @@ export function MappingsManagement() {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // 무시 패턴 훅
+  const { data: ignorePatterns = [], isLoading: isLoadingIgnorePatterns } = useIgnorePatterns();
 
   // 필터 상태
   const [ownerFilter, setOwnerFilter] = useState<OwnerFilter>('all');
@@ -282,6 +287,15 @@ export function MappingsManagement() {
             이용처명 ({filteredMerchantMappings.length})
           </button>
           <button
+            onClick={() => setActiveTab('ignore')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+              activeTab === 'ignore' ? 'bg-[#3182F6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            <Ban className="w-4 h-4" />
+            무시 패턴
+          </button>
+          <button
             onClick={() => setActiveTab('upload')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
               activeTab === 'upload' ? 'bg-[#3182F6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -332,6 +346,36 @@ export function MappingsManagement() {
             ))}
           </div>
         )
+      ) : activeTab === 'ignore' ? (
+        isLoadingIgnorePatterns ? (
+          <div className="space-y-2">
+            {[...Array(3)].map((_, i) => (
+              <Skeleton key={i} className="h-16 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : ignorePatterns.length === 0 ? (
+          <div className="py-12 text-center text-slate-400">
+            <Ban className="w-10 h-10 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">저장된 무시 패턴이 없습니다</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {ignorePatterns.map((pattern) => (
+              <div key={pattern.id} className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl">
+                <Ban className="w-5 h-5 text-slate-400 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-slate-900">{pattern.pattern}</p>
+                  <p className="text-xs text-slate-400">
+                    {pattern.pattern_type === 'text' ? '텍스트' : pattern.pattern_type === 'amount' ? '금액' : '이용처'}
+                    {pattern.description && ` · ${pattern.description}`}
+                    {pattern.owner && ` · ${pattern.owner === 'husband' ? '남편' : '아내'}`}
+                    {` · ${pattern.match_count}회 적용`}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
       ) : activeTab === 'category' && manualCategoryMappings.length === 0 ? (
         <div className="py-12 text-center text-slate-400">
           <p className="text-sm">저장된 매핑이 없습니다</p>
@@ -372,6 +416,8 @@ export function MappingsManagement() {
           ? '패턴이 포함된 이용처는 자동으로 해당 카테고리로 분류됩니다'
           : activeTab === 'merchant'
           ? '패턴이 포함된 이용처명은 자동으로 변환됩니다'
+          : activeTab === 'ignore'
+          ? '패턴이 일치하는 거래는 업로드 시 자동으로 제외됩니다'
           : '파일을 삭제하면 해당 파일의 모든 거래 내역이 함께 삭제됩니다'}
       </p>
 

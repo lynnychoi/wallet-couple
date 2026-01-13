@@ -263,3 +263,26 @@ export interface SearchResult {
   count: number;
   hasMore: boolean;
 }
+
+/** 무시 패턴 타입 */
+export type IgnorePatternType = 'text' | 'amount' | 'merchant';
+
+/** 무시 패턴 (업로드 시 자동 필터링) */
+export interface IgnorePattern {
+  id: string;
+  pattern: string;
+  description: string | null;
+  pattern_type: IgnorePatternType;
+  owner: Owner | null;
+  match_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 무시 패턴 생성 DTO */
+export interface CreateIgnorePatternDto {
+  pattern: string;
+  description?: string;
+  pattern_type: IgnorePatternType;
+  owner?: Owner | null;
+}

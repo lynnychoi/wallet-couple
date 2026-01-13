@@ -47,7 +47,7 @@ export interface ActionHistory {
   created_at: string;
 }
 
-export type TabType = 'category' | 'merchant' | 'upload';
+export type TabType = 'category' | 'merchant' | 'ignore' | 'upload';
 
 export interface MappingDetailPopupProps {
   isOpen: boolean;

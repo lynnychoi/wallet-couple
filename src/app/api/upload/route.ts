@@ -15,6 +15,7 @@ import {
 import { createActionHistory } from '@/lib/repositories/action-history.repo';
 import { createManualEntries } from '@/lib/repositories/manual-entries.repo';
 import { classifyTransactions, classifyIncomeTransactions, applyMerchantNameMappings } from '@/lib/classifier';
+import { filterTransactionsByIgnorePatterns } from '@/lib/patterns/ignore';
 import type { CreateTransactionDto, Owner, Category } from '@/types';
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import {
@@ -203,8 +204,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         // 이용처명 매핑 적용
         const mappedData = await applyMerchantNameMappings(parseResult.data);
 
-        // AI 카테고리 분류 준비 (전체 분류)
-        const prep = prepareClassificationInputs(mappedData, 'all');
+        // 무시 패턴 적용 (자동 필터링)
+        const { filtered, ignored } = await filterTransactionsByIgnorePatterns(
+          mappedData,
+          owner
+        );
+
+        // 필터링된 거래만 AI 분류 대상으로
+        const prep = prepareClassificationInputs(filtered, 'all');
         const { expenseInputs, incomeInputs, installmentIndices } = prep;
 
         // 지출/소득 각각 분류
@@ -227,7 +234,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
         // DB에 저장할 데이터 준비 (file_id 포함)
         const transactionsToInsert = buildTransactionsWithFileId({
-          mappedData,
+          mappedData: filtered, // 무시 패턴이 적용된 거래만
           originalData: parseResult.data,
           categoryMap,
           installmentIndices,
