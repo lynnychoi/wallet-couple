@@ -25,6 +25,7 @@
 | **추세 캐싱** | stale-while-revalidate 패턴으로 빈 화면 방지 |
 | **AI 인사이트** | 가계분석 차트 AI 요약 (Claude API) |
 | **1인/2인 계정 지원** | 계정 유형별 데이터 분리 (couple/single) |
+| **PIN 인증 시스템** | 4자리 PIN + 5분 세션 타임아웃 + 활동 추적 |
 
 ### 지원 소스 타입
 
@@ -41,6 +42,127 @@
 ---
 
 ## 최근 작업 (2026-01-13)
+
+### PIN 인증 시스템 구현 ✅
+
+#### 개요
+계정 선택 화면을 4자리 PIN 인증 시스템으로 대체. 보안 강화 및 UX 개선.
+
+#### 주요 기능
+
+**1. PIN 인증**
+- 4자리 숫자 PIN (0222)
+- 환경변수 기반 저장 (`NEXT_PUBLIC_PIN`)
+- 개별 digit 입력 박스 (모바일 최적화)
+- 자동 포커스 및 다음 칸 이동
+- 숫자 키패드 자동 표시 (모바일)
+- 붙여넣기 지원
+
+**2. 세션 관리**
+- sessionStorage 기반 (탭 닫으면 자동 삭제)
+- 5분 비활성 타임아웃
+- 활동 추적 (click, scroll, keyboard, touch)
+- 활동 시 타이머 자동 리셋
+- 스로틀링 (1초 단위 업데이트)
+
+**3. 보안**
+- PIN은 `.env.local`에 저장 (git 제외)
+- 클라이언트 사이드 검증
+- 새 탭/새로고침 시 재인증 필요
+- 잘못된 PIN 입력 시 shake 애니메이션
+- 무제한 재시도 (개인 앱 특성)
+
+**4. 로그인 성공 시**
+- 자동으로 2인 계정(couple) 모드 설정
+- `/expense` 페이지로 자동 이동
+- Terry & Lynn 계정으로 로그인
+
+#### 타임아웃 체크 전략
+
+**3가지 방식 병행:**
+1. **Route 변경 시:** 페이지 이동마다 세션 유효성 검증
+2. **주기적 체크:** 30초마다 interval로 세션 확인
+3. **페이지 로드 시:** 초기 마운트 시 세션 검증
+
+#### UI/UX 특징
+
+**PIN 입력 화면:**
+```
+┌────────────────────┐
+│    [로고 아이콘]    │
+│                    │
+│  가계부에 접속하기  │
+│ PIN 번호를 입력하세요│
+│                    │
+│  [■] [■] [■] [■]  │
+│                    │
+│  {에러 메시지}     │
+└────────────────────┘
+```
+
+**에러 처리:**
+- 잘못된 PIN 입력 시 shake 애니메이션
+- 1초 후 자동으로 입력 초기화
+- 빨간색 테두리 + 에러 메시지 표시
+
+**모바일 최적화:**
+- 큰 터치 영역 (48x48px)
+- `type="tel"` + `inputMode="numeric"`으로 숫자 키패드 표시
+- 자동 포커스 및 자동 이동
+- Backspace 지원 (이전 칸으로 이동)
+
+#### 신규/수정 파일
+
+| 파일 | 내용 |
+|------|------|
+| `src/lib/auth/constants.ts` | **신규** - 인증 상수 정의 |
+| `src/lib/auth/session.ts` | **신규** - 세션 관리 유틸 |
+| `src/lib/auth/validation.ts` | **신규** - PIN 검증 |
+| `src/lib/auth/index.ts` | **신규** - 통합 export |
+| `src/contexts/AuthContext.tsx` | **신규** - 인증 Context + 활동 추적 |
+| `src/components/auth/PinInput.tsx` | **신규** - PIN 입력 컴포넌트 |
+| `src/components/auth/PinScreen.tsx` | **신규** - PIN 화면 |
+| `src/components/auth/index.ts` | **신규** - 컴포넌트 export |
+| `src/components/Providers.tsx` | AuthProvider 추가 |
+| `src/app/page.tsx` | PIN 인증 플로우로 변경 |
+| `src/app/globals.css` | shake 애니메이션 추가 |
+| `src/components/landing/ModeSelector.tsx` | **삭제** - 더 이상 사용 안 함 |
+| `.env.local` | **신규** - PIN 저장 |
+| `.env.example` | **신규** - 환경변수 문서 |
+
+#### 환경 변수
+
+```env
+# .env.local (git 제외)
+NEXT_PUBLIC_PIN=0222
+```
+
+```env
+# .env.example (문서용)
+NEXT_PUBLIC_PIN=0222
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key-here
+ANTHROPIC_API_KEY=your-anthropic-api-key-here
+```
+
+#### Vercel 배포 설정
+
+환경변수 추가 필요:
+- Key: `NEXT_PUBLIC_PIN`
+- Value: `0222`
+- Scope: All environments
+
+#### 기술 스택
+
+- **세션 저장:** sessionStorage (보안)
+- **활동 추적:** throttle 패턴 (1초)
+- **타임아웃:** 5분 (300,000ms)
+- **애니메이션:** CSS keyframes (shake)
+- **폼 입력:** controlled components
+
+---
+
+## 이전 작업 (2026-01-13)
 
 ### 1인/2인 계정 지원 ✅
 

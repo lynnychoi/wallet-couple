@@ -1,44 +1,42 @@
 /**
- * 메인 페이지 - 모드 선택 또는 지출 탭으로 리다이렉트
- * 최초 방문 시 모드 선택 화면, 이미 모드가 선택된 경우 지출 화면으로 이동
+ * 메인 페이지 - PIN 인증 또는 지출 탭으로 리다이렉트
+ * 세션이 유효하면 지출 페이지로 이동, 아니면 PIN 입력 화면 표시
  */
 
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ModeSelector } from '@/components/landing';
-
-const ACCOUNT_MODE_KEY = 'wallet_account_mode';
+import { useAuthContext } from '@/contexts/AuthContext';
+import { PinScreen } from '@/components/auth';
 
 export default function HomePage() {
   const router = useRouter();
-  const [showSelector, setShowSelector] = useState<boolean | null>(null);
+  const { isAuthenticated, isLoading, checkSession } = useAuthContext();
+  const [showPinScreen, setShowPinScreen] = useState(false);
 
   useEffect(() => {
-    const savedMode = localStorage.getItem(ACCOUNT_MODE_KEY);
-    if (savedMode) {
-      // 이미 모드가 선택되어 있으면 지출 페이지로 이동
+    // 세션 체크
+    const sessionValid = checkSession();
+
+    if (sessionValid) {
+      // 세션이 유효하면 지출 페이지로 이동
       router.replace('/expense');
     } else {
-      // 모드 선택 화면 표시
-      setShowSelector(true);
+      // 세션이 유효하지 않으면 PIN 화면 표시
+      setShowPinScreen(true);
     }
-  }, [router]);
+  }, [router, checkSession]);
 
-  // 로딩 중 (localStorage 확인 전)
-  if (showSelector === null) {
+  // 로딩 중 (세션 확인 전)
+  if (isLoading || !showPinScreen) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[#3182F6] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
-  // 모드 선택 화면 표시
-  if (showSelector) {
-    return <ModeSelector />;
-  }
-
-  return null;
+  // PIN 입력 화면 표시
+  return <PinScreen />;
 }
