@@ -152,7 +152,7 @@ export function PinInput({
             'w-14 h-14 text-center text-2xl font-semibold rounded-lg border-2 transition-all',
             'bg-white outline-none',
             // 포커스 상태
-            focusedIndex === index && !error && 'border-[#3182F6] ring-4 ring-[#3182F6]/20',
+            focusedIndex === index && !error && 'border-brand-primary ring-4 ring-brand-primary/20',
             // 일반 상태
             focusedIndex !== index && !error && 'border-[#E2E8F0]',
             // 에러 상태

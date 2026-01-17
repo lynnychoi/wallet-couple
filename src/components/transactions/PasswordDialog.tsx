@@ -166,7 +166,7 @@ export function PasswordDialog({
             <button
               type="submit"
               disabled={!password.trim()}
-              className="flex-1 py-2.5 text-sm font-medium text-white bg-[#3182F6] hover:bg-[#1B64DA] disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors"
+              className="flex-1 py-2.5 text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-hover disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors"
             >
               확인
             </button>

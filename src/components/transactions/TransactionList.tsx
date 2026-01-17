@@ -71,7 +71,7 @@ function EmptyState({
       {onUploadClick && (
         <button
           onClick={onUploadClick}
-          className="h-12 px-6 bg-[#3182F6] text-white text-sm font-medium rounded-xl hover:bg-[#1B64DA] active:scale-[0.98] transition-all shadow-sm"
+          className="h-12 px-6 bg-brand-primary text-white text-sm font-medium rounded-xl hover:bg-brand-primary-hover active:scale-[0.98] transition-all shadow-sm"
         >
           명세서 업로드
         </button>
@@ -257,7 +257,7 @@ export function TransactionList({
           <button
             onClick={onLoadMore}
             disabled={isFetchingNextPage}
-            className="px-6 py-2 text-sm font-medium text-[#3182F6] bg-blue-50 rounded-xl hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="px-6 py-2 text-sm font-medium text-brand-primary bg-blue-50 rounded-xl hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {isFetchingNextPage ? '로딩 중...' : '더보기'}
           </button>

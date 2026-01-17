@@ -61,7 +61,7 @@ export function PinScreen() {
         {/* 로고/타이틀 영역 */}
         <div className="text-center mb-12">
           <div className="mb-4">
-            <div className="w-16 h-16 mx-auto bg-[#3182F6] rounded-2xl flex items-center justify-center">
+            <div className="w-16 h-16 mx-auto bg-brand-primary rounded-2xl flex items-center justify-center">
               <svg
                 className="w-8 h-8 text-white"
                 fill="none"

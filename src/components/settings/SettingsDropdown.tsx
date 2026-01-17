@@ -397,7 +397,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm mx-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-[#3182F6]" />
+              <Smartphone className="w-5 h-5 text-brand-primary" />
               앱 설치 방법
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -410,23 +410,23 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
             </p>
             <div className="space-y-3">
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">1</div>
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">1</div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900">공유 버튼 탭</p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    화면 하단의 <Share className="w-3.5 h-3.5 inline text-[#3182F6]" /> 아이콘을 탭하세요
+                    화면 하단의 <Share className="w-3.5 h-3.5 inline text-brand-primary" /> 아이콘을 탭하세요
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">2</div>
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900">홈 화면에 추가</p>
                   <p className="text-xs text-slate-500 mt-0.5">스크롤하여 &quot;홈 화면에 추가&quot;를 탭하세요</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">3</div>
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">3</div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900">추가 완료</p>
                   <p className="text-xs text-slate-500 mt-0.5">오른쪽 상단의 &quot;추가&quot;를 탭하면 완료!</p>
@@ -436,7 +436,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
             <div className="pt-2">
               <button
                 onClick={() => setIosGuideOpen(false)}
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] transition-colors"
+                className="w-full py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover transition-colors"
               >
                 확인
               </button>
@@ -450,7 +450,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm mx-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-[#3182F6]" />
+              <Smartphone className="w-5 h-5 text-brand-primary" />
               앱 설치 방법
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -463,14 +463,14 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
             </p>
             <div className="space-y-3">
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">1</div>
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">1</div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900">주소창 확인</p>
                   <p className="text-xs text-slate-500 mt-0.5">주소창 오른쪽에 설치 아이콘 (⊕ 또는 📥)이 있습니다</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">2</div>
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">2</div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900">설치 클릭</p>
                   <p className="text-xs text-slate-500 mt-0.5">아이콘을 클릭하고 &quot;설치&quot;를 선택하세요</p>
@@ -486,7 +486,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
             <div className="pt-2">
               <button
                 onClick={() => setDesktopGuideOpen(false)}
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] transition-colors"
+                className="w-full py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover transition-colors"
               >
                 확인
               </button>

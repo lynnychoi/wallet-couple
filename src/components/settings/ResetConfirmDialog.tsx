@@ -71,7 +71,7 @@ export function ResetConfirmDialog({ open, onOpenChange }: ResetConfirmDialogPro
               type="checkbox"
               checked={preserveCustomizations}
               onChange={(e) => setPreserveCustomizations(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-[#3182F6] focus:ring-[#3182F6]"
+              className="w-4 h-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
             />
             <span className="text-sm text-slate-600">
               사용자 설정 유지 (이용처/카테고리 매핑 등)

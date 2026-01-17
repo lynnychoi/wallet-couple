@@ -286,7 +286,7 @@ export function EditModal({
                     key={category}
                     variant="secondary"
                     className={`cursor-pointer text-xs ${colorClass} ${
-                      isSelected ? 'ring-2 ring-[#3182F6]' : ''
+                      isSelected ? 'ring-2 ring-brand-primary' : ''
                     } ${isPending ? 'opacity-50 pointer-events-none' : ''}`}
                     onClick={() =>
                       setFormData({ ...formData, category })
@@ -322,7 +322,7 @@ export function EditModal({
               <button
                 type="submit"
                 disabled={!canCreate || isPending}
-                className="flex-1 py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isCreating ? '추가 중...' : '추가하기'}
               </button>
@@ -363,7 +363,7 @@ export function EditModal({
                 <button
                   type="submit"
                   disabled={!hasChanges || isPending}
-                  className="flex-1 py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isUpdating ? '수정 중...' : '수정 완료'}
                 </button>

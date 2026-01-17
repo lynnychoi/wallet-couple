@@ -6,12 +6,12 @@
 'use client';
 
 import { useRef, useState, useMemo, useEffect } from 'react';
-import { Plus } from 'lucide-react';
 import { DualPieChartCard } from './DualPieChartCard';
 import { IncomeExpenseBarCard } from './IncomeExpenseBarCard';
 import { BillingComparisonCard } from './BillingComparisonCard';
 import { SharedHeader, SharedBottomNav } from '@/components/layout';
 import { FileUploader, EditModal, type FileUploaderRef } from '@/components/transactions';
+import { FloatingActionButtons } from '@/components/common/FloatingActionButtons';
 import { useAppContext } from '@/contexts/AppContext';
 import { useTransactionEditFlow } from '@/hooks/useTransactionEditFlow';
 import { useTransactions } from '@/hooks/useTransactions';
@@ -173,24 +173,10 @@ export function HouseholdDashboardContent() {
       </div>
 
       {/* 플로팅 액션 버튼 */}
-      <div className="fixed bottom-24 left-1/2 -translate-x-1/2 flex gap-3 z-50">
-        <button
-          onClick={handleUploadClick}
-          className="flex items-center gap-2 px-4 py-3 bg-[#3182F6] text-white rounded-2xl shadow-lg hover:bg-[#1B64DA] active:scale-95 transition-all"
-        >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-          </svg>
-          <span className="text-sm font-medium">파일</span>
-        </button>
-        <button
-          onClick={() => editFlow.openEdit(null)}
-          className="flex items-center gap-2 px-4 py-3 bg-[#3182F6] text-white rounded-2xl shadow-lg hover:bg-[#1B64DA] active:scale-95 transition-all"
-        >
-          <Plus className="w-5 h-5" />
-          <span className="text-sm font-medium">내역</span>
-        </button>
-      </div>
+      <FloatingActionButtons
+        onUploadClick={handleUploadClick}
+        onAddClick={() => editFlow.openEdit(null)}
+      />
 
       {/* 숨겨진 파일 업로더 */}
       <FileUploader ref={fileUploaderRef} owner={currentUser} hidden />

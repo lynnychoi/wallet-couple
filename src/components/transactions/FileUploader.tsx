@@ -719,7 +719,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
         <button
           onClick={handleClick}
           disabled={isProcessing}
-          className="flex items-center gap-2 h-10 px-4 bg-[#3182F6] text-white text-sm font-medium rounded-xl hover:bg-[#1B64DA] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+          className="flex items-center gap-2 h-10 px-4 bg-brand-primary text-white text-sm font-medium rounded-xl hover:bg-brand-primary-hover active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
         >
           {isProcessing ? (
             <>
@@ -742,7 +742,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
             {/* 진행률 표시 */}
             <div className="flex items-center justify-between mb-4">
               <span className="text-sm text-slate-500">파일 처리 중</span>
-              <span className="text-sm font-bold text-[#3182F6]">
+              <span className="text-sm font-bold text-brand-primary">
                 {currentIndex + 1} / {totalFiles}
               </span>
             </div>
@@ -750,7 +750,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
             {/* 파일 프로그레스 바 */}
             <div className="h-2 bg-slate-100 rounded-full mb-2 overflow-hidden">
               <div
-                className="h-full bg-[#3182F6] transition-all duration-300"
+                className="h-full bg-brand-primary transition-all duration-300"
                 style={{ width: `${((currentIndex + 1) / totalFiles) * 100}%` }}
               />
             </div>
@@ -776,7 +776,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
               ) : (
                 <div className="relative">
                   <FileSpreadsheet className="w-8 h-8 text-slate-400 shrink-0" />
-                  <Loader2 className="w-4 h-4 text-[#3182F6] animate-spin absolute -bottom-1 -right-1" />
+                  <Loader2 className="w-4 h-4 text-brand-primary animate-spin absolute -bottom-1 -right-1" />
                 </div>
               )}
               <div className="min-w-0 flex-1">

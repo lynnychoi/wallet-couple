@@ -84,7 +84,7 @@ export function MappingListItem({
             {merchantMapping.original_pattern}
           </span>
           <span className="text-slate-400">→</span>
-          <span className="text-sm font-medium text-[#3182F6] truncate">
+          <span className="text-sm font-medium text-brand-primary truncate">
             {merchantMapping.preferred_name}
           </span>
         </div>

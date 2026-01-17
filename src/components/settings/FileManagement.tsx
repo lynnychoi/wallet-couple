@@ -325,7 +325,7 @@ export function FileManagement({ onUploadClick }: FileManagementProps) {
           {onUploadClick && (
             <button
               onClick={onUploadClick}
-              className="flex-1 py-2.5 text-sm font-medium text-white bg-[#3182F6] hover:bg-[#1B64DA] rounded-xl transition-colors flex items-center justify-center gap-2"
+              className="flex-1 py-2.5 text-sm font-medium text-white bg-brand-primary hover:bg-brand-primary-hover rounded-xl transition-colors flex items-center justify-center gap-2"
             >
               <Upload className="w-4 h-4" />
               파일 업로드

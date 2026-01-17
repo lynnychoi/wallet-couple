@@ -235,7 +235,7 @@ export function MappingsManagement() {
     return (
       <div className="py-8 text-center text-red-500">
         <p>{error}</p>
-        <button onClick={fetchMappings} className="mt-2 text-sm text-[#3182F6] hover:underline">
+        <button onClick={fetchMappings} className="mt-2 text-sm text-brand-primary hover:underline">
           다시 시도
         </button>
       </div>
@@ -271,7 +271,7 @@ export function MappingsManagement() {
           <button
             onClick={() => setActiveTab('category')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'category' ? 'bg-[#3182F6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              activeTab === 'category' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <Tag className="w-4 h-4" />
@@ -280,7 +280,7 @@ export function MappingsManagement() {
           <button
             onClick={() => setActiveTab('merchant')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'merchant' ? 'bg-[#3182F6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              activeTab === 'merchant' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <Store className="w-4 h-4" />
@@ -289,7 +289,7 @@ export function MappingsManagement() {
           <button
             onClick={() => setActiveTab('ignore')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'ignore' ? 'bg-[#3182F6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              activeTab === 'ignore' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <Ban className="w-4 h-4" />
@@ -298,7 +298,7 @@ export function MappingsManagement() {
           <button
             onClick={() => setActiveTab('upload')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'upload' ? 'bg-[#3182F6] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              activeTab === 'upload' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             <FileUp className="w-4 h-4" />

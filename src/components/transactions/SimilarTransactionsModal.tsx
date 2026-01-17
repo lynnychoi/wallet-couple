@@ -308,7 +308,7 @@ export function SimilarTransactionsModal({
             <div className="flex items-center justify-between px-1 py-2 border-b">
               <button
                 onClick={toggleAll}
-                className="text-sm text-[#3182F6] hover:text-[#1B64DA]"
+                className="text-sm text-brand-primary hover:text-brand-primary-hover"
               >
                 {selectedIds.size === similarTransactions.length
                   ? '전체 해제'
@@ -342,10 +342,10 @@ export function SimilarTransactionsModal({
                           onClick={() => toggleGroup(merchantName)}
                           className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
                             allSelected
-                              ? 'bg-[#3182F6] border-[#3182F6] text-white'
+                              ? 'bg-brand-primary border-brand-primary text-white'
                               : someSelected
-                                ? 'bg-blue-200 border-[#3182F6]'
-                                : 'border-slate-300 hover:border-[#3182F6]'
+                                ? 'bg-blue-200 border-brand-primary'
+                                : 'border-slate-300 hover:border-brand-primary'
                           }`}
                         >
                           {(allSelected || someSelected) && <Check className="w-3 h-3" />}
@@ -403,8 +403,8 @@ export function SimilarTransactionsModal({
                                   onClick={() => toggleSelection(tx.id)}
                                   className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
                                     isSelected
-                                      ? 'bg-[#3182F6] border-[#3182F6] text-white'
-                                      : 'border-slate-300 hover:border-[#3182F6]'
+                                      ? 'bg-brand-primary border-brand-primary text-white'
+                                      : 'border-slate-300 hover:border-brand-primary'
                                   }`}
                                 >
                                   {isSelected && <Check className="w-2.5 h-2.5" />}
@@ -466,8 +466,8 @@ export function SimilarTransactionsModal({
                 onClick={() => setSaveMapping(!saveMapping)}
                 className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
                   saveMapping
-                    ? 'bg-[#3182F6] border-[#3182F6] text-white'
-                    : 'border-slate-300 hover:border-[#3182F6]'
+                    ? 'bg-brand-primary border-brand-primary text-white'
+                    : 'border-slate-300 hover:border-brand-primary'
                 }`}
               >
                 {saveMapping && <Check className="w-3 h-3" />}
@@ -493,7 +493,7 @@ export function SimilarTransactionsModal({
               <button
                 onClick={handleBulkUpdate}
                 disabled={selectedIds.size === 0 || isUpdating || isCompleted}
-                className="flex-1 py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
               >
                 {isCompleted ? (
                   <>

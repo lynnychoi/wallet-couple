@@ -36,6 +36,9 @@ yarn-error.log*
 # sample data with personal financial information
 sample-data/
 
+# temporary files
+tmp/
+
 # vercel
 .vercel
 

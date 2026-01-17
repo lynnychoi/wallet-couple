@@ -117,7 +117,7 @@ export function MappingDetailPopup({
                     <p className="text-sm font-bold text-slate-900">{categoryMapping.pattern}</p>
                   </div>
                   <div className="flex flex-col items-center px-2">
-                    <span className="text-2xl text-[#3182F6]">→</span>
+                    <span className="text-2xl text-brand-primary">→</span>
                   </div>
                   <div className="flex-1 text-center">
                     <span className="text-xs text-slate-400 block mb-1">카테고리</span>
@@ -146,11 +146,11 @@ export function MappingDetailPopup({
                     <p className="text-sm font-bold text-slate-900">{merchantMapping.original_pattern}</p>
                   </div>
                   <div className="flex flex-col items-center px-2">
-                    <span className="text-2xl text-[#3182F6]">→</span>
+                    <span className="text-2xl text-brand-primary">→</span>
                   </div>
                   <div className="flex-1 text-center">
                     <span className="text-xs text-slate-400 block mb-1">변환</span>
-                    <p className="text-sm font-bold text-[#3182F6]">{merchantMapping.preferred_name}</p>
+                    <p className="text-sm font-bold text-brand-primary">{merchantMapping.preferred_name}</p>
                   </div>
                 </div>
               </div>
@@ -226,7 +226,7 @@ export function MappingDetailPopup({
                         <button
                           onClick={() => handleRestore(history.id)}
                           disabled={restoringId === history.id}
-                          className="shrink-0 flex items-center gap-1 px-2 py-1 text-xs text-[#3182F6] hover:bg-[#3182F6]/10 rounded-lg disabled:opacity-50"
+                          className="shrink-0 flex items-center gap-1 px-2 py-1 text-xs text-brand-primary hover:bg-brand-primary/10 rounded-lg disabled:opacity-50"
                         >
                           {restoringId === history.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />

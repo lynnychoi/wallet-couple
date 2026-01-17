@@ -148,7 +148,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
                 disabled={isInstalling}
                 className="w-full flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl hover:from-blue-100 hover:to-indigo-100 transition-all border border-blue-100"
               >
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#3182F6] to-[#6366f1] flex items-center justify-center shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-primary to-[#6366f1] flex items-center justify-center shadow-sm">
                   <Smartphone className="w-5 h-5 text-white" />
                 </div>
                 <div className="flex-1 text-left">
@@ -159,7 +159,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
                     {isIOS ? 'Safari에서 홈 화면에 추가' : '홈 화면에 앱으로 설치'}
                   </p>
                 </div>
-                <Download className="w-5 h-5 text-[#3182F6]" />
+                <Download className="w-5 h-5 text-brand-primary" />
               </button>
             )}
 
@@ -285,7 +285,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm mx-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-[#3182F6]" />
+              <Smartphone className="w-5 h-5 text-brand-primary" />
               앱 설치 방법
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -301,20 +301,20 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
             <div className="space-y-3">
               {/* Step 1 */}
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
                   1
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium text-slate-900">공유 버튼 탭</p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    화면 하단의 <Share className="w-3.5 h-3.5 inline text-[#3182F6]" /> 아이콘을 탭하세요
+                    화면 하단의 <Share className="w-3.5 h-3.5 inline text-brand-primary" /> 아이콘을 탭하세요
                   </p>
                 </div>
               </div>
 
               {/* Step 2 */}
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
                   2
                 </div>
                 <div className="flex-1">
@@ -327,7 +327,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
 
               {/* Step 3 */}
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
                   3
                 </div>
                 <div className="flex-1">
@@ -342,7 +342,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
             <div className="pt-2">
               <button
                 onClick={() => setIosGuideOpen(false)}
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] transition-colors"
+                className="w-full py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover transition-colors"
               >
                 확인
               </button>
@@ -356,7 +356,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm mx-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-[#3182F6]" />
+              <Smartphone className="w-5 h-5 text-brand-primary" />
               앱 설치 방법
             </DialogTitle>
             <DialogDescription className="sr-only">
@@ -372,7 +372,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
             <div className="space-y-3">
               {/* Chrome/Edge */}
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
                   1
                 </div>
                 <div className="flex-1">
@@ -385,7 +385,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
 
               {/* Step 2 */}
               <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl">
-                <div className="w-7 h-7 rounded-full bg-[#3182F6] text-white flex items-center justify-center text-sm font-bold shrink-0">
+                <div className="w-7 h-7 rounded-full bg-brand-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
                   2
                 </div>
                 <div className="flex-1">
@@ -410,7 +410,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
             <div className="pt-2">
               <button
                 onClick={() => setDesktopGuideOpen(false)}
-                className="w-full py-2.5 text-sm font-medium text-white bg-[#3182F6] rounded-xl hover:bg-[#1B64DA] transition-colors"
+                className="w-full py-2.5 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover transition-colors"
               >
                 확인
               </button>

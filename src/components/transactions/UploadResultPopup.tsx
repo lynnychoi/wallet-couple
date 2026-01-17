@@ -264,7 +264,7 @@ export function UploadResultPopup({
               className={`w-full py-2.5 text-sm font-medium text-white rounded-xl transition-colors ${
                 phase === 'income'
                   ? 'bg-blue-500 hover:bg-blue-600'
-                  : 'bg-[#3182F6] hover:bg-[#1B64DA]'
+                  : 'bg-brand-primary hover:bg-brand-primary-hover'
               }`}
             >
               {isDualPhase && phase === 'expense' && incomeTransactions.length > 0

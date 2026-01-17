@@ -50,7 +50,7 @@ export function MappingFilters({
             placeholder="검색..."
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            className="w-28 pl-7 pr-2 py-1 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-[#3182F6] focus:border-[#3182F6]"
+            className="w-28 pl-7 pr-2 py-1 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-brand-primary focus:border-brand-primary"
           />
         </div>
       </div>
