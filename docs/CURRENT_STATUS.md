@@ -4,8 +4,8 @@
 
 ## 1. Project Snapshot
 - **목적:** 금융 거래 내역(카드/은행/상품권/투자) 통합 분석 모바일 웹 앱
-- **현재 단계:** 핵심 기능 완료, 리팩토링 완료, 투자 기능 준비 중
-- **안정성:** Stable (192개 테스트 통과)
+- **현재 단계:** 은행 거래 룰 엔진 구현 완료, UI 컴포넌트 완료
+- **안정성:** Stable (237개 테스트 통과)
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -20,6 +20,10 @@
 - ✅ PIN 인증 시스템 (4자리 PIN + 5분 세션)
 - ✅ 1인/2인 계정 지원 (solo/couple)
 - ✅ PWA (홈 화면 설치, 오프라인 캐싱)
+- ✅ 은행 거래 룰 엔진 (패턴 매칭, 우선순위, 재적용/롤백)
+- ✅ 룰 관리 UI (생성/수정/삭제/토글)
+- ✅ 내 계좌 관리 (이체 자동 탐지용)
+- ✅ 거래 수정 시 룰 자동 생성 옵션
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts` 중앙 관리)
@@ -47,23 +51,37 @@
 _(현재 진행 중인 작업 없음)_
 
 ### 최근 완료 (2026-01-17)
-- ✅ **코드 품질 개선 리팩토링**
-  - 하드코딩 색상 → Tailwind 클래스 (19개 파일, 99개 교체)
-  - tailwind.config.ts 생성 (커스텀 색상 시스템)
-  - StackedBarCard 분할 (743줄 → 5개 파일, 250줄 이하)
-  - IncomeExpenseBarCard 분할 (722줄 → 7개 파일, 250줄 이하)
-  - FloatingActionButtons 공통화 (3개 파일 중복 제거)
-- ✅ **프로젝트 문서 재구성**
-  - docs/ 폴더 구조화 (Agents, CATEGORIES, CURRENT_STATUS, STATUS_ARCHIVE)
-  - PRD_wallet.md v2.0 작성 (리팩토링 로드맵, 매핑 시스템 한계점 문서화)
-  - 투자 기능 및 마이데이터 연동 계획 추가
+- ✅ **은행 거래 룰 엔진 구현 (Phase 0-4 완료)**
+  - Phase 0: 타입 확장 (FlowType, BankRule, Account)
+  - Phase 1: 룰 엔진 코어 (matcher, priority, apply.service)
+  - Phase 2: 이체/계좌 관리 (transfer strategy, accounts API)
+  - Phase 3: 기존 매핑 마이그레이션 서비스
+  - Phase 4: 히스토리/재적용/롤백 (history.service, reapply/rollback API)
+- ✅ **UI 컴포넌트 구현**
+  - `RulesManagement.tsx` - 룰 목록/생성/수정/삭제/토글
+  - `AccountsManagement.tsx` - 내 계좌/외부 계좌 관리
+  - `EditModal.tsx` 확장 - "이 수정으로 룰 만들기" 기능
+  - `SettingsSheet.tsx` - 룰 관리/계좌 관리 메뉴 추가
+- ✅ **React Query 훅**
+  - `useRules.ts` - 룰 CRUD, 미리보기, 재적용, 롤백
+  - `useAccounts.ts` - 계좌 CRUD
 - ✅ **검증 완료**
   - TypeScript 타입 체크 통과
-  - 192개 테스트 모두 통과 (25개 파일)
+  - 237개 테스트 모두 통과 (27개 파일)
 
 ## 4. Next 1–2 Steps
 
-### 투자 기능 구현 (우선순위)
+### DB 마이그레이션 적용 (우선순위)
+1. **Supabase 마이그레이션 실행**
+   - `20260117_add_flow_type_fields.sql` - transactions 테이블 확장
+   - `20260117_create_bank_rules.sql` - bank_rules 테이블 생성
+   - `20260117_create_accounts.sql` - accounts 테이블 생성
+   - `20260117_create_rule_application_log.sql` - 히스토리 테이블 생성
+2. **실제 데이터로 테스트**
+   - 우리은행 거래 업로드 → 룰 적용 확인
+   - 룰 생성 → 재적용 → 롤백 플로우 검증
+
+### 투자 기능 구현
 1. **투자 UI (더미데이터)**
    - 확정 수익 (배당, 매도차익)
    - 잠재 수익 (미실현 손익)
@@ -74,12 +92,6 @@ _(현재 진행 중인 작업 없음)_
 3. **KIS API 연동**
    - 한국투자증권 Open API
    - 실시간 포트폴리오 동기화
-
-### 매핑 시스템 리팩토링 (필요 시)
-- 은행 거래 매핑 지원
-- 매핑 우선순위 명확화
-- 통합 매핑 관리 UI
-- 변경 이력 강화
 
 ## 5. Known Constraints
 
@@ -104,7 +116,7 @@ _(현재 진행 중인 작업 없음)_
 - **Owner 타입:** 'husband' | 'wife' | 'solo'
 
 ### 테스트
-- **192개 테스트 통과:** 기능 추가/수정 시 테스트 업데이트 필수
+- **237개 테스트 통과:** 기능 추가/수정 시 테스트 업데이트 필수
 - **실행 명령:** `npm run test:run`
 - **타입 체크:** `npx tsc --noEmit`
 
@@ -131,9 +143,12 @@ npx tsc --noEmit     # 타입 체크
 ```
 src/
 ├── app/                # Next.js App Router + API Routes
-├── components/         # UI 컴포넌트 (dashboard, transactions, layout)
+│   └── api/rules/      # 룰 관리 API (CRUD, preview, reapply, rollback)
+├── components/         # UI 컴포넌트
+│   └── settings/       # RulesManagement, AccountsManagement
 ├── constants/          # 색상, 카테고리, 차트 상수
-├── hooks/              # React Query 훅
-├── lib/                # 비즈니스 로직 (services, repositories, classifier)
+├── hooks/              # React Query 훅 (useRules, useAccounts)
+├── lib/
+│   └── rules/          # 룰 엔진 (core, services, repositories, strategies)
 └── types/              # TypeScript 타입 정의
 ```

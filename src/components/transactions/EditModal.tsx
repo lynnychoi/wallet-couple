@@ -5,6 +5,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { Zap, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -14,14 +15,21 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category, type Transaction, type Owner } from '@/types';
+import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category, type Transaction, type Owner, type SourceType } from '@/types';
 import { CATEGORY_COLORS } from './TransactionRow';
 import {
   useUpdateTransaction,
   useDeleteTransaction,
   useCreateTransaction,
 } from '@/hooks/useTransactions';
+import { useCreateRule, usePreviewRule } from '@/hooks/useRules';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
+
+/** 은행 소스 타입 여부 */
+const BANK_SOURCE_TYPES: SourceType[] = ['우리은행', '토스뱅크'];
+
+/** 룰 스코프 타입 */
+type RuleScope = 'source' | 'global';
 
 interface EditModalProps {
   open: boolean;
@@ -68,14 +76,25 @@ export function EditModal({
   });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // 룰 생성 관련 상태
+  const [showRuleOptions, setShowRuleOptions] = useState(false);
+  const [createRuleChecked, setCreateRuleChecked] = useState(false);
+  const [ruleScope, setRuleScope] = useState<RuleScope>('source');
+  const [previewCount, setPreviewCount] = useState<number | null>(null);
+
   const { mutate: updateTransaction, isPending: isUpdating } =
     useUpdateTransaction();
   const { mutate: deleteTransaction, isPending: isDeleting } =
     useDeleteTransaction();
   const { mutate: createTransaction, isPending: isCreating } =
     useCreateTransaction();
+  const { mutate: createRule, isPending: isCreatingRule } = useCreateRule();
+  const { mutate: previewRule, isPending: isPreviewing } = usePreviewRule();
 
-  const isPending = isUpdating || isDeleting || isCreating;
+  const isPending = isUpdating || isDeleting || isCreating || isCreatingRule;
+
+  // 은행 거래 여부
+  const isBankTransaction = transaction && BANK_SOURCE_TYPES.includes(transaction.source_type);
 
   // transaction이 변경될 때 폼 데이터 초기화
   useEffect(() => {
@@ -100,6 +119,10 @@ export function EditModal({
       });
     }
     setShowDeleteConfirm(false);
+    setShowRuleOptions(false);
+    setCreateRuleChecked(false);
+    setRuleScope('source');
+    setPreviewCount(null);
   }, [transaction, open]);
 
   // 변경사항 확인 (편집 모드에서만 의미 있음)
@@ -126,6 +149,67 @@ export function EditModal({
   // 카테고리 변경 여부
   const hasCategoryChanged =
     transaction && formData.category !== transaction.category;
+
+  // 룰 생성 가능 여부 (은행 거래 + 카테고리 또는 이용처 변경)
+  const canCreateRule = isBankTransaction && (hasMerchantChanged || hasCategoryChanged);
+
+  // 룰 미리보기 실행
+  const handlePreviewRule = useCallback(() => {
+    if (!transaction || !canCreateRule) return;
+
+    const rawData = transaction.raw_data as Record<string, string> | null;
+    const matchValue = rawData?.rawDescription || rawData?.rawCounterparty || transaction.merchant_name;
+
+    previewRule(
+      {
+        owner: transaction.owner,
+        startDate: '2020-01-01',
+        endDate: new Date().toISOString().split('T')[0],
+        ruleData: {
+          owner: transaction.owner,
+          name: `${formData.merchant_name} 룰`,
+          match_field: 'descriptionNorm',
+          match_type: 'contains',
+          match_value: matchValue,
+          source_type: ruleScope === 'source' ? transaction.source_type : undefined,
+          action_category: hasCategoryChanged ? formData.category : undefined,
+          action_merchant_name: hasMerchantChanged ? formData.merchant_name : undefined,
+        },
+      },
+      {
+        onSuccess: (data) => {
+          setPreviewCount(data.matchedTransactions);
+        },
+      }
+    );
+  }, [transaction, canCreateRule, formData, hasCategoryChanged, hasMerchantChanged, ruleScope, previewRule]);
+
+  // 룰 생성
+  const handleCreateRule = useCallback(() => {
+    if (!transaction || !canCreateRule) return;
+
+    const rawData = transaction.raw_data as Record<string, string> | null;
+    const matchValue = rawData?.rawDescription || rawData?.rawCounterparty || transaction.merchant_name;
+
+    createRule(
+      {
+        owner: transaction.owner,
+        name: `${formData.merchant_name} 룰`,
+        match_field: 'descriptionNorm',
+        match_type: 'contains',
+        match_value: matchValue,
+        source_type: ruleScope === 'source' ? transaction.source_type : undefined,
+        action_category: hasCategoryChanged ? formData.category : undefined,
+        action_merchant_name: hasMerchantChanged ? formData.merchant_name : undefined,
+      },
+      {
+        onSuccess: () => {
+          // 룰 생성 성공 알림
+          console.log('Rule created successfully');
+        },
+      }
+    );
+  }, [transaction, canCreateRule, formData, hasCategoryChanged, hasMerchantChanged, ruleScope, createRule]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,6 +257,11 @@ export function EditModal({
         },
         {
           onSuccess: () => {
+            // 룰 생성이 체크되어 있으면 룰도 생성
+            if (createRuleChecked && canCreateRule) {
+              handleCreateRule();
+            }
+
             onOpenChange(false);
 
             // 이용처 또는 카테고리 변경 시 콜백 호출 (둘 다 가능)
@@ -314,6 +403,120 @@ export function EditModal({
               className="rounded-xl"
             />
           </div>
+
+          {/* 룰 생성 옵션 (은행 거래 + 변경사항이 있을 때만 표시) */}
+          {canCreateRule && !isCreateMode && (
+            <div className="pt-2 border-t">
+              <button
+                type="button"
+                onClick={() => setShowRuleOptions(!showRuleOptions)}
+                className="w-full flex items-center gap-2 p-3 bg-amber-50 rounded-xl hover:bg-amber-100 transition-colors"
+              >
+                <Zap className="w-4 h-4 text-amber-600" />
+                <span className="flex-1 text-left text-sm font-medium text-amber-800">
+                  이 수정으로 룰 만들기
+                </span>
+                {showRuleOptions ? (
+                  <ChevronUp className="w-4 h-4 text-amber-600" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-amber-600" />
+                )}
+              </button>
+
+              {showRuleOptions && (
+                <div className="mt-3 p-3 bg-slate-50 rounded-xl space-y-3">
+                  {/* 룰 생성 체크박스 */}
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={createRuleChecked}
+                      onChange={(e) => {
+                        setCreateRuleChecked(e.target.checked);
+                        if (e.target.checked) {
+                          handlePreviewRule();
+                        } else {
+                          setPreviewCount(null);
+                        }
+                      }}
+                      className="w-4 h-4 rounded text-brand-primary"
+                      disabled={isPending}
+                    />
+                    <span className="text-sm text-slate-700">
+                      수정 완료 시 룰 자동 생성
+                    </span>
+                  </label>
+
+                  {createRuleChecked && (
+                    <>
+                      {/* 스코프 선택 */}
+                      <div>
+                        <p className="text-xs text-slate-500 mb-2">적용 범위</p>
+                        <div className="flex gap-2">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="ruleScope"
+                              checked={ruleScope === 'source'}
+                              onChange={() => {
+                                setRuleScope('source');
+                                handlePreviewRule();
+                              }}
+                              className="w-3.5 h-3.5 text-brand-primary"
+                              disabled={isPending}
+                            />
+                            <span className="text-xs text-slate-600">
+                              {transaction?.source_type}만
+                            </span>
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="ruleScope"
+                              checked={ruleScope === 'global'}
+                              onChange={() => {
+                                setRuleScope('global');
+                                handlePreviewRule();
+                              }}
+                              className="w-3.5 h-3.5 text-brand-primary"
+                              disabled={isPending}
+                            />
+                            <span className="text-xs text-slate-600">전체</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* 영향받는 거래 수 */}
+                      <div className="flex items-center gap-2 p-2 bg-white rounded-lg border">
+                        {isPreviewing ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                        ) : (
+                          <span className="text-xs text-slate-500">
+                            이 룰이 적용될 거래:
+                            <span className="ml-1 font-medium text-brand-primary">
+                              {previewCount !== null ? `${previewCount}건` : '-'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
+                      {/* 적용 내용 요약 */}
+                      <div className="text-xs text-slate-500">
+                        <p className="font-medium text-slate-600 mb-1">적용 내용:</p>
+                        <ul className="space-y-0.5 pl-3">
+                          {hasCategoryChanged && (
+                            <li>• 카테고리: {transaction?.category} → {formData.category}</li>
+                          )}
+                          {hasMerchantChanged && (
+                            <li>• 이용처명: {transaction?.merchant_name} → {formData.merchant_name}</li>
+                          )}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 버튼 그룹 */}
           <div className="flex gap-2 pt-4">

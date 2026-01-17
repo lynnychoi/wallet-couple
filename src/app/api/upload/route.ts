@@ -16,6 +16,7 @@ import { createActionHistory } from '@/lib/repositories/action-history.repo';
 import { createManualEntries } from '@/lib/repositories/manual-entries.repo';
 import { classifyTransactions, classifyIncomeTransactions, applyMerchantNameMappings } from '@/lib/classifier';
 import { filterTransactionsByIgnorePatterns } from '@/lib/patterns/ignore';
+import { applyRules } from '@/lib/rules';
 import type { CreateTransactionDto, Owner, Category } from '@/types';
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import {
@@ -204,11 +205,46 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         // 이용처명 매핑 적용
         const mappedData = await applyMerchantNameMappings(parseResult.data);
 
-        // 무시 패턴 적용 (자동 필터링)
-        const { filtered, ignored } = await filterTransactionsByIgnorePatterns(
-          mappedData,
-          owner
-        );
+        // 은행 소스인 경우 룰 엔진 적용
+        const isBankSource = parseResult.source_type === '우리은행';
+        let filtered = mappedData;
+        let ruleAppliedCategories: Map<number, Category> = new Map();
+        let ruleAppliedMerchants: Map<number, string> = new Map();
+
+        if (isBankSource) {
+          // 은행 거래: 룰 엔진으로 분류
+          const ruleResults = await applyRules(mappedData, owner, parseResult.source_type);
+
+          // 무시되지 않은 거래만 필터링
+          filtered = [];
+          for (let i = 0; i < ruleResults.length; i++) {
+            const result = ruleResults[i];
+            if (!result.isIgnored) {
+              // 원본 거래에 룰 결과 반영
+              const tx = { ...result.transaction };
+
+              // 룰이 카테고리를 결정했으면 저장
+              if (result.appliedRules.some(r => r.action_category)) {
+                ruleAppliedCategories.set(i, result.finalCategory!);
+              }
+
+              // 룰이 이용처명을 결정했으면 저장
+              if (result.appliedRules.some(r => r.action_merchant_name)) {
+                ruleAppliedMerchants.set(i, result.finalMerchantName!);
+                tx.merchant = result.finalMerchantName!;
+              }
+
+              filtered.push(tx);
+            }
+          }
+        } else {
+          // 카드 등 다른 소스: 기존 무시 패턴 적용
+          const ignoreResult = await filterTransactionsByIgnorePatterns(
+            mappedData,
+            owner
+          );
+          filtered = ignoreResult.filtered;
+        }
 
         // 필터링된 거래만 AI 분류 대상으로
         const prep = prepareClassificationInputs(filtered, 'all');
@@ -220,16 +256,35 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           let expenseMap: Map<number, Category> = new Map();
           let incomeMap: Map<number, Category> = new Map();
 
-          if (expenseInputs.length > 0) {
-            expenseMap = await classifyTransactions(expenseInputs);
+          // 룰이 카테고리를 결정하지 않은 거래만 AI 분류
+          const expenseInputsFiltered = expenseInputs.filter(
+            (input) => !ruleAppliedCategories.has(input.index)
+          );
+          const incomeInputsFiltered = incomeInputs.filter(
+            (input) => !ruleAppliedCategories.has(input.index)
+          );
+
+          if (expenseInputsFiltered.length > 0) {
+            expenseMap = await classifyTransactions(expenseInputsFiltered);
           }
-          if (incomeInputs.length > 0) {
-            incomeMap = await classifyIncomeTransactions(incomeInputs);
+          if (incomeInputsFiltered.length > 0) {
+            incomeMap = await classifyIncomeTransactions(incomeInputsFiltered);
           }
 
+          // AI 분류 결과와 룰 적용 결과 병합
           categoryMap = mergeCategoryMaps(expenseMap, incomeMap);
+
+          // 룰이 결정한 카테고리를 최종 결과에 반영
+          for (const [index, category] of ruleAppliedCategories) {
+            categoryMap.set(index, category);
+          }
         } catch (error) {
           console.error('AI 분류 실패, 기본 카테고리 사용:', error);
+
+          // AI 실패 시에도 룰 적용 카테고리는 유지
+          for (const [index, category] of ruleAppliedCategories) {
+            categoryMap.set(index, category);
+          }
         }
 
         // DB에 저장할 데이터 준비 (file_id 포함)

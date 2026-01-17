@@ -5,7 +5,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ChevronRight, FolderOpen, RotateCcw, Download, Smartphone, Check, Share, Tags } from 'lucide-react';
+import { ChevronRight, FolderOpen, RotateCcw, Download, Smartphone, Check, Share, Tags, Zap, Building2 } from 'lucide-react';
+import { useAppContext } from '@/contexts/AppContext';
 import {
   Sheet,
   SheetContent,
@@ -21,6 +22,8 @@ import {
 } from '@/components/ui/dialog';
 import { FileManagement } from './FileManagement';
 import { MappingsManagement } from './MappingsManagement';
+import { RulesManagement } from './RulesManagement';
+import { AccountsManagement } from './AccountsManagement';
 import { ResetConfirmDialog } from './ResetConfirmDialog';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
@@ -32,8 +35,11 @@ interface SettingsSheetProps {
 }
 
 export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsSheetProps) {
+  const { currentUser } = useAppContext();
   const [fileManagementOpen, setFileManagementOpen] = useState(false);
   const [mappingsManagementOpen, setMappingsManagementOpen] = useState(false);
+  const [rulesManagementOpen, setRulesManagementOpen] = useState(false);
+  const [accountsManagementOpen, setAccountsManagementOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [desktopGuideOpen, setDesktopGuideOpen] = useState(false);
@@ -51,6 +57,20 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     onOpenChange(false);
     setTimeout(() => {
       setMappingsManagementOpen(true);
+    }, 200);
+  };
+
+  const handleRulesManagementClick = () => {
+    onOpenChange(false);
+    setTimeout(() => {
+      setRulesManagementOpen(true);
+    }, 200);
+  };
+
+  const handleAccountsManagementClick = () => {
+    onOpenChange(false);
+    setTimeout(() => {
+      setAccountsManagementOpen(true);
     }, 200);
   };
 
@@ -95,6 +115,14 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     setMappingsManagementOpen(false);
   }, []);
 
+  const handleRulesManagementClose = useCallback(() => {
+    setRulesManagementOpen(false);
+  }, []);
+
+  const handleAccountsManagementClose = useCallback(() => {
+    setAccountsManagementOpen(false);
+  }, []);
+
   const handleIosGuideClose = useCallback(() => {
     setIosGuideOpen(false);
   }, []);
@@ -107,28 +135,42 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     isOpen: fileManagementOpen,
     onClose: handleFileManagementClose,
     modalId: 'settings-sheet-file-management',
-    disabled: mappingsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+    disabled: mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: mappingsManagementOpen,
     onClose: handleMappingsManagementClose,
     modalId: 'settings-sheet-mappings-management',
-    disabled: fileManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+    disabled: fileManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+  });
+
+  useModalBackHandler({
+    isOpen: rulesManagementOpen,
+    onClose: handleRulesManagementClose,
+    modalId: 'settings-sheet-rules-management',
+    disabled: fileManagementOpen || mappingsManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+  });
+
+  useModalBackHandler({
+    isOpen: accountsManagementOpen,
+    onClose: handleAccountsManagementClose,
+    modalId: 'settings-sheet-accounts-management',
+    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: iosGuideOpen,
     onClose: handleIosGuideClose,
     modalId: 'settings-sheet-ios-guide',
-    disabled: fileManagementOpen || mappingsManagementOpen || resetDialogOpen || desktopGuideOpen,
+    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: desktopGuideOpen,
     onClose: handleDesktopGuideClose,
     modalId: 'settings-sheet-desktop-guide',
-    disabled: fileManagementOpen || mappingsManagementOpen || resetDialogOpen || iosGuideOpen,
+    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen,
   });
 
   return (
@@ -218,6 +260,44 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
               <ChevronRight className="w-5 h-5 text-slate-400" />
             </button>
 
+            {/* 은행 거래 룰 관리 */}
+            <button
+              onClick={handleRulesManagementClick}
+              className="w-full flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                <Zap className="w-5 h-5 text-amber-600" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium text-slate-900">
+                  은행 거래 룰
+                </p>
+                <p className="text-xs text-slate-500">
+                  통장 거래 패턴 및 자동 분류
+                </p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-slate-400" />
+            </button>
+
+            {/* 내 계좌 관리 */}
+            <button
+              onClick={handleAccountsManagementClick}
+              className="w-full flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-green-600" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium text-slate-900">
+                  내 계좌 관리
+                </p>
+                <p className="text-xs text-slate-500">
+                  계좌 등록 및 이체 자동 인식
+                </p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-slate-400" />
+            </button>
+
             {/* 초기화 버튼 */}
             <button
               onClick={handleResetClick}
@@ -270,6 +350,40 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
           </DialogHeader>
           <div className="flex-1 overflow-y-auto -mx-6 px-6">
             <MappingsManagement />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 은행 거래 룰 관리 모달 */}
+      <Dialog open={rulesManagementOpen} onOpenChange={setRulesManagementOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto rounded-2xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
+              은행 거래 룰
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              통장 거래 패턴 룰을 관리합니다.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+            <RulesManagement owner={currentUser} />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 내 계좌 관리 모달 */}
+      <Dialog open={accountsManagementOpen} onOpenChange={setAccountsManagementOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto rounded-2xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
+              내 계좌 관리
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              내 계좌를 등록하고 관리합니다.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+            <AccountsManagement owner={currentUser} />
           </div>
         </DialogContent>
       </Dialog>

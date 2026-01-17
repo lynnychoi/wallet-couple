@@ -14,7 +14,7 @@
 
 | 문서 | 설명 |
 |------|------|
-| `PRD_wallet.md` | 전체 제품 명세 (프로젝트 비전, 리팩토링 로드맵) |
+| `docs/PRD_wallet.md` | 전체 제품 명세 (프로젝트 비전, 리팩토링 로드맵) |
 | `docs/CURRENT_STATUS.md` | 현재 진행 상황 |
 | `docs/CATEGORIES.md` | 카테고리 정의 (지출 17개 + 소득 6개) |
 | `docs/Agents.md` | 코딩 원칙 (리팩토링 아키텍트) |

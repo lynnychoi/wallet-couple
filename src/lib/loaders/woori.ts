@@ -6,9 +6,15 @@
  *
  * 입금(소득): 맡기신금액 > 0, 찾으신금액 = 0
  * 출금(지출): 찾으신금액 > 0, 맡기신금액 = 0
+ *
+ * 룰 엔진 연동:
+ * - rawDescription: 원본 적요 (예: "체크카드", "CD인출")
+ * - rawCounterparty: 원본 기재내용 (예: "스타벅스 강남점", "ATM 출금")
+ * - rawMemo: 원본 메모
+ * - amountSigned: 부호 있는 금액 (입금: +, 출금: -)
  */
 
-import type { ParsedTransaction, ParseResult } from '@/types';
+import type { ParsedTransaction, ParseResult, FlowType } from '@/types';
 import type { Parser } from './types';
 
 /** 우리은행 컬럼 인덱스 */
@@ -125,12 +131,13 @@ export class WooriParser implements Parser {
       const description = String(row[COLUMNS.DESCRIPTION] || '');
       const withdrawal = Number(row[COLUMNS.WITHDRAWAL]) || 0;
       const deposit = Number(row[COLUMNS.DEPOSIT]) || 0;
+      const memo = String(row[COLUMNS.MEMO] || '');
 
       // 날짜 파싱
       const date = parseDate(dateTime);
       if (!date) continue;
 
-      // 이용처 결정 (CD 거래 → ATM 인출)
+      // 이용처 결정 (CD 거래 → ATM 인출) - 기본 로직, 룰 엔진이 덮어쓸 수 있음
       const merchant = getMerchantName(summary, description);
 
       // 입금 (소득)
@@ -142,6 +149,12 @@ export class WooriParser implements Parser {
           category: '기타소득',  // 기본값, AI가 분류
           is_installment: false,
           transaction_type: 'income',
+          // 룰 엔진용 raw 필드
+          amountSigned: deposit,  // 입금은 양수
+          rawDescription: summary,
+          rawCounterparty: description,
+          rawMemo: memo,
+          flowType: 'INCOME' as FlowType,
         });
 
         totalAmount += deposit;
@@ -155,6 +168,12 @@ export class WooriParser implements Parser {
           category: '기타',  // 기본값, AI가 분류
           is_installment: false,
           transaction_type: 'expense',
+          // 룰 엔진용 raw 필드
+          amountSigned: -withdrawal,  // 출금은 음수
+          rawDescription: summary,
+          rawCounterparty: description,
+          rawMemo: memo,
+          flowType: 'EXPENSE' as FlowType,
         });
 
         totalAmount += withdrawal;
