@@ -40,9 +40,5 @@ BEFORE UPDATE ON accounts
 FOR EACH ROW
 EXECUTE FUNCTION update_accounts_updated_at();
 
--- Add account_id foreign key to bank_rules (optional reference)
--- Already defined as UUID in bank_rules, now add foreign key constraint
-ALTER TABLE bank_rules
-ADD CONSTRAINT fk_bank_rules_account
-FOREIGN KEY (account_id) REFERENCES accounts(id)
-ON DELETE SET NULL;
+-- NOTE: FK constraint for bank_rules.account_id is added in 20260117_create_rule_application_log.sql
+-- after bank_rules table is created

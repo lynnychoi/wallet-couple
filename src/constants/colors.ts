@@ -164,21 +164,103 @@ export const badgeColors: Record<string, string> = {
 } as const;
 
 // ============================================
+// 색상 프리셋 (새 카테고리 생성용)
+// ============================================
+
+/** 지출 카테고리 색상 프리셋 (8개) */
+export const EXPENSE_COLOR_PRESETS = [
+  { color: '#3B82F6', badge: 'bg-blue-50 text-blue-700', name: '블루' },
+  { color: '#6366F1', badge: 'bg-indigo-50 text-indigo-700', name: '인디고' },
+  { color: '#8B5CF6', badge: 'bg-violet-50 text-violet-700', name: '바이올렛' },
+  { color: '#A855F7', badge: 'bg-purple-50 text-purple-700', name: '퍼플' },
+  { color: '#EC4899', badge: 'bg-pink-50 text-pink-700', name: '핑크' },
+  { color: '#F97316', badge: 'bg-orange-50 text-orange-700', name: '오렌지' },
+  { color: '#0EA5E9', badge: 'bg-sky-50 text-sky-700', name: '스카이' },
+  { color: '#94A3B8', badge: 'bg-slate-50 text-slate-500', name: '그레이' },
+] as const;
+
+/** 소득 카테고리 색상 프리셋 (4개) */
+export const INCOME_COLOR_PRESETS = [
+  { color: '#059669', badge: 'bg-emerald-100 text-emerald-700', name: '에메랄드 진' },
+  { color: '#10B981', badge: 'bg-emerald-50 text-emerald-600', name: '에메랄드' },
+  { color: '#34D399', badge: 'bg-emerald-50 text-emerald-500', name: '에메랄드 연' },
+  { color: '#6EE7B7', badge: 'bg-emerald-50 text-emerald-400', name: '민트' },
+] as const;
+
+/** 전체 색상 프리셋 */
+export const ALL_COLOR_PRESETS = [...EXPENSE_COLOR_PRESETS, ...INCOME_COLOR_PRESETS];
+
+export type ExpenseColorPreset = typeof EXPENSE_COLOR_PRESETS[number];
+export type IncomeColorPreset = typeof INCOME_COLOR_PRESETS[number];
+export type ColorPreset = ExpenseColorPreset | IncomeColorPreset;
+
+// ============================================
+// 동적 카테고리 색상 캐시
+// ============================================
+
+/** 동적 카테고리 색상 캐시 */
+let dynamicCategoryColors: Map<string, string> = new Map();
+let dynamicBadgeColors: Map<string, string> = new Map();
+
+/**
+ * 동적 카테고리 색상 캐시 업데이트
+ * @param categories - 카테고리 목록 (chart_color, badge_class 포함)
+ */
+export function updateCategoryColorCache(
+  categories: { name: string; chart_color: string; badge_class: string }[]
+): void {
+  dynamicCategoryColors = new Map();
+  dynamicBadgeColors = new Map();
+
+  for (const cat of categories) {
+    dynamicCategoryColors.set(cat.name, cat.chart_color);
+    dynamicBadgeColors.set(cat.name, cat.badge_class);
+  }
+}
+
+/**
+ * 동적 카테고리 색상 캐시 초기화
+ */
+export function clearCategoryColorCache(): void {
+  dynamicCategoryColors = new Map();
+  dynamicBadgeColors = new Map();
+}
+
+// ============================================
 // 헬퍼 함수
 // ============================================
 
 /**
  * 카테고리에 해당하는 차트 색상 반환
+ * 동적 카테고리 캐시 우선, 없으면 하드코딩 색상
  */
 export function getCategoryColor(category: string): string {
+  // 동적 캐시에서 먼저 조회
+  const dynamic = dynamicCategoryColors.get(category);
+  if (dynamic) return dynamic;
+
+  // 하드코딩 색상
   return chartColors[category] || chartColors['기타'];
 }
 
 /**
  * 카테고리에 해당하는 배지 클래스 반환
+ * 동적 카테고리 캐시 우선, 없으면 하드코딩 색상
  */
 export function getBadgeColorClass(category: string): string {
+  // 동적 캐시에서 먼저 조회
+  const dynamic = dynamicBadgeColors.get(category);
+  if (dynamic) return dynamic;
+
+  // 하드코딩 색상
   return badgeColors[category] || badgeColors['기타'];
+}
+
+/**
+ * 거래 유형에 맞는 색상 프리셋 목록 반환
+ */
+export function getColorPresets(transactionType: 'expense' | 'income'): readonly (ExpenseColorPreset | IncomeColorPreset)[] {
+  return transactionType === 'income' ? INCOME_COLOR_PRESETS : EXPENSE_COLOR_PRESETS;
 }
 
 /**

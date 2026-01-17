@@ -50,9 +50,30 @@ export const ALL_CATEGORIES = [...ALL_EXPENSE_CATEGORIES, ...INCOME_CATEGORIES] 
 
 export type CategoryA = (typeof CATEGORY_SET_A)[number];
 export type CategoryB = (typeof CATEGORY_SET_B)[number];
-export type Category = (typeof ALL_CATEGORIES)[number];
+/** 하드코딩된 카테고리 타입 (하위 호환성) */
+export type HardcodedCategory = (typeof ALL_CATEGORIES)[number];
+/** 동적 카테고리 포함 카테고리명 타입 */
+export type Category = HardcodedCategory | (string & {});
 export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
 export type ExpenseCategory = (typeof ALL_EXPENSE_CATEGORIES)[number];
+
+/**
+ * 동적 카테고리 인터페이스
+ * DB에서 조회한 카테고리 정보
+ */
+export interface DynamicCategory {
+  id: string;
+  name: string;
+  description: string | null;
+  transactionType: TransactionType;
+  classificationType: 'ai' | 'manual';
+  chartColor: string;
+  badgeClass: string;
+  isSystem: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  owner: Owner | null;
+}
 
 /** 거래 유형 */
 export type TransactionType = 'expense' | 'income';

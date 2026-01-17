@@ -1,11 +1,11 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-01-17
+마지막 업데이트: 2026-01-18
 
 ## 1. Project Snapshot
 - **목적:** 금융 거래 내역(카드/은행/상품권/투자) 통합 분석 모바일 웹 앱
-- **현재 단계:** 은행 거래 룰 엔진 구현 완료, UI 컴포넌트 완료
-- **안정성:** Stable (237개 테스트 통과)
+- **현재 단계:** 카테고리 관리 시스템 구현 완료, 테스트/검증 대기
+- **안정성:** TypeScript 타입 체크 통과 (테스트 미실행)
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -24,6 +24,7 @@
 - ✅ 룰 관리 UI (생성/수정/삭제/토글)
 - ✅ 내 계좌 관리 (이체 자동 탐지용)
 - ✅ 거래 수정 시 룰 자동 생성 옵션
+- ✅ **동적 카테고리 관리 시스템** (NEW!)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts` 중앙 관리)
@@ -41,61 +42,122 @@
 - **상품권:** 온누리, 성남사랑
 - **투자:** 한국투자증권 (예정)
 
-### 성능
-- 탭별 API 응답: 0.4-0.5초 (이전 2-6초에서 85% 개선)
-- billing-comparison: 1.5초 (이전 5.4초에서 72% 개선)
-- 추세 그래프: 캐시로 즉시 표시 (빈 화면 0초)
-
 ## 3. What Is ACTIVE (지금 작업 중)
 
-_(현재 진행 중인 작업 없음)_
+### 테스트 및 검증 대기
+새로 구현된 카테고리 관리 시스템에 대한 테스트 및 디버깅 필요:
+- [ ] DB 마이그레이션 적용 (`20260118_create_categories.sql`)
+- [ ] 카테고리 CRUD 기능 테스트
+- [ ] 거래 상세에서 "+" 버튼으로 빠른 카테고리 생성 테스트
+- [ ] 카테고리 삭제 시 거래 마이그레이션 검증
+- [ ] AI 분류기 동적 카테고리 연동 확인
 
-### 최근 완료 (2026-01-17)
-- ✅ **은행 거래 룰 엔진 구현 (Phase 0-4 완료)**
-  - Phase 0: 타입 확장 (FlowType, BankRule, Account)
-  - Phase 1: 룰 엔진 코어 (matcher, priority, apply.service)
-  - Phase 2: 이체/계좌 관리 (transfer strategy, accounts API)
-  - Phase 3: 기존 매핑 마이그레이션 서비스
-  - Phase 4: 히스토리/재적용/롤백 (history.service, reapply/rollback API)
-- ✅ **UI 컴포넌트 구현**
-  - `RulesManagement.tsx` - 룰 목록/생성/수정/삭제/토글
-  - `AccountsManagement.tsx` - 내 계좌/외부 계좌 관리
-  - `EditModal.tsx` 확장 - "이 수정으로 룰 만들기" 기능
-  - `SettingsSheet.tsx` - 룰 관리/계좌 관리 메뉴 추가
-- ✅ **React Query 훅**
-  - `useRules.ts` - 룰 CRUD, 미리보기, 재적용, 롤백
-  - `useAccounts.ts` - 계좌 CRUD
-- ✅ **검증 완료**
-  - TypeScript 타입 체크 통과
-  - 237개 테스트 모두 통과 (27개 파일)
+### 최근 완료 (2026-01-18)
+- ✅ **카테고리 관리 시스템 구현 완료**
+  - Phase 1: `categories` 테이블 생성 + 기존 23개 카테고리 마이그레이션
+  - Phase 2: 카테고리 CRUD API (`/api/categories/*`)
+  - Phase 3: React Query 훅 (`useCategories.ts`)
+  - Phase 4: 타입 시스템 확장 (`DynamicCategory`, `CategoryName`)
+  - Phase 5: UI 컴포넌트 구현
+  - Phase 6: SettingsSheet 통합 (카테고리 관리 메뉴)
+  - Phase 7: AI 분류기 동적 카테고리 지원
 
-## 4. Next 1–2 Steps
-
-### DB 마이그레이션 적용 (우선순위)
-1. **Supabase 마이그레이션 실행**
-   - `20260117_add_flow_type_fields.sql` - transactions 테이블 확장
-   - `20260117_create_bank_rules.sql` - bank_rules 테이블 생성
-   - `20260117_create_accounts.sql` - accounts 테이블 생성
-   - `20260117_create_rule_application_log.sql` - 히스토리 테이블 생성
-2. **실제 데이터로 테스트**
-   - 우리은행 거래 업로드 → 룰 적용 확인
-   - 룰 생성 → 재적용 → 롤백 플로우 검증
-
-### 투자 기능 구현
-1. **투자 UI (더미데이터)**
-   - 확정 수익 (배당, 매도차익)
-   - 잠재 수익 (미실현 손익)
-   - 포트폴리오 현황
-2. **portfolio 테이블 구현**
-   - Supabase에 테이블 생성
-   - 보유 종목 관리
-3. **KIS API 연동**
-   - 한국투자증권 Open API
-   - 실시간 포트폴리오 동기화
-
-## 5. Known Constraints
+## 4. 신규 구현 상세 (카테고리 관리 시스템)
 
 ### 데이터베이스
+**새 마이그레이션:** `supabase/migrations/20260118_create_categories.sql`
+- `categories` 테이블 생성
+- 기존 23개 하드코딩 카테고리를 `is_system=TRUE`로 DB에 삽입
+- 지출 17개 + 소득 6개 카테고리 초기 데이터 포함
+
+### API 엔드포인트
+```
+GET /api/categories - 카테고리 목록 조회
+POST /api/categories - 새 카테고리 생성
+GET /api/categories/[id] - 단일 카테고리 조회
+PATCH /api/categories/[id] - 카테고리 수정
+DELETE /api/categories/[id]?replacementCategory=xxx - 카테고리 삭제
+
+POST /api/categories/operations - 특수 작업
+  - operation: 'merge' - 카테고리 병합
+  - operation: 'split' - 카테고리 분할
+  - operation: 'reorder' - 순서 변경
+  - operation: 'migrate' - 거래 일괄 이동
+```
+
+### 새 파일 목록
+
+**리포지토리/서비스:**
+- `src/lib/repositories/categories.repo.ts`
+- `src/lib/services/categories.service.ts`
+
+**API Routes:**
+- `src/app/api/categories/route.ts`
+- `src/app/api/categories/[id]/route.ts`
+- `src/app/api/categories/operations/route.ts`
+
+**React Query 훅:**
+- `src/hooks/useCategories.ts`
+
+**UI 컴포넌트:**
+- `src/components/settings/CategoriesManagement.tsx` - 카테고리 목록/관리 메인
+- `src/components/settings/CategoryForm.tsx` - 생성/수정 폼
+- `src/components/settings/CategoryMigrationDialog.tsx` - 삭제 시 마이그레이션 다이얼로그
+- `src/components/transactions/QuickCreateCategoryPopup.tsx` - 거래 상세에서 빠른 생성
+
+**수정된 파일:**
+- `src/types/index.ts` - `DynamicCategory` 인터페이스, `CategoryName` 타입 추가
+- `src/lib/utils/validation.ts` - `isValidCategory()` 동적 지원
+- `src/constants/colors.ts` - 색상 프리셋 추가, 동적 색상 캐시
+- `src/components/transactions/EditModal.tsx` - "+" 버튼 추가
+- `src/components/settings/SettingsSheet.tsx` - 카테고리 관리 메뉴 추가
+- `src/lib/classifier/index.ts` - 동적 카테고리 설명 조회 지원
+
+### 핵심 기능
+
+1. **카테고리 CRUD**
+   - 이름, 설명, 색상, 배지 스타일 설정
+   - AI 분류 / 수동 분류 선택
+   - 순서 드래그 변경
+
+2. **색상 프리셋**
+   - 지출용 8개 (블루~오렌지 스펙트럼)
+   - 소득용 4개 (에메랄드 스펙트럼)
+
+3. **카테고리 삭제**
+   - 삭제 시 해당 거래 대체 카테고리로 자동 이동
+   - 영향받는 거래 수 미리 표시
+
+4. **빠른 카테고리 생성**
+   - 거래 상세 팝업에서 "+" 버튼
+   - 이름과 색상만 입력하여 즉시 생성
+
+5. **AI 분류기 연동**
+   - DB에서 `classification_type='ai'` 카테고리 조회
+   - 동적 카테고리 설명을 AI 프롬프트에 반영
+   - 새 카테고리도 AI 분류 지원
+
+## 5. Next Steps
+
+### 즉시 (테스트/검증)
+1. **Supabase 마이그레이션 실행**
+   ```bash
+   # 로컬 DB 또는 Supabase 대시보드에서 실행
+   20260118_create_categories.sql
+   ```
+2. **개발 서버에서 기능 테스트**
+   - 설정 > 카테고리 관리 진입
+   - 새 카테고리 생성 → 거래에서 선택 가능 확인
+   - 카테고리 삭제 → 거래 마이그레이션 확인
+
+### 후속 (개선)
+- 카테고리 분할/병합 UI 추가
+- AI 재분류 API 및 UI 구현
+
+## 6. Known Constraints
+
+### 데이터베이스
+- **categories 테이블 마이그레이션 필요:** 실행 전까지 동적 카테고리 비활성
 - **Supabase 스키마 변경 최소화:** 마이그레이션 관리 복잡도
 - **RLS 정책:** Row Level Security 활성화 필요
 
@@ -110,15 +172,6 @@ _(현재 진행 중인 작업 없음)_
   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`
   - `ANTHROPIC_API_KEY`
 - **Vercel 배포:** 환경변수 설정 후 자동 배포
-
-### 계정 모드
-- **고정된 계정 유형:** 가입 시 결정되고 전환 불가 (couple/single)
-- **Owner 타입:** 'husband' | 'wife' | 'solo'
-
-### 테스트
-- **237개 테스트 통과:** 기능 추가/수정 시 테스트 업데이트 필수
-- **실행 명령:** `npm run test:run`
-- **타입 체크:** `npx tsc --noEmit`
 
 ---
 
@@ -142,13 +195,32 @@ npx tsc --noEmit     # 타입 체크
 ### 주요 디렉토리
 ```
 src/
-├── app/                # Next.js App Router + API Routes
-│   └── api/rules/      # 룰 관리 API (CRUD, preview, reapply, rollback)
-├── components/         # UI 컴포넌트
-│   └── settings/       # RulesManagement, AccountsManagement
-├── constants/          # 색상, 카테고리, 차트 상수
-├── hooks/              # React Query 훅 (useRules, useAccounts)
+├── app/
+│   └── api/
+│       ├── categories/     # 카테고리 관리 API (NEW!)
+│       ├── rules/          # 룰 관리 API
+│       └── accounts/       # 계좌 관리 API
+├── components/
+│   ├── settings/
+│   │   ├── CategoriesManagement.tsx  # (NEW!)
+│   │   ├── CategoryForm.tsx          # (NEW!)
+│   │   ├── CategoryMigrationDialog.tsx # (NEW!)
+│   │   ├── RulesManagement.tsx
+│   │   └── AccountsManagement.tsx
+│   └── transactions/
+│       ├── EditModal.tsx             # (수정됨 - "+" 버튼)
+│       └── QuickCreateCategoryPopup.tsx # (NEW!)
+├── constants/              # colors.ts (프리셋 추가)
+├── hooks/
+│   ├── useCategories.ts    # (NEW!)
+│   ├── useRules.ts
+│   └── useAccounts.ts
 ├── lib/
-│   └── rules/          # 룰 엔진 (core, services, repositories, strategies)
-└── types/              # TypeScript 타입 정의
+│   ├── repositories/
+│   │   └── categories.repo.ts  # (NEW!)
+│   ├── services/
+│   │   └── categories.service.ts # (NEW!)
+│   ├── classifier/         # index.ts (동적 카테고리 지원)
+│   └── rules/
+└── types/                  # DynamicCategory 타입 추가
 ```

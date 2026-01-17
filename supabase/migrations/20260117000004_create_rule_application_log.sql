@@ -66,3 +66,19 @@ CREATE POLICY "rule_app_runs_all_access" ON rule_application_runs
 FOR ALL
 USING (true)
 WITH CHECK (true);
+
+-- Add FK constraint for bank_rules.account_id -> accounts.id
+-- This runs after both tables are created
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.table_constraints
+    WHERE constraint_name = 'fk_bank_rules_account'
+    AND table_name = 'bank_rules'
+  ) THEN
+    ALTER TABLE bank_rules
+    ADD CONSTRAINT fk_bank_rules_account
+    FOREIGN KEY (account_id) REFERENCES accounts(id)
+    ON DELETE SET NULL;
+  END IF;
+END $$;

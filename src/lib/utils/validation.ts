@@ -2,15 +2,39 @@
  * 입력 검증 유틸리티 함수
  */
 
-import { ALL_CATEGORIES, type Category } from '@/types';
+import { ALL_CATEGORIES, type Category, type DynamicCategory } from '@/types';
 
 /**
- * 카테고리 유효성 검증
+ * 하드코딩 카테고리 유효성 검증 (하위 호환)
  * @param category - 검증할 카테고리 문자열
+ * @returns 유효한 하드코딩 카테고리인지 여부
+ */
+export function isHardcodedCategory(category: string): boolean {
+  return ALL_CATEGORIES.includes(category as (typeof ALL_CATEGORIES)[number]);
+}
+
+/**
+ * 카테고리 유효성 검증 (동적 카테고리 지원)
+ * @param category - 검증할 카테고리 문자열
+ * @param dynamicCategories - 동적 카테고리 목록 (선택적)
  * @returns 유효한 카테고리인지 여부
  */
-export function isValidCategory(category: string): category is Category {
-  return ALL_CATEGORIES.includes(category as Category);
+export function isValidCategory(
+  category: string,
+  dynamicCategories?: DynamicCategory[]
+): category is Category {
+  // 하드코딩 카테고리 체크
+  if (isHardcodedCategory(category)) {
+    return true;
+  }
+
+  // 동적 카테고리 체크
+  if (dynamicCategories && dynamicCategories.length > 0) {
+    return dynamicCategories.some((c) => c.name === category && c.isActive);
+  }
+
+  // 동적 카테고리가 제공되지 않은 경우, 하드코딩만 체크
+  return false;
 }
 
 /**

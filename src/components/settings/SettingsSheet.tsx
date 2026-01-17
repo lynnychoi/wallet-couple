@@ -5,7 +5,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ChevronRight, FolderOpen, RotateCcw, Download, Smartphone, Check, Share, Tags, Zap, Building2 } from 'lucide-react';
+import { ChevronRight, FolderOpen, RotateCcw, Download, Smartphone, Check, Share, Tags, Zap, Building2, Layers } from 'lucide-react';
 import { useAppContext } from '@/contexts/AppContext';
 import {
   Sheet,
@@ -24,6 +24,7 @@ import { FileManagement } from './FileManagement';
 import { MappingsManagement } from './MappingsManagement';
 import { RulesManagement } from './RulesManagement';
 import { AccountsManagement } from './AccountsManagement';
+import { CategoriesManagement } from './CategoriesManagement';
 import { ResetConfirmDialog } from './ResetConfirmDialog';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
@@ -37,6 +38,7 @@ interface SettingsSheetProps {
 export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsSheetProps) {
   const { currentUser } = useAppContext();
   const [fileManagementOpen, setFileManagementOpen] = useState(false);
+  const [categoriesManagementOpen, setCategoriesManagementOpen] = useState(false);
   const [mappingsManagementOpen, setMappingsManagementOpen] = useState(false);
   const [rulesManagementOpen, setRulesManagementOpen] = useState(false);
   const [accountsManagementOpen, setAccountsManagementOpen] = useState(false);
@@ -50,6 +52,13 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     onOpenChange(false);
     setTimeout(() => {
       setFileManagementOpen(true);
+    }, 200);
+  };
+
+  const handleCategoriesManagementClick = () => {
+    onOpenChange(false);
+    setTimeout(() => {
+      setCategoriesManagementOpen(true);
     }, 200);
   };
 
@@ -111,6 +120,10 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     setFileManagementOpen(false);
   }, []);
 
+  const handleCategoriesManagementClose = useCallback(() => {
+    setCategoriesManagementOpen(false);
+  }, []);
+
   const handleMappingsManagementClose = useCallback(() => {
     setMappingsManagementOpen(false);
   }, []);
@@ -135,42 +148,49 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     isOpen: fileManagementOpen,
     onClose: handleFileManagementClose,
     modalId: 'settings-sheet-file-management',
-    disabled: mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+    disabled: categoriesManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+  });
+
+  useModalBackHandler({
+    isOpen: categoriesManagementOpen,
+    onClose: handleCategoriesManagementClose,
+    modalId: 'settings-sheet-categories-management',
+    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: mappingsManagementOpen,
     onClose: handleMappingsManagementClose,
     modalId: 'settings-sheet-mappings-management',
-    disabled: fileManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+    disabled: fileManagementOpen || categoriesManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: rulesManagementOpen,
     onClose: handleRulesManagementClose,
     modalId: 'settings-sheet-rules-management',
-    disabled: fileManagementOpen || mappingsManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+    disabled: fileManagementOpen || categoriesManagementOpen || mappingsManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: accountsManagementOpen,
     onClose: handleAccountsManagementClose,
     modalId: 'settings-sheet-accounts-management',
-    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
+    disabled: fileManagementOpen || categoriesManagementOpen || mappingsManagementOpen || rulesManagementOpen || resetDialogOpen || iosGuideOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: iosGuideOpen,
     onClose: handleIosGuideClose,
     modalId: 'settings-sheet-ios-guide',
-    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || desktopGuideOpen,
+    disabled: fileManagementOpen || categoriesManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || desktopGuideOpen,
   });
 
   useModalBackHandler({
     isOpen: desktopGuideOpen,
     onClose: handleDesktopGuideClose,
     modalId: 'settings-sheet-desktop-guide',
-    disabled: fileManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen,
+    disabled: fileManagementOpen || categoriesManagementOpen || mappingsManagementOpen || rulesManagementOpen || accountsManagementOpen || resetDialogOpen || iosGuideOpen,
   });
 
   return (
@@ -236,6 +256,25 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
                 </p>
                 <p className="text-xs text-slate-500">
                   업로드된 파일 확인 및 삭제
+                </p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-slate-400" />
+            </button>
+
+            {/* 카테고리 관리 */}
+            <button
+              onClick={handleCategoriesManagementClick}
+              className="w-full flex items-center gap-3 p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center">
+                <Layers className="w-5 h-5 text-indigo-600" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium text-slate-900">
+                  카테고리 관리
+                </p>
+                <p className="text-xs text-slate-500">
+                  지출/소득 카테고리 추가 및 수정
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-slate-400" />
@@ -333,6 +372,23 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
           </DialogHeader>
           <div className="flex-1 overflow-y-auto -mx-6 px-6">
             <FileManagement onUploadClick={handleUploadFromFileManagement} />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 카테고리 관리 모달 */}
+      <Dialog open={categoriesManagementOpen} onOpenChange={setCategoriesManagementOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto rounded-2xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
+              카테고리 관리
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              지출 및 소득 카테고리를 관리합니다.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+            <CategoriesManagement />
           </div>
         </DialogContent>
       </Dialog>

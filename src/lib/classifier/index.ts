@@ -7,6 +7,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { supabase } from '@/lib/supabase/client';
 import { CATEGORY_SET_A, INCOME_CATEGORIES, type Category, type CategoryA, type IncomeCategory } from '@/types';
+import { fetchExpenseCategories, fetchIncomeCategories, type CategoryRecord } from '@/lib/repositories/categories.repo';
 
 /** 분류 대상 거래 */
 export interface ClassifyInput {
@@ -57,6 +58,54 @@ const INCOME_CATEGORY_DESCRIPTIONS: Record<IncomeCategory, string> = {
   '금융소득': '이자, 배당금, 투자 수익, 예금 이자',
   '기타소득': '중고 판매, 경품, 기타 수입',
 };
+
+/** 동적 카테고리 캐시 */
+let dynamicExpenseCategories: CategoryRecord[] | null = null;
+let dynamicIncomeCategories: CategoryRecord[] | null = null;
+let lastCategoryFetchTime = 0;
+const CATEGORY_CACHE_TTL = 5 * 60 * 1000; // 5분
+
+/**
+ * 동적 카테고리 조회 (캐시 사용)
+ */
+async function getDynamicCategories(type: 'expense' | 'income'): Promise<CategoryRecord[]> {
+  const now = Date.now();
+
+  // 캐시 만료 체크
+  if (now - lastCategoryFetchTime > CATEGORY_CACHE_TTL) {
+    dynamicExpenseCategories = null;
+    dynamicIncomeCategories = null;
+  }
+
+  if (type === 'expense') {
+    if (!dynamicExpenseCategories) {
+      const result = await fetchExpenseCategories(null, true);
+      if (result.data) {
+        dynamicExpenseCategories = result.data.filter(c => c.classification_type === 'ai');
+        lastCategoryFetchTime = now;
+      }
+    }
+    return dynamicExpenseCategories || [];
+  } else {
+    if (!dynamicIncomeCategories) {
+      const result = await fetchIncomeCategories(null, true);
+      if (result.data) {
+        dynamicIncomeCategories = result.data.filter(c => c.classification_type === 'ai');
+        lastCategoryFetchTime = now;
+      }
+    }
+    return dynamicIncomeCategories || [];
+  }
+}
+
+/**
+ * 카테고리 캐시 초기화
+ */
+export function clearCategoryCache(): void {
+  dynamicExpenseCategories = null;
+  dynamicIncomeCategories = null;
+  lastCategoryFetchTime = 0;
+}
 
 /**
  * 이용처명에서 패턴 추출
@@ -223,12 +272,22 @@ function createClient(): Anthropic {
 }
 
 /**
- * 시스템 프롬프트 생성
+ * 시스템 프롬프트 생성 (동적 카테고리 지원)
  */
-function getSystemPrompt(): string {
-  const categoryList = Object.entries(CATEGORY_DESCRIPTIONS)
-    .map(([cat, desc]) => `- ${cat}: ${desc}`)
-    .join('\n');
+function buildSystemPrompt(categories: CategoryRecord[]): string {
+  let categoryList: string;
+
+  if (categories.length > 0) {
+    // 동적 카테고리 사용
+    categoryList = categories
+      .map((cat) => `- ${cat.name}: ${cat.description || cat.name}`)
+      .join('\n');
+  } else {
+    // 폴백: 하드코딩 카테고리
+    categoryList = Object.entries(CATEGORY_DESCRIPTIONS)
+      .map(([cat, desc]) => `- ${cat}: ${desc}`)
+      .join('\n');
+  }
 
   return `당신은 한국 가계부 카테고리 분류 전문가입니다.
 주어진 가맹점명과 금액을 분석하여 적절한 카테고리로 분류해주세요.
@@ -247,15 +306,28 @@ ${categoryList}
 }
 
 /**
- * 배치 분류 요청 (AI)
+ * 시스템 프롬프트 생성 (하위 호환성)
+ */
+function getSystemPrompt(): string {
+  return buildSystemPrompt([]);
+}
+
+/**
+ * 배치 분류 요청 (AI) - 동적 카테고리 지원
  */
 async function classifyBatchWithAI(
   client: Anthropic,
-  items: ClassifyInput[]
+  items: ClassifyInput[],
+  dynamicCategories?: CategoryRecord[]
 ): Promise<ClassifyResult[]> {
   const itemsText = items
     .map((item) => `${item.index}. "${item.merchant}" (${item.amount.toLocaleString()}원)`)
     .join('\n');
+
+  // 동적 카테고리가 제공되면 사용, 아니면 하드코딩
+  const systemPrompt = dynamicCategories && dynamicCategories.length > 0
+    ? buildSystemPrompt(dynamicCategories)
+    : getSystemPrompt();
 
   const message = await client.messages.create({
     model: 'claude-sonnet-4-20250514',
@@ -266,7 +338,7 @@ async function classifyBatchWithAI(
         content: `다음 거래 내역들을 분류해주세요:\n\n${itemsText}`,
       },
     ],
-    system: getSystemPrompt(),
+    system: systemPrompt,
   });
 
   // 응답에서 JSON 추출
@@ -289,10 +361,15 @@ async function classifyBatchWithAI(
   try {
     const parsed = JSON.parse(jsonMatch[0]) as { index: number; category: string }[];
 
+    // 유효한 카테고리 이름 집합 구성
+    const validCategoryNames = dynamicCategories && dynamicCategories.length > 0
+      ? new Set(dynamicCategories.map(c => c.name))
+      : new Set(CATEGORY_SET_A as readonly string[]);
+
     // 유효한 카테고리인지 검증
     return parsed.map((item) => ({
       index: item.index,
-      category: CATEGORY_SET_A.includes(item.category as CategoryA)
+      category: validCategoryNames.has(item.category)
         ? (item.category as Category)
         : ('기타' as Category),
     }));
@@ -380,6 +457,9 @@ export async function classifyTransactions(
     const client = createClient();
     const newMappings: { pattern: string; category: Category; source: 'ai' }[] = [];
 
+    // 동적 카테고리 조회
+    const dynamicCategories = await getDynamicCategories('expense');
+
     // 배치로 나누어 처리
     for (let i = 0; i < uncachedItems.length; i += BATCH_SIZE) {
       // 취소 확인
@@ -390,7 +470,7 @@ export async function classifyTransactions(
       const batch = uncachedItems.slice(i, i + BATCH_SIZE);
 
       try {
-        const batchResults = await classifyBatchWithAI(client, batch);
+        const batchResults = await classifyBatchWithAI(client, batch, dynamicCategories);
 
         batchResults.forEach((result) => {
           results.set(result.index, result.category);
@@ -446,12 +526,22 @@ export async function classifySingle(
 }
 
 /**
- * 소득 카테고리 시스템 프롬프트 생성
+ * 소득 카테고리 시스템 프롬프트 생성 (동적 카테고리 지원)
  */
-function getIncomeSystemPrompt(): string {
-  const categoryList = Object.entries(INCOME_CATEGORY_DESCRIPTIONS)
-    .map(([cat, desc]) => `- ${cat}: ${desc}`)
-    .join('\n');
+function buildIncomeSystemPrompt(categories: CategoryRecord[]): string {
+  let categoryList: string;
+
+  if (categories.length > 0) {
+    // 동적 카테고리 사용
+    categoryList = categories
+      .map((cat) => `- ${cat.name}: ${cat.description || cat.name}`)
+      .join('\n');
+  } else {
+    // 폴백: 하드코딩 카테고리
+    categoryList = Object.entries(INCOME_CATEGORY_DESCRIPTIONS)
+      .map(([cat, desc]) => `- ${cat}: ${desc}`)
+      .join('\n');
+  }
 
   return `당신은 한국 가계부 소득 카테고리 분류 전문가입니다.
 주어진 입금 내역(이체자명, 적요)과 금액을 분석하여 적절한 소득 카테고리로 분류해주세요.
@@ -475,15 +565,28 @@ ${categoryList}
 }
 
 /**
- * 소득 배치 분류 요청 (AI)
+ * 소득 카테고리 시스템 프롬프트 생성 (하위 호환성)
+ */
+function getIncomeSystemPrompt(): string {
+  return buildIncomeSystemPrompt([]);
+}
+
+/**
+ * 소득 배치 분류 요청 (AI) - 동적 카테고리 지원
  */
 async function classifyIncomeBatchWithAI(
   client: Anthropic,
-  items: ClassifyInput[]
+  items: ClassifyInput[],
+  dynamicCategories?: CategoryRecord[]
 ): Promise<ClassifyResult[]> {
   const itemsText = items
     .map((item) => `${item.index}. "${item.merchant}" (${item.amount.toLocaleString()}원)`)
     .join('\n');
+
+  // 동적 카테고리가 제공되면 사용, 아니면 하드코딩
+  const systemPrompt = dynamicCategories && dynamicCategories.length > 0
+    ? buildIncomeSystemPrompt(dynamicCategories)
+    : getIncomeSystemPrompt();
 
   const message = await client.messages.create({
     model: 'claude-sonnet-4-20250514',
@@ -494,7 +597,7 @@ async function classifyIncomeBatchWithAI(
         content: `다음 입금 내역들을 소득 카테고리로 분류해주세요:\n\n${itemsText}`,
       },
     ],
-    system: getIncomeSystemPrompt(),
+    system: systemPrompt,
   });
 
   const content = message.content[0];
@@ -514,9 +617,14 @@ async function classifyIncomeBatchWithAI(
   try {
     const parsed = JSON.parse(jsonMatch[0]) as { index: number; category: string }[];
 
+    // 유효한 카테고리 이름 집합 구성
+    const validCategoryNames = dynamicCategories && dynamicCategories.length > 0
+      ? new Set(dynamicCategories.map(c => c.name))
+      : new Set(INCOME_CATEGORIES as readonly string[]);
+
     return parsed.map((item) => ({
       index: item.index,
-      category: INCOME_CATEGORIES.includes(item.category as IncomeCategory)
+      category: validCategoryNames.has(item.category)
         ? (item.category as Category)
         : ('기타소득' as Category),
     }));
@@ -531,7 +639,7 @@ async function classifyIncomeBatchWithAI(
 
 /**
  * 소득 거래 내역 일괄 분류
- * 소득 카테고리 전용 AI 분류
+ * 소득 카테고리 전용 AI 분류 (동적 카테고리 지원)
  *
  * @param items 분류할 소득 거래 목록
  * @param onProgress 진행 상황 콜백 (선택적)
@@ -552,6 +660,9 @@ export async function classifyIncomeTransactions(
   let processedCount = 0;
   const totalCount = items.length;
 
+  // 동적 카테고리 조회
+  const dynamicCategories = await getDynamicCategories('income');
+
   // 배치로 나누어 처리
   for (let i = 0; i < items.length; i += BATCH_SIZE) {
     if (signal?.aborted) {
@@ -561,7 +672,7 @@ export async function classifyIncomeTransactions(
     const batch = items.slice(i, i + BATCH_SIZE);
 
     try {
-      const batchResults = await classifyIncomeBatchWithAI(client, batch);
+      const batchResults = await classifyIncomeBatchWithAI(client, batch, dynamicCategories);
 
       batchResults.forEach((result) => {
         results.set(result.index, result.category);

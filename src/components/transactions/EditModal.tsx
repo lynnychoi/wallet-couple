@@ -4,8 +4,8 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Zap, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Zap, ChevronDown, ChevronUp, Loader2, Plus } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -24,6 +24,9 @@ import {
 } from '@/hooks/useTransactions';
 import { useCreateRule, usePreviewRule } from '@/hooks/useRules';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
+import { useCategories } from '@/hooks/useCategories';
+import { QuickCreateCategoryPopup } from './QuickCreateCategoryPopup';
+import { getBadgeColorClass } from '@/constants/colors';
 
 /** 은행 소스 타입 여부 */
 const BANK_SOURCE_TYPES: SourceType[] = ['우리은행', '토스뱅크'];
@@ -82,6 +85,9 @@ export function EditModal({
   const [ruleScope, setRuleScope] = useState<RuleScope>('source');
   const [previewCount, setPreviewCount] = useState<number | null>(null);
 
+  // 빠른 카테고리 생성 상태
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
+
   const { mutate: updateTransaction, isPending: isUpdating } =
     useUpdateTransaction();
   const { mutate: deleteTransaction, isPending: isDeleting } =
@@ -95,6 +101,22 @@ export function EditModal({
 
   // 은행 거래 여부
   const isBankTransaction = transaction && BANK_SOURCE_TYPES.includes(transaction.source_type);
+
+  // 동적 카테고리 조회
+  const transactionType = transaction?.transaction_type || (isCreateMode ? 'expense' : 'expense');
+  const { data: dynamicCategories = [] } = useCategories({ transactionType });
+
+  // 카테고리 목록 (동적 + 하드코딩 병합)
+  const categoryList = useMemo(() => {
+    if (dynamicCategories.length > 0) {
+      // 동적 카테고리가 있으면 우선 사용
+      return dynamicCategories.map(c => c.name);
+    }
+    // 폴백: 하드코딩 카테고리
+    return transactionType === 'income'
+      ? [...INCOME_CATEGORIES]
+      : [...ALL_EXPENSE_CATEGORIES];
+  }, [dynamicCategories, transactionType]);
 
   // transaction이 변경될 때 폼 데이터 초기화
   useEffect(() => {
@@ -357,7 +379,7 @@ export function EditModal({
           </div>
 
           {/* 카테고리 */}
-          <div>
+          <div className="relative">
             <label className="block text-sm font-medium text-slate-700 mb-2">
               카테고리
               {transaction?.transaction_type === 'income' && (
@@ -365,9 +387,8 @@ export function EditModal({
               )}
             </label>
             <div className="flex flex-wrap gap-1.5">
-              {(transaction?.transaction_type === 'income' ? INCOME_CATEGORIES : ALL_EXPENSE_CATEGORIES).map((category) => {
-                const colorClass =
-                  CATEGORY_COLORS[category] || CATEGORY_COLORS['기타'];
+              {categoryList.map((category) => {
+                const colorClass = getBadgeColorClass(category);
                 const isSelected = formData.category === category;
 
                 return (
@@ -378,14 +399,36 @@ export function EditModal({
                       isSelected ? 'ring-2 ring-brand-primary' : ''
                     } ${isPending ? 'opacity-50 pointer-events-none' : ''}`}
                     onClick={() =>
-                      setFormData({ ...formData, category })
+                      setFormData({ ...formData, category: category as Category })
                     }
                   >
                     {category}
                   </Badge>
                 );
               })}
+              {/* 새 카테고리 추가 버튼 */}
+              <button
+                type="button"
+                onClick={() => setShowQuickCreate(true)}
+                disabled={isPending}
+                className="w-6 h-6 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-50"
+                title="새 카테고리 추가"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
             </div>
+
+            {/* 빠른 카테고리 생성 팝업 */}
+            {showQuickCreate && (
+              <QuickCreateCategoryPopup
+                transactionType={transactionType}
+                onCreated={(categoryName) => {
+                  setFormData({ ...formData, category: categoryName as Category });
+                  setShowQuickCreate(false);
+                }}
+                onCancel={() => setShowQuickCreate(false)}
+              />
+            )}
           </div>
 
           {/* 메모 */}
