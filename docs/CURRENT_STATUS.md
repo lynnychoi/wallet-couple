@@ -4,8 +4,8 @@
 
 ## 1. Project Snapshot
 - **목적:** 금융 거래 내역(카드/은행/상품권/투자) 통합 분석 모바일 웹 앱
-- **현재 단계:** 핵심 기능 완료, 투자 기능 준비 중
-- **안정성:** Stable (169개 테스트 통과)
+- **현재 단계:** 핵심 기능 완료, 리팩토링 완료, 투자 기능 준비 중
+- **안정성:** Stable (192개 테스트 통과)
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -23,7 +23,9 @@
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts` 중앙 관리)
-- ✅ 공통 컴포넌트 (TransactionPageContent, DashboardPageContent)
+- ✅ Tailwind 커스텀 색상 시스템 (tailwind.config.ts)
+- ✅ 공통 컴포넌트 (TransactionPageContent, DashboardPageContent, FloatingActionButtons)
+- ✅ 컴포넌트 모듈화 (250줄 이하 가이드라인 준수)
 - ✅ 앱 레벨 프리페칭 (DataPrefetcher, 초기 로딩 최적화)
 - ✅ 추세 캐싱 (stale-while-revalidate)
 - ✅ 유틸리티 모듈화 (math.ts, date.ts, queryKeys.ts)
@@ -42,14 +44,22 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
+_(현재 진행 중인 작업 없음)_
+
 ### 최근 완료 (2026-01-17)
-- ✅ 하드코딩 색상 Tailwind 클래스로 교체 (19개 파일, 99개 교체)
-- ✅ tailwind.config.ts 생성 (커스텀 색상 시스템)
-- ✅ StackedBarCard 컴포넌트 분할 (743줄 → 5개 파일)
-- ✅ IncomeExpenseBarCard 컴포넌트 분할 (722줄 → 7개 파일)
-- ✅ FloatingActionButtons 적용 (3개 파일)
-- ✅ 프로젝트 문서 정리 (docs 폴더 구조화)
-- ✅ PRD_wallet.md v2.0 작성 (리팩토링 로드맵 포함)
+- ✅ **코드 품질 개선 리팩토링**
+  - 하드코딩 색상 → Tailwind 클래스 (19개 파일, 99개 교체)
+  - tailwind.config.ts 생성 (커스텀 색상 시스템)
+  - StackedBarCard 분할 (743줄 → 5개 파일, 250줄 이하)
+  - IncomeExpenseBarCard 분할 (722줄 → 7개 파일, 250줄 이하)
+  - FloatingActionButtons 공통화 (3개 파일 중복 제거)
+- ✅ **프로젝트 문서 재구성**
+  - docs/ 폴더 구조화 (Agents, CATEGORIES, CURRENT_STATUS, STATUS_ARCHIVE)
+  - PRD_wallet.md v2.0 작성 (리팩토링 로드맵, 매핑 시스템 한계점 문서화)
+  - 투자 기능 및 마이데이터 연동 계획 추가
+- ✅ **검증 완료**
+  - TypeScript 타입 체크 통과
+  - 192개 테스트 모두 통과 (25개 파일)
 
 ## 4. Next 1–2 Steps
 
@@ -94,8 +104,9 @@
 - **Owner 타입:** 'husband' | 'wife' | 'solo'
 
 ### 테스트
-- **169개 테스트 유지:** 기능 추가/수정 시 테스트 업데이트 필수
+- **192개 테스트 통과:** 기능 추가/수정 시 테스트 업데이트 필수
 - **실행 명령:** `npm run test:run`
+- **타입 체크:** `npx tsc --noEmit`
 
 ---
 
