@@ -11,16 +11,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDateTime } from '@/lib/utils/format';
 import {
-  MappingDetailPopup,
   type CategoryMapping,
   type MerchantNameMapping,
-  type ActionHistory,
+  type MappingHistoryData,
   type TabType,
 } from './MappingDetailPopup';
+import { MappingDetailView } from './MappingDetailView';
 import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
 import { useIgnorePatterns } from '@/hooks/useIgnorePatterns';
-import type { IgnorePattern } from '@/types';
 
 /** 업로드된 파일 타입 */
 interface UploadedFile {
@@ -42,7 +41,11 @@ export function MappingsManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // 무시 패턴 훅
+  // 매핑별 히스토리 데이터 캐시
+  const [historyDataCache, setHistoryDataCache] = useState<Record<string, MappingHistoryData>>({});
+  const [loadingHistoryIds, setLoadingHistoryIds] = useState<Set<string>>(new Set());
+
+  // 무시패턴 훅
   const { data: ignorePatterns = [], isLoading: isLoadingIgnorePatterns } = useIgnorePatterns();
 
   // 필터 상태
@@ -52,9 +55,15 @@ export function MappingsManagement() {
   // 삭제 중 상태
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // 상세 팝업 상태
+  // 뷰 모드 상태 (리스트 <-> 상세)
+  const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
+
+  // 상세 뷰 상태
   const [selectedMapping, setSelectedMapping] = useState<CategoryMapping | MerchantNameMapping | null>(null);
-  const [relatedHistory, setRelatedHistory] = useState<ActionHistory[]>([]);
+  const [selectedMappingType, setSelectedMappingType] = useState<TabType>('category');
+  const [relatedCategoryMapping, setRelatedCategoryMapping] = useState<CategoryMapping | null>(null);
+  const [relatedMerchantMapping, setRelatedMerchantMapping] = useState<MerchantNameMapping | null>(null);
+  const [selectedHistoryData, setSelectedHistoryData] = useState<MappingHistoryData | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
   // 삭제 확인 팝업 상태
@@ -93,6 +102,52 @@ export function MappingsManagement() {
     }
   }, []);
 
+  // 개별 매핑의 히스토리 조회
+  const fetchMappingHistory = useCallback(async (mappingId: string, mappingType: TabType): Promise<MappingHistoryData | null> => {
+    // 캐시에 있으면 반환
+    if (historyDataCache[mappingId]) {
+      return historyDataCache[mappingId];
+    }
+
+    // 이미 로딩 중이면 null 반환
+    if (loadingHistoryIds.has(mappingId)) {
+      return null;
+    }
+
+    try {
+      setLoadingHistoryIds(prev => new Set(prev).add(mappingId));
+      const res = await fetch(`/api/mappings/history?mappingId=${mappingId}&type=${mappingType}`);
+      const data = await res.json();
+
+      if (data.success && data.data) {
+        const historyData = data.data as MappingHistoryData;
+        setHistoryDataCache(prev => ({ ...prev, [mappingId]: historyData }));
+        return historyData;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      setLoadingHistoryIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(mappingId);
+        return newSet;
+      });
+    }
+  }, [historyDataCache, loadingHistoryIds]);
+
+  // 목록에 표시할 매핑들의 히스토리 데이터 사전 로드
+  const preloadHistoryData = useCallback(async (mappings: (CategoryMapping | MerchantNameMapping)[], type: TabType) => {
+    const mappingsToLoad = mappings.filter(m => !historyDataCache[m.id]);
+
+    // 병렬로 로드 (최대 5개씩)
+    const batchSize = 5;
+    for (let i = 0; i < mappingsToLoad.length; i += batchSize) {
+      const batch = mappingsToLoad.slice(i, i + batchSize);
+      await Promise.all(batch.map(m => fetchMappingHistory(m.id, type)));
+    }
+  }, [fetchMappingHistory, historyDataCache]);
+
   // 파일 삭제 (롤백)
   const handleDeleteFile = async (file: UploadedFile) => {
     try {
@@ -126,13 +181,28 @@ export function MappingsManagement() {
     }
   }, [activeTab, fetchUploadedFiles]);
 
+  // 탭 변경 시 히스토리 데이터 사전 로드
+  useEffect(() => {
+    if (activeTab === 'category' && categoryMappings.length > 0) {
+      const manualMappings = categoryMappings.filter(m => m.source === 'manual');
+      preloadHistoryData(manualMappings.slice(0, 10), 'category');
+    } else if (activeTab === 'merchant' && merchantMappings.length > 0) {
+      preloadHistoryData(merchantMappings.slice(0, 10), 'merchant');
+    }
+  }, [activeTab, categoryMappings, merchantMappings, preloadHistoryData]);
+
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         fetchMappings();
+        // 캐시 초기화
+        setHistoryDataCache({});
       }
     };
-    const handleMappingChange = () => fetchMappings();
+    const handleMappingChange = () => {
+      fetchMappings();
+      setHistoryDataCache({});
+    };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('mapping-changed', handleMappingChange);
@@ -141,20 +211,6 @@ export function MappingsManagement() {
       window.removeEventListener('mapping-changed', handleMappingChange);
     };
   }, [fetchMappings]);
-
-  // 매핑 관련 히스토리 조회
-  const fetchMappingHistory = useCallback(async (mappingId: string, mappingType: TabType) => {
-    try {
-      setIsLoadingHistory(true);
-      const res = await fetch(`/api/mappings/history?mappingId=${mappingId}&type=${mappingType}`);
-      const data = await res.json();
-      setRelatedHistory(data.success ? data.data || [] : []);
-    } catch {
-      setRelatedHistory([]);
-    } finally {
-      setIsLoadingHistory(false);
-    }
-  }, []);
 
   // 매핑 삭제
   const handleDelete = async (type: TabType, id: string) => {
@@ -171,7 +227,14 @@ export function MappingsManagement() {
         } else {
           setMerchantMappings((prev) => prev.filter((m) => m.id !== id));
         }
-        setSelectedMapping(null);
+        // 상세 뷰에서 삭제 시 리스트로 복귀
+        handleBackToList();
+        // 캐시에서 제거
+        setHistoryDataCache(prev => {
+          const newCache = { ...prev };
+          delete newCache[id];
+          return newCache;
+        });
         if (data.restored > 0) {
           alert(`${data.restored}건의 거래가 복구되었습니다.`);
         }
@@ -187,9 +250,33 @@ export function MappingsManagement() {
     }
   };
 
-  const handleMappingClick = (mapping: CategoryMapping | MerchantNameMapping) => {
+  const handleMappingClick = async (mapping: CategoryMapping | MerchantNameMapping, type: TabType) => {
     setSelectedMapping(mapping);
-    fetchMappingHistory(mapping.id, activeTab);
+    setSelectedMappingType(type);
+    setViewMode('detail');
+    setIsLoadingHistory(true);
+
+    // 패턴 기준 관련 매핑 조회
+    if (type === 'category') {
+      const catMapping = mapping as CategoryMapping;
+      setRelatedCategoryMapping(catMapping);
+      const relatedMerchant = merchantMappings.find(
+        m => m.original_pattern === catMapping.pattern || m.preferred_name === catMapping.pattern
+      );
+      setRelatedMerchantMapping(relatedMerchant || null);
+    } else if (type === 'merchant') {
+      const merchMapping = mapping as MerchantNameMapping;
+      setRelatedMerchantMapping(merchMapping);
+      const relatedCategory = categoryMappings.find(
+        m => m.pattern === merchMapping.original_pattern || m.pattern === merchMapping.preferred_name
+      );
+      setRelatedCategoryMapping(relatedCategory || null);
+    }
+
+    // 히스토리 데이터 로드
+    const historyData = await fetchMappingHistory(mapping.id, type);
+    setSelectedHistoryData(historyData);
+    setIsLoadingHistory(false);
   };
 
   const handleRestore = async (historyId: string) => {
@@ -201,8 +288,17 @@ export function MappingsManagement() {
       });
       const data = await res.json();
       if (data.success) {
-        await fetchMappings();
-        setSelectedMapping(null);
+        // 히스토리 데이터 새로고침
+        if (selectedMapping) {
+          setHistoryDataCache(prev => {
+            const newCache = { ...prev };
+            delete newCache[selectedMapping.id];
+            return newCache;
+          });
+          const newHistoryData = await fetchMappingHistory(selectedMapping.id, selectedMappingType);
+          setSelectedHistoryData(newHistoryData);
+        }
+        queryClient.invalidateQueries({ queryKey: ['transactions'] });
         window.dispatchEvent(new CustomEvent('mapping-changed'));
       }
     } catch (err) {
@@ -210,9 +306,13 @@ export function MappingsManagement() {
     }
   };
 
-  const handleClosePopup = () => {
+  const handleBackToList = () => {
+    setViewMode('list');
     setSelectedMapping(null);
-    setRelatedHistory([]);
+    setSelectedMappingType('category');
+    setRelatedCategoryMapping(null);
+    setRelatedMerchantMapping(null);
+    setSelectedHistoryData(null);
   };
 
   // 로딩 상태
@@ -262,46 +362,62 @@ export function MappingsManagement() {
     })
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
+  // 상세 뷰 모드일 때
+  if (viewMode === 'detail') {
+    return (
+      <MappingDetailView
+        onBack={handleBackToList}
+        categoryMapping={relatedCategoryMapping}
+        merchantMapping={relatedMerchantMapping}
+        historyData={selectedHistoryData}
+        isLoadingHistory={isLoadingHistory}
+        onRestore={handleRestore}
+        onDelete={() => selectedMapping && handleDelete(selectedMappingType, selectedMapping.id)}
+      />
+    );
+  }
+
+  // 리스트 뷰 모드일 때
   return (
     <div className="py-2">
       {/* 탭 + 필터 */}
       <div className="flex flex-col gap-3 mb-4">
         {/* 탭 버튼 */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setActiveTab('category')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'category' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+              activeTab === 'category' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
             }`}
           >
-            <Tag className="w-4 h-4" />
+            <Tag className="w-4 h-4 shrink-0" />
             카테고리 ({manualCategoryMappings.length})
           </button>
           <button
             onClick={() => setActiveTab('merchant')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'merchant' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+              activeTab === 'merchant' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
             }`}
           >
-            <Store className="w-4 h-4" />
+            <Store className="w-4 h-4 shrink-0" />
             이용처명 ({filteredMerchantMappings.length})
           </button>
           <button
             onClick={() => setActiveTab('ignore')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'ignore' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+              activeTab === 'ignore' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
             }`}
           >
-            <Ban className="w-4 h-4" />
-            무시 패턴
+            <Ban className="w-4 h-4 shrink-0" />
+            무시패턴
           </button>
           <button
             onClick={() => setActiveTab('upload')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-              activeTab === 'upload' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+              activeTab === 'upload' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
             }`}
           >
-            <FileUp className="w-4 h-4" />
+            <FileUp className="w-4 h-4 shrink-0" />
             업로드 ({uploadedFiles.length})
           </button>
         </div>
@@ -356,7 +472,7 @@ export function MappingsManagement() {
         ) : ignorePatterns.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
             <Ban className="w-10 h-10 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">저장된 무시 패턴이 없습니다</p>
+            <p className="text-sm">저장된 무시패턴이 없습니다</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -387,26 +503,40 @@ export function MappingsManagement() {
       ) : (
         <div className="space-y-2">
           {activeTab === 'category'
-            ? manualCategoryMappings.map((mapping) => (
-                <MappingListItem
-                  key={mapping.id}
-                  mapping={mapping}
-                  type="category"
-                  isDeleting={deletingId === mapping.id}
-                  onClick={() => handleMappingClick(mapping)}
-                  onDelete={() => handleDelete('category', mapping.id)}
-                />
-              ))
-            : filteredMerchantMappings.map((mapping) => (
-                <MappingListItem
-                  key={mapping.id}
-                  mapping={mapping}
-                  type="merchant"
-                  isDeleting={deletingId === mapping.id}
-                  onClick={() => handleMappingClick(mapping)}
-                  onDelete={() => handleDelete('merchant', mapping.id)}
-                />
-              ))}
+            ? manualCategoryMappings.map((mapping) => {
+                const relatedMerchant = merchantMappings.find(
+                  m => m.original_pattern === mapping.pattern || m.preferred_name === mapping.pattern
+                );
+                const historyData = historyDataCache[mapping.id];
+                return (
+                  <MappingListItem
+                    key={mapping.id}
+                    categoryMapping={mapping}
+                    merchantMapping={relatedMerchant}
+                    historyData={historyData}
+                    isDeleting={deletingId === mapping.id}
+                    onClick={() => handleMappingClick(mapping, 'category')}
+                    onDelete={() => handleDelete('category', mapping.id)}
+                  />
+                );
+              })
+            : filteredMerchantMappings.map((mapping) => {
+                const relatedCategory = categoryMappings.find(
+                  m => m.pattern === mapping.original_pattern || m.pattern === mapping.preferred_name
+                );
+                const historyData = historyDataCache[mapping.id];
+                return (
+                  <MappingListItem
+                    key={mapping.id}
+                    categoryMapping={relatedCategory}
+                    merchantMapping={mapping}
+                    historyData={historyData}
+                    isDeleting={deletingId === mapping.id}
+                    onClick={() => handleMappingClick(mapping, 'merchant')}
+                    onDelete={() => handleDelete('merchant', mapping.id)}
+                  />
+                );
+              })}
         </div>
       )}
 
@@ -420,18 +550,6 @@ export function MappingsManagement() {
           ? '패턴이 일치하는 거래는 업로드 시 자동으로 제외됩니다'
           : '파일을 삭제하면 해당 파일의 모든 거래 내역이 함께 삭제됩니다'}
       </p>
-
-      {/* 매핑 상세 팝업 */}
-      <MappingDetailPopup
-        isOpen={!!selectedMapping}
-        onClose={handleClosePopup}
-        mapping={selectedMapping}
-        type={activeTab}
-        relatedHistory={relatedHistory}
-        isLoadingHistory={isLoadingHistory}
-        onRestore={handleRestore}
-        onDelete={() => selectedMapping && handleDelete(activeTab, selectedMapping.id)}
-      />
 
       {/* 파일 삭제 확인 팝업 */}
       {confirmDeleteFile && (
