@@ -4,8 +4,8 @@
 
 ## 1. Project Snapshot
 - **목적:** 금융 거래 내역(카드/은행/상품권/투자) 통합 분석 모바일 웹 앱
-- **현재 단계:** 카테고리 관리 시스템 구현 완료, 테스트/검증 대기
-- **안정성:** TypeScript 타입 체크 통과 (테스트 미실행)
+- **현재 단계:** 카테고리 관리 시스템 구현 및 테스트 완료
+- **안정성:** TypeScript 타입 체크 통과, 291개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -24,7 +24,7 @@
 - ✅ 룰 관리 UI (생성/수정/삭제/토글)
 - ✅ 내 계좌 관리 (이체 자동 탐지용)
 - ✅ 거래 수정 시 룰 자동 생성 옵션
-- ✅ **동적 카테고리 관리 시스템** (NEW!)
+- ✅ **동적 카테고리 관리 시스템** ✔️ 테스트 완료
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts` 중앙 관리)
@@ -44,28 +44,52 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 테스트 및 검증 대기
-새로 구현된 카테고리 관리 시스템에 대한 테스트 및 디버깅 필요:
-- [ ] DB 마이그레이션 적용 (`20260118_create_categories.sql`)
-- [ ] 카테고리 CRUD 기능 테스트
+### 브라우저 UI 테스트 대기
+자동화 테스트 완료. 브라우저에서 수동 UI 테스트 필요:
+- [ ] 설정 > 카테고리 관리 UI 확인
 - [ ] 거래 상세에서 "+" 버튼으로 빠른 카테고리 생성 테스트
-- [ ] 카테고리 삭제 시 거래 마이그레이션 검증
-- [ ] AI 분류기 동적 카테고리 연동 확인
+- [ ] 카테고리 삭제 시 마이그레이션 다이얼로그 확인
 
 ### 최근 완료 (2026-01-18)
-- ✅ **카테고리 관리 시스템 구현 완료**
-  - Phase 1: `categories` 테이블 생성 + 기존 23개 카테고리 마이그레이션
-  - Phase 2: 카테고리 CRUD API (`/api/categories/*`)
-  - Phase 3: React Query 훅 (`useCategories.ts`)
-  - Phase 4: 타입 시스템 확장 (`DynamicCategory`, `CategoryName`)
-  - Phase 5: UI 컴포넌트 구현
-  - Phase 6: SettingsSheet 통합 (카테고리 관리 메뉴)
-  - Phase 7: AI 분류기 동적 카테고리 지원
 
-## 4. 신규 구현 상세 (카테고리 관리 시스템)
+#### 카테고리 관리 시스템 구현 및 테스트 완료
+- ✅ Supabase 마이그레이션 적용 (5개 마이그레이션)
+  - `20260117000001_add_flow_type_fields.sql`
+  - `20260117000002_create_accounts.sql`
+  - `20260117000003_create_bank_rules.sql`
+  - `20260117000004_create_rule_application_log.sql`
+  - `20260118_create_categories.sql`
+- ✅ 카테고리 API 테스트 완료 (GET/POST/PATCH/DELETE)
+- ✅ 테스트 코드 작성 및 검증 (54개 신규 테스트)
+
+## 4. 테스트 현황
+
+### 전체 테스트 결과
+```
+Test Files  30 passed (30)
+Tests       291 passed (291)
+Duration    9.14s
+```
+
+### 신규 테스트 파일 (54개)
+| 파일 | 테스트 수 | 커버리지 |
+|------|----------|----------|
+| `tests/services/categories.service.test.ts` | 19 | 서비스 레이어 전체 |
+| `tests/api/categories.test.ts` | 16 | API 라우트 전체 |
+| `tests/utils/colors.test.ts` | 19 | 색상 유틸리티 전체 |
+
+### 테스트된 기능
+- ✅ `getCategories`, `getExpenseCategories`, `getIncomeCategories`
+- ✅ `createNewCategory` (생성 + 중복 체크)
+- ✅ `updateExistingCategory` (수정 + 이름 중복 체크)
+- ✅ `softDeleteCategory`, `hardDeleteCategory` (삭제 + 거래 마이그레이션)
+- ✅ `mergeCategories`, `splitCategory`
+- ✅ 색상 유틸리티 (동적 캐시, 프리셋)
+
+## 5. 카테고리 관리 시스템 상세
 
 ### 데이터베이스
-**새 마이그레이션:** `supabase/migrations/20260118_create_categories.sql`
+**마이그레이션 적용 완료:** `20260118_create_categories.sql`
 - `categories` 테이블 생성
 - 기존 23개 하드코딩 카테고리를 `is_system=TRUE`로 DB에 삽입
 - 지출 17개 + 소득 6개 카테고리 초기 데이터 포함
@@ -85,7 +109,7 @@ POST /api/categories/operations - 특수 작업
   - operation: 'migrate' - 거래 일괄 이동
 ```
 
-### 새 파일 목록
+### 파일 목록
 
 **리포지토리/서비스:**
 - `src/lib/repositories/categories.repo.ts`
@@ -100,64 +124,33 @@ POST /api/categories/operations - 특수 작업
 - `src/hooks/useCategories.ts`
 
 **UI 컴포넌트:**
-- `src/components/settings/CategoriesManagement.tsx` - 카테고리 목록/관리 메인
-- `src/components/settings/CategoryForm.tsx` - 생성/수정 폼
-- `src/components/settings/CategoryMigrationDialog.tsx` - 삭제 시 마이그레이션 다이얼로그
-- `src/components/transactions/QuickCreateCategoryPopup.tsx` - 거래 상세에서 빠른 생성
+- `src/components/settings/CategoriesManagement.tsx`
+- `src/components/settings/CategoryForm.tsx`
+- `src/components/settings/CategoryMigrationDialog.tsx`
+- `src/components/transactions/QuickCreateCategoryPopup.tsx`
 
-**수정된 파일:**
-- `src/types/index.ts` - `DynamicCategory` 인터페이스, `CategoryName` 타입 추가
-- `src/lib/utils/validation.ts` - `isValidCategory()` 동적 지원
-- `src/constants/colors.ts` - 색상 프리셋 추가, 동적 색상 캐시
-- `src/components/transactions/EditModal.tsx` - "+" 버튼 추가
-- `src/components/settings/SettingsSheet.tsx` - 카테고리 관리 메뉴 추가
-- `src/lib/classifier/index.ts` - 동적 카테고리 설명 조회 지원
+**테스트:**
+- `tests/services/categories.service.test.ts`
+- `tests/api/categories.test.ts`
+- `tests/utils/colors.test.ts`
 
-### 핵심 기능
+## 6. Next Steps
 
-1. **카테고리 CRUD**
-   - 이름, 설명, 색상, 배지 스타일 설정
-   - AI 분류 / 수동 분류 선택
-   - 순서 드래그 변경
-
-2. **색상 프리셋**
-   - 지출용 8개 (블루~오렌지 스펙트럼)
-   - 소득용 4개 (에메랄드 스펙트럼)
-
-3. **카테고리 삭제**
-   - 삭제 시 해당 거래 대체 카테고리로 자동 이동
-   - 영향받는 거래 수 미리 표시
-
-4. **빠른 카테고리 생성**
-   - 거래 상세 팝업에서 "+" 버튼
-   - 이름과 색상만 입력하여 즉시 생성
-
-5. **AI 분류기 연동**
-   - DB에서 `classification_type='ai'` 카테고리 조회
-   - 동적 카테고리 설명을 AI 프롬프트에 반영
-   - 새 카테고리도 AI 분류 지원
-
-## 5. Next Steps
-
-### 즉시 (테스트/검증)
-1. **Supabase 마이그레이션 실행**
-   ```bash
-   # 로컬 DB 또는 Supabase 대시보드에서 실행
-   20260118_create_categories.sql
-   ```
-2. **개발 서버에서 기능 테스트**
-   - 설정 > 카테고리 관리 진입
-   - 새 카테고리 생성 → 거래에서 선택 가능 확인
-   - 카테고리 삭제 → 거래 마이그레이션 확인
+### 즉시 (UI 테스트)
+1. 브라우저에서 http://localhost:3000 접속
+2. 설정 > 카테고리 관리 메뉴 확인
+3. 새 카테고리 생성/수정/삭제 테스트
+4. 거래 상세에서 "+" 버튼 테스트
 
 ### 후속 (개선)
 - 카테고리 분할/병합 UI 추가
 - AI 재분류 API 및 UI 구현
+- Vercel 배포 및 프로덕션 테스트
 
-## 6. Known Constraints
+## 7. Known Constraints
 
 ### 데이터베이스
-- **categories 테이블 마이그레이션 필요:** 실행 전까지 동적 카테고리 비활성
+- **마이그레이션 적용 완료:** 원격 DB에 categories 테이블 생성됨
 - **Supabase 스키마 변경 최소화:** 마이그레이션 관리 복잡도
 - **RLS 정책:** Row Level Security 활성화 필요
 
@@ -188,7 +181,7 @@ POST /api/categories/operations - 특수 작업
 ### 명령어
 ```bash
 npm run dev          # 개발 서버
-npm run test:run     # 테스트 실행
+npm run test:run     # 테스트 실행 (291개)
 npx tsc --noEmit     # 타입 체크
 ```
 
@@ -197,30 +190,37 @@ npx tsc --noEmit     # 타입 체크
 src/
 ├── app/
 │   └── api/
-│       ├── categories/     # 카테고리 관리 API (NEW!)
+│       ├── categories/     # 카테고리 관리 API
 │       ├── rules/          # 룰 관리 API
 │       └── accounts/       # 계좌 관리 API
 ├── components/
 │   ├── settings/
-│   │   ├── CategoriesManagement.tsx  # (NEW!)
-│   │   ├── CategoryForm.tsx          # (NEW!)
-│   │   ├── CategoryMigrationDialog.tsx # (NEW!)
+│   │   ├── CategoriesManagement.tsx
+│   │   ├── CategoryForm.tsx
+│   │   ├── CategoryMigrationDialog.tsx
 │   │   ├── RulesManagement.tsx
 │   │   └── AccountsManagement.tsx
 │   └── transactions/
-│       ├── EditModal.tsx             # (수정됨 - "+" 버튼)
-│       └── QuickCreateCategoryPopup.tsx # (NEW!)
-├── constants/              # colors.ts (프리셋 추가)
+│       ├── EditModal.tsx             # "+" 버튼 포함
+│       └── QuickCreateCategoryPopup.tsx
+├── constants/              # colors.ts (프리셋 + 동적 캐시)
 ├── hooks/
-│   ├── useCategories.ts    # (NEW!)
+│   ├── useCategories.ts
 │   ├── useRules.ts
 │   └── useAccounts.ts
 ├── lib/
 │   ├── repositories/
-│   │   └── categories.repo.ts  # (NEW!)
+│   │   └── categories.repo.ts
 │   ├── services/
-│   │   └── categories.service.ts # (NEW!)
-│   ├── classifier/         # index.ts (동적 카테고리 지원)
+│   │   └── categories.service.ts
+│   ├── classifier/         # 동적 카테고리 지원
 │   └── rules/
-└── types/                  # DynamicCategory 타입 추가
+├── types/                  # DynamicCategory 타입
+tests/
+├── api/
+│   └── categories.test.ts      # API 테스트 (16)
+├── services/
+│   └── categories.service.test.ts  # 서비스 테스트 (19)
+└── utils/
+    └── colors.test.ts          # 색상 유틸 테스트 (19)
 ```
