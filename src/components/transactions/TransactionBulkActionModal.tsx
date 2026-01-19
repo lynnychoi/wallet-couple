@@ -220,7 +220,7 @@ export function TransactionBulkActionModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[80vh] flex flex-col">
+      <DialogContent className="max-w-md max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className={`flex items-center gap-2 flex-wrap ${colors.title}`}>
             {titleIcon}
@@ -238,23 +238,23 @@ export function TransactionBulkActionModal({
           <>
             {/* 거래 목록이 있을 때만 표시 */}
             {transactions.length > 0 && (
-              <div className="space-y-3">
+              <div className="flex flex-col flex-1 min-h-0">
                 {/* 전체 선택 헤더 */}
-                <div className="flex items-center justify-between px-1 py-2 border-b">
+                <div className="flex items-center justify-between px-1 py-1.5 text-xs">
                   <button
                     onClick={toggleAll}
-                    className="text-sm text-brand-primary hover:text-brand-primary-hover"
+                    className="text-brand-primary hover:text-brand-primary-hover"
                   >
                     {selectedIds.size === transactions.length ? '전체 해제' : '전체 선택'}
                   </button>
-                  <span className="text-sm text-slate-500">
-                    {selectedIds.size}건 선택됨
+                  <span className="text-slate-500">
+                    {selectedIds.size}건 선택
                   </span>
                 </div>
 
                 {/* 그룹화된 거래 목록 */}
-                <div className="flex-1 overflow-y-auto min-h-0 max-h-60 -mx-6 px-6">
-                  <div className="space-y-2 py-2">
+                <div className="flex-1 overflow-y-auto min-h-0 -mx-6 px-6">
+                  <div className="space-y-1.5 py-1">
                     {groupedTransactions.map(([merchantName, txs]) => {
                       const groupIds = txs.map(t => t.id);
                       const selectedCount = groupIds.filter(id => selectedIds.has(id)).length;
@@ -266,7 +266,7 @@ export function TransactionBulkActionModal({
                         <div key={merchantName} className="rounded-lg overflow-hidden">
                           {/* 그룹 헤더 */}
                           <div
-                            className={`flex items-center gap-2 p-2 transition-colors ${
+                            className={`flex items-center gap-2 px-2 py-1.5 transition-colors ${
                               allSelected ? colors.groupSelected : someSelected ? colors.groupPartial : 'bg-slate-100'
                             }`}
                           >
@@ -323,13 +323,13 @@ export function TransactionBulkActionModal({
 
                           {/* 그룹 내 개별 항목 */}
                           {!isCollapsed && (
-                            <div className="pl-8 space-y-0.5 bg-white">
+                            <div className="pl-8 bg-white">
                               {txs.map((tx) => {
                                 const isSelected = selectedIds.has(tx.id);
                                 return (
                                   <div
                                     key={tx.id}
-                                    className={`flex items-center gap-2 p-1.5 rounded transition-colors ${
+                                    className={`flex items-center gap-2 px-1.5 py-1 rounded transition-colors ${
                                       isSelected ? colors.selected : 'hover:bg-slate-50'
                                     }`}
                                   >
@@ -393,7 +393,7 @@ export function TransactionBulkActionModal({
             )}
 
             {/* 하단 체크박스 */}
-            <label className="flex items-start gap-2 py-3 cursor-pointer select-none border-t mt-3">
+            <label className="flex items-start gap-2 py-2 cursor-pointer select-none">
               <button
                 type="button"
                 role="checkbox"
@@ -417,7 +417,7 @@ export function TransactionBulkActionModal({
             </label>
 
             {/* 버튼 영역 */}
-            <div className="flex gap-2 pt-3 border-t">
+            <div className="flex gap-2 pt-2">
               <button
                 onClick={() => onOpenChange(false)}
                 disabled={isPending || isCompleted}

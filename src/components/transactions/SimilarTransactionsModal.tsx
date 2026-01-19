@@ -189,11 +189,7 @@ export function SimilarTransactionsModal({
       ? '비슷한 이용처 발견'
       : '비슷한 거래 발견';
 
-  const descriptionText = changeType === 'both'
-    ? `"${pattern}" 패턴과 일치하는 ${similarTransactions.length}건의 이용처와 카테고리를 함께 수정할까요?`
-    : changeType === 'merchant'
-      ? `"${pattern}" 패턴과 일치하는 ${similarTransactions.length}건의 이용처명을 "${newMerchantName}"으로 변경할까요?`
-      : `"${pattern}" 패턴과 일치하는 ${similarTransactions.length}건의 거래를 "${newCategory}"으로 변경할까요?`;
+  const descriptionText = `"${pattern}" 패턴과 일치하는 ${similarTransactions.length}건을 수정할까요?`;
 
   // 타이틀 배지
   const titleBadges = (

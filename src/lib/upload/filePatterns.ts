@@ -24,10 +24,8 @@ export function getSourceDisplayName(fileName: string): string {
   } else if (
     name.includes('성남') ||
     name.includes('seongnam') ||
-    name.includes('결제내역') ||
     name.includes('chak') ||
-    name.includes('차크') ||
-    name.includes('이용내역')
+    name.includes('차크')
   ) {
     return '성남사랑상품권';
   }

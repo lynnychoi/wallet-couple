@@ -395,8 +395,8 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
 
       {/* 패턴 매핑 관리 모달 */}
       <Dialog open={mappingsManagementOpen} onOpenChange={setMappingsManagementOpen}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto rounded-2xl max-h-[80vh] overflow-hidden flex flex-col">
-          <DialogHeader>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto rounded-2xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
               패턴 매핑 관리
             </DialogTitle>
@@ -404,7 +404,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
               자동 분류 규칙을 확인하고 수정합니다.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+          <div className="flex-1 min-h-0 -mx-6 px-6">
             <MappingsManagement />
           </div>
         </DialogContent>

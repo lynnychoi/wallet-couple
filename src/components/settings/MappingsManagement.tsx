@@ -379,9 +379,9 @@ export function MappingsManagement() {
 
   // 리스트 뷰 모드일 때
   return (
-    <div className="py-2">
-      {/* 탭 + 필터 */}
-      <div className="flex flex-col gap-3 mb-4">
+    <div className="flex flex-col h-full min-h-0">
+      {/* 탭 + 필터 - 고정 영역 */}
+      <div className="flex-shrink-0 flex flex-col gap-3 pb-3">
         {/* 탭 버튼 */}
         <div className="flex flex-wrap gap-2">
           <button
@@ -433,7 +433,8 @@ export function MappingsManagement() {
         )}
       </div>
 
-      {/* 탭 콘텐츠 */}
+      {/* 탭 콘텐츠 - 스크롤 영역 */}
+      <div className="flex-1 overflow-y-auto min-h-0 -mx-6 px-6">
       {activeTab === 'upload' ? (
         uploadedFiles.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
@@ -539,9 +540,10 @@ export function MappingsManagement() {
               })}
         </div>
       )}
+      </div>
 
-      {/* 안내 문구 */}
-      <p className="mt-4 text-xs text-slate-400 text-center">
+      {/* 안내 문구 - 고정 영역 */}
+      <p className="flex-shrink-0 pt-3 text-xs text-slate-400 text-center">
         {activeTab === 'category'
           ? '패턴이 포함된 이용처는 자동으로 해당 카테고리로 분류됩니다'
           : activeTab === 'merchant'
