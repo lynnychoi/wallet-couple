@@ -16,6 +16,7 @@ import { createActionHistory } from '@/lib/repositories/action-history.repo';
 import { createManualEntries } from '@/lib/repositories/manual-entries.repo';
 import { classifyTransactions, classifyIncomeTransactions, applyMerchantNameMappings } from '@/lib/classifier';
 import { filterTransactionsByIgnorePatterns } from '@/lib/patterns/ignore';
+import { filterTransactionsByThreshold } from '@/lib/ingestion/threshold';
 import { applyRules } from '@/lib/rules';
 import type { CreateTransactionDto, Owner, Category } from '@/types';
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
@@ -245,6 +246,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           );
           filtered = ignoreResult.filtered;
         }
+
+        // 금액 임계값 필터링 (은행/카드 모두 적용)
+        const thresholdResult = await filterTransactionsByThreshold(filtered, owner);
+        filtered = thresholdResult.filtered;
+        // TODO: thresholdResult.incomeSkipped, expenseSkipped를 결과에 포함 (optional)
 
         // 필터링된 거래만 AI 분류 대상으로
         const prep = prepareClassificationInputs(filtered, 'all');

@@ -12,6 +12,7 @@ interface BulkUpdateRequest {
   ids: string[];
   category?: Category;
   merchant_name?: string;
+  is_deleted?: boolean;
   // 이용처명 매핑 저장 관련
   save_mapping?: boolean;
   save_category_mapping?: boolean;
@@ -32,6 +33,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       ids,
       category,
       merchant_name,
+      is_deleted,
       save_mapping,
       save_category_mapping,
       original_merchant,
@@ -44,9 +46,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    if (!category && !merchant_name) {
+    if (!category && !merchant_name && is_deleted === undefined) {
       return NextResponse.json(
-        { success: false, error: 'category 또는 merchant_name이 필요합니다.', updated: 0 },
+        { success: false, error: 'category, merchant_name 또는 is_deleted가 필요합니다.', updated: 0 },
         { status: 400 }
       );
     }
@@ -58,12 +60,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       .in('id', ids);
 
     // 업데이트할 필드 구성
-    const updateData: Record<string, string> = {};
+    const updateData: Record<string, string | boolean | null> = {};
     if (category) {
       updateData.category = category;
     }
     if (merchant_name) {
       updateData.merchant_name = merchant_name;
+    }
+    if (is_deleted !== undefined) {
+      updateData.is_deleted = is_deleted;
+      // 삭제 시 deleted_reason='manual' 설정, 복원 시 null로 초기화
+      updateData.deleted_reason = is_deleted ? 'manual' : null;
     }
 
     // 2. 일괄 업데이트

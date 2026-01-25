@@ -13,7 +13,7 @@ import {
   deleteTransaction,
 } from '@/lib/supabase/queries';
 import { createActionHistory } from '@/lib/repositories/action-history.repo';
-import type { UpdateTransactionDto, Transaction } from '@/types';
+import type { UpdateTransactionDto, Transaction, Category } from '@/types';
 import { isValidCategory } from '@/lib/utils/validation';
 import { formatNumber } from '@/lib/utils/format';
 import { saveCategoryMapping } from '@/lib/services/mappings.service';
@@ -166,6 +166,10 @@ export async function PATCH(
 
         if (field === 'amount') {
           updates[field] = Number(body[field]);
+        } else if (field === 'is_deleted') {
+          // is_deleted 변경 시 deleted_reason도 함께 설정
+          updates.is_deleted = body[field];
+          updates.deleted_reason = body[field] ? 'manual' : null;
         } else {
           (updates as Record<string, unknown>)[field] = body[field];
         }
@@ -199,29 +203,30 @@ export async function PATCH(
 
       if (merchantChanged) {
         try {
-          const pattern = extractPattern(previousData.merchant_name);
+          // 원본 이용처명을 그대로 저장 (괄호 등 특수문자 보존)
+          // 매칭 시에는 extractPattern()으로 비교
           await supabase
             .from('merchant_name_mappings')
             .upsert(
               {
-                original_pattern: pattern,
+                original_pattern: previousData.merchant_name,
                 preferred_name: updates.merchant_name,
-                example_original: previousData.merchant_name,
+                owner: previousData.owner,
                 match_count: 1,
               },
               { onConflict: 'original_pattern' }
             );
         } catch (mappingError) {
-          console.error('???? ?? ?? ??:', mappingError);
+          console.error('이용처명 매핑 저장 실패:', mappingError);
         }
       }
 
       if (categoryChanged) {
         const targetMerchant = (updates.merchant_name as string | undefined) || previousData.merchant_name;
         try {
-          await saveCategoryMapping(targetMerchant, updates.category as any);
+          await saveCategoryMapping(targetMerchant, updates.category as Category, previousData.owner);
         } catch (mappingError) {
-          console.error('???? ?? ?? ??:', mappingError);
+          console.error('카테고리 매핑 저장 실패:', mappingError);
         }
       }
     }

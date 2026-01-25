@@ -9,7 +9,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle, Ban } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
-import { formatDateTime } from '@/lib/utils/format';
+import { formatDateTime, formatNumber } from '@/lib/utils/format';
 import {
   type CategoryMapping,
   type MerchantNameMapping,
@@ -20,6 +20,14 @@ import { MappingDetailView } from './MappingDetailView';
 import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
 import { useIgnorePatterns } from '@/hooks/useIgnorePatterns';
+import {
+  useAmountThreshold,
+  useUpdateAmountThreshold,
+  useThresholdActionPreview,
+  useThresholdAction,
+} from '@/hooks/useAmountThresholds';
+import { ThresholdConfirmDialog } from './ThresholdConfirmDialog';
+import type { Owner, ThresholdActionPreview } from '@/types';
 
 /** 업로드된 파일 타입 */
 interface UploadedFile {
@@ -68,6 +76,138 @@ export function MappingsManagement() {
 
   // 삭제 확인 팝업 상태
   const [confirmDeleteFile, setConfirmDeleteFile] = useState<UploadedFile | null>(null);
+
+  // 임계값 관련 상태
+  const currentOwner: Owner = ownerFilter === 'all' ? 'husband' : ownerFilter as Owner;
+  const { data: thresholdData, isLoading: isLoadingThreshold } = useAmountThreshold(currentOwner);
+  const updateThresholdMutation = useUpdateAmountThreshold();
+  const previewMutation = useThresholdActionPreview();
+  const actionMutation = useThresholdAction();
+
+  const [incomeThresholdInput, setIncomeThresholdInput] = useState('');
+  const [expenseThresholdInput, setExpenseThresholdInput] = useState('');
+  const [showThresholdConfirm, setShowThresholdConfirm] = useState(false);
+  const [thresholdPreview, setThresholdPreview] = useState<ThresholdActionPreview | null>(null);
+  const [thresholdActionMode, setThresholdActionMode] = useState<'delete' | 'restore'>('delete');
+  const [pendingThresholdUpdate, setPendingThresholdUpdate] = useState<{
+    income: number;
+    expense: number;
+  } | null>(null);
+
+  // 임계값 데이터 로드 시 입력값 초기화
+  useEffect(() => {
+    if (thresholdData) {
+      setIncomeThresholdInput(thresholdData.income_threshold > 0 ? String(thresholdData.income_threshold) : '');
+      setExpenseThresholdInput(thresholdData.expense_threshold > 0 ? String(thresholdData.expense_threshold) : '');
+    }
+  }, [thresholdData]);
+
+  // 임계값 저장 핸들러
+  const handleSaveThreshold = async () => {
+    const newIncome = parseInt(incomeThresholdInput) || 0;
+    const newExpense = parseInt(expenseThresholdInput) || 0;
+    const oldIncome = thresholdData?.income_threshold || 0;
+    const oldExpense = thresholdData?.expense_threshold || 0;
+
+    // 변경 없으면 무시
+    if (newIncome === oldIncome && newExpense === oldExpense) {
+      return;
+    }
+
+    // 증가/감소 여부 체크
+    const incomeIncreased = newIncome > oldIncome;
+    const incomeDecreased = newIncome < oldIncome;
+    const expenseIncreased = newExpense > oldExpense;
+    const expenseDecreased = newExpense < oldExpense;
+
+    const needsDelete = incomeIncreased || expenseIncreased;
+    const needsRestore = incomeDecreased || expenseDecreased;
+
+    // 삭제/복원이 필요한 경우 미리보기 조회
+    if (needsDelete || needsRestore) {
+      try {
+        const preview = await previewMutation.mutateAsync({
+          action: 'preview',
+          owner: currentOwner,
+          oldIncomeThreshold: oldIncome,
+          oldExpenseThreshold: oldExpense,
+          newIncomeThreshold: newIncome,
+          newExpenseThreshold: newExpense,
+        });
+
+        if (preview.totalCount > 0) {
+          setThresholdPreview(preview);
+          setThresholdActionMode(needsDelete ? 'delete' : 'restore');
+          setPendingThresholdUpdate({ income: newIncome, expense: newExpense });
+          setShowThresholdConfirm(true);
+          return;
+        }
+      } catch (err) {
+        console.error('미리보기 조회 실패:', err);
+      }
+    }
+
+    // 영향받는 거래 없으면 바로 저장
+    await saveThresholdDirectly(newIncome, newExpense);
+  };
+
+  // 임계값 직접 저장 (확인 없이)
+  const saveThresholdDirectly = async (income: number, expense: number) => {
+    try {
+      await updateThresholdMutation.mutateAsync({
+        owner: currentOwner,
+        income_threshold: income,
+        expense_threshold: expense,
+      });
+    } catch (err) {
+      console.error('임계값 저장 실패:', err);
+      alert('임계값 저장에 실패했습니다.');
+    }
+  };
+
+  // 임계값 변경 확인 후 처리
+  const handleThresholdConfirm = async () => {
+    if (!pendingThresholdUpdate || !thresholdPreview) return;
+
+    const oldIncome = thresholdData?.income_threshold || 0;
+    const oldExpense = thresholdData?.expense_threshold || 0;
+    const { income: newIncome, expense: newExpense } = pendingThresholdUpdate;
+
+    try {
+      // 삭제 또는 복원 실행
+      await actionMutation.mutateAsync({
+        action: thresholdActionMode,
+        owner: currentOwner,
+        oldIncomeThreshold: oldIncome,
+        oldExpenseThreshold: oldExpense,
+        newIncomeThreshold: newIncome,
+        newExpenseThreshold: newExpense,
+      });
+
+      // 임계값 저장
+      await saveThresholdDirectly(newIncome, newExpense);
+
+      // 상태 초기화
+      setShowThresholdConfirm(false);
+      setThresholdPreview(null);
+      setPendingThresholdUpdate(null);
+    } catch (err) {
+      console.error('임계값 처리 실패:', err);
+      alert('임계값 처리에 실패했습니다.');
+    }
+  };
+
+  // 임계값 변경 취소
+  const handleThresholdCancel = () => {
+    setShowThresholdConfirm(false);
+    setThresholdPreview(null);
+    setPendingThresholdUpdate(null);
+    // 입력값을 원래 값으로 되돌림
+    if (thresholdData) {
+      setIncomeThresholdInput(thresholdData.income_threshold > 0 ? String(thresholdData.income_threshold) : '');
+      setExpenseThresholdInput(thresholdData.expense_threshold > 0 ? String(thresholdData.expense_threshold) : '');
+    }
+  };
 
   // 매핑 조회
   const fetchMappings = useCallback(async () => {
@@ -464,35 +604,81 @@ export function MappingsManagement() {
           </div>
         )
       ) : activeTab === 'ignore' ? (
-        isLoadingIgnorePatterns ? (
-          <div className="space-y-2">
-            {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full rounded-xl" />
-            ))}
+        <div className="space-y-3">
+          {/* 금액 임계값 설정 UI */}
+          <div className="p-3 bg-slate-50 rounded-xl">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-slate-600 whitespace-nowrap">소득</span>
+              <input
+                type="number"
+                min="0"
+                step="1000"
+                value={incomeThresholdInput}
+                onChange={(e) => setIncomeThresholdInput(e.target.value)}
+                placeholder="0"
+                className="w-24 px-2 py-1.5 text-right text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+              />
+              <span className="text-slate-600">원,</span>
+              <span className="text-slate-600 whitespace-nowrap">지출</span>
+              <input
+                type="number"
+                min="0"
+                step="1000"
+                value={expenseThresholdInput}
+                onChange={(e) => setExpenseThresholdInput(e.target.value)}
+                placeholder="0"
+                className="w-24 px-2 py-1.5 text-right text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+              />
+              <span className="text-slate-600 whitespace-nowrap">원 미만 무시</span>
+              <button
+                onClick={handleSaveThreshold}
+                disabled={updateThresholdMutation.isPending || previewMutation.isPending || isLoadingThreshold}
+                className="ml-auto px-3 py-1.5 text-sm font-medium text-white bg-brand-primary rounded-lg hover:bg-brand-primary/90 disabled:opacity-50 flex items-center gap-1"
+              >
+                {(updateThresholdMutation.isPending || previewMutation.isPending) ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : null}
+                저장
+              </button>
+            </div>
+            {thresholdData && (thresholdData.income_threshold > 0 || thresholdData.expense_threshold > 0) && (
+              <p className="mt-2 text-xs text-slate-400">
+                현재 설정: 소득 {formatNumber(thresholdData.income_threshold)}원, 지출 {formatNumber(thresholdData.expense_threshold)}원 미만 자동 무시
+              </p>
+            )}
           </div>
-        ) : ignorePatterns.length === 0 ? (
-          <div className="py-12 text-center text-slate-400">
-            <Ban className="w-10 h-10 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">저장된 무시패턴이 없습니다</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {ignorePatterns.map((pattern) => (
-              <div key={pattern.id} className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl">
-                <Ban className="w-5 h-5 text-slate-400 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-900">{pattern.pattern}</p>
-                  <p className="text-xs text-slate-400">
-                    {pattern.pattern_type === 'text' ? '텍스트' : pattern.pattern_type === 'amount' ? '금액' : '이용처'}
-                    {pattern.description && ` · ${pattern.description}`}
-                    {pattern.owner && ` · ${pattern.owner === 'husband' ? '남편' : '아내'}`}
-                    {` · ${pattern.match_count}회 적용`}
-                  </p>
+
+          {/* 무시패턴 목록 */}
+          {isLoadingIgnorePatterns ? (
+            <div className="space-y-2">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full rounded-xl" />
+              ))}
+            </div>
+          ) : ignorePatterns.length === 0 ? (
+            <div className="py-8 text-center text-slate-400">
+              <Ban className="w-10 h-10 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">저장된 무시패턴이 없습니다</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {ignorePatterns.map((pattern) => (
+                <div key={pattern.id} className="flex items-center gap-2 p-3 bg-white border border-slate-100 rounded-xl">
+                  <Ban className="w-5 h-5 text-slate-400 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-slate-900">{pattern.pattern}</p>
+                    <p className="text-xs text-slate-400">
+                      {pattern.pattern_type === 'text' ? '텍스트' : pattern.pattern_type === 'amount' ? '금액' : '이용처'}
+                      {pattern.description && ` · ${pattern.description}`}
+                      {pattern.owner && ` · ${pattern.owner === 'husband' ? '남편' : '아내'}`}
+                      {` · ${pattern.match_count}회 적용`}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )
+              ))}
+            </div>
+          )}
+        </div>
       ) : activeTab === 'category' && manualCategoryMappings.length === 0 ? (
         <div className="py-12 text-center text-slate-400">
           <p className="text-sm">저장된 매핑이 없습니다</p>
@@ -591,6 +777,20 @@ export function MappingsManagement() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* 임계값 변경 확인 팝업 */}
+      {showThresholdConfirm && thresholdPreview && pendingThresholdUpdate && (
+        <ThresholdConfirmDialog
+          open={showThresholdConfirm}
+          onClose={handleThresholdCancel}
+          onConfirm={handleThresholdConfirm}
+          isLoading={actionMutation.isPending || updateThresholdMutation.isPending}
+          mode={thresholdActionMode}
+          preview={thresholdPreview}
+          newIncomeThreshold={pendingThresholdUpdate.income}
+          newExpenseThreshold={pendingThresholdUpdate.expense}
+        />
       )}
     </div>
   );

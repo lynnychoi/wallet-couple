@@ -33,7 +33,7 @@ export const INCOME_CATEGORIES = [
   '급여',
   '상여',
   '정부/환급',
-  '강연/도서',
+  '강연/자문',
   '금융소득',
   '기타소득',
 ] as const;
@@ -119,6 +119,8 @@ export interface Transaction {
   source_type: SourceType;
   owner: Owner;
   is_deleted: boolean;
+  /** 삭제 사유: 'threshold' (임계값) | 'manual' (수동) | null */
+  deleted_reason?: 'threshold' | 'manual' | null;
   transaction_type: TransactionType; // 거래 유형 (지출/소득)
   raw_data: Record<string, unknown> | null;
   created_at: string;
@@ -151,6 +153,7 @@ export interface UpdateTransactionDto {
   category?: Category;
   memo?: string;
   is_deleted?: boolean;
+  deleted_reason?: 'threshold' | 'manual' | null;
 }
 
 /** 파서 출력 스키마 (공통) */
@@ -523,4 +526,48 @@ export interface RuleApplicationLog {
 /** 롤백 요청 */
 export interface RollbackRequest {
   run_id: string;
+}
+
+// ============================================
+// 금액 임계값 타입
+// ============================================
+
+/** 삭제 사유 */
+export type DeletedReason = 'threshold' | 'manual' | null;
+
+/** 금액 임계값 설정 */
+export interface AmountThreshold {
+  id: string;
+  owner: Owner;
+  income_threshold: number;
+  expense_threshold: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 금액 임계값 생성/수정 DTO */
+export interface UpsertAmountThresholdDto {
+  owner: Owner;
+  income_threshold: number;
+  expense_threshold: number;
+}
+
+/** 임계값 액션 타입 */
+export type ThresholdActionType = 'delete' | 'restore' | 'preview';
+
+/** 임계값 액션 요청 */
+export interface ThresholdActionRequest {
+  action: ThresholdActionType;
+  owner: Owner;
+  oldIncomeThreshold: number;
+  oldExpenseThreshold: number;
+  newIncomeThreshold: number;
+  newExpenseThreshold: number;
+}
+
+/** 임계값 액션 미리보기 결과 */
+export interface ThresholdActionPreview {
+  incomeCount: number;
+  expenseCount: number;
+  totalCount: number;
 }

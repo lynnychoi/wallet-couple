@@ -210,6 +210,7 @@ export async function updateTransaction(
 
 /**
  * 거래 내역 삭제 (Soft Delete)
+ * deleted_reason='manual'로 설정하여 임계값 삭제와 구분
  */
 export async function deleteTransaction(
   id: string
@@ -217,7 +218,7 @@ export async function deleteTransaction(
   try {
     const { error } = await supabase
       .from('transactions')
-      .update({ is_deleted: true })
+      .update({ is_deleted: true, deleted_reason: 'manual' })
       .eq('id', id);
 
     if (error) {
