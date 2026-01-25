@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Owner } from '@/types';
 import { PasswordDialog } from './PasswordDialog';
 import { UploadResultPopup } from './UploadResultPopup';
+import { setLastUploadTimestamp } from './TransactionRow';
 import { getPasswordPattern, getSourceDisplayName } from '@/lib/upload/filePatterns';
 import { readUploadStream } from '@/lib/upload/streaming';
 import { clearTrendCache } from '@/lib/cache';
@@ -321,6 +322,9 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
   /** 파일 배열 처리 (공통 로직) - 파일별 개별 처리 */
   const processFiles = async (fileArray: File[]) => {
     if (fileArray.length === 0) return;
+
+    // 새 업로드 시작 시 timestamp 저장 (이전 업로드 항목들의 하이라이트 해제)
+    setLastUploadTimestamp(Date.now());
 
     // 초기 상태 설정 (카드사만 표시, 월 정보는 서버 응답 후)
     const initialProgresses: FileProgress[] = fileArray.map((file) => ({

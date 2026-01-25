@@ -6,7 +6,7 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { supabase } from '@/lib/supabase/client';
-import { CATEGORY_SET_A, INCOME_CATEGORIES, type Category, type CategoryA, type IncomeCategory } from '@/types';
+import { CATEGORY_SET_A, INCOME_CATEGORIES, type Category, type CategoryA, type IncomeCategory, type Owner } from '@/types';
 import { fetchExpenseCategories, fetchIncomeCategories, type CategoryRecord } from '@/lib/repositories/categories.repo';
 
 /** 분류 대상 거래 */
@@ -54,7 +54,7 @@ const INCOME_CATEGORY_DESCRIPTIONS: Record<IncomeCategory, string> = {
   '급여': '월급, 정기 급여, 회사에서 받는 급여',
   '상여': '보너스, 인센티브, 추석/명절 상여금',
   '정부/환급': '정부 지원금, 세금 환급, 연말정산 환급, 육아수당',
-  '강연/도서': '강연료, 원고료, 인세, 컨설팅비, 부업 수입',
+  '강연/자문': '강연료, 원고료, 인세, 컨설팅비, 자문료, 부업 수입',
   '금융소득': '이자, 배당금, 투자 수익, 예금 이자',
   '기타소득': '중고 판매, 경품, 기타 수입',
 };
@@ -154,34 +154,61 @@ export function extractPattern(merchantName: string): string {
 /**
  * 캐시된 매핑에서 카테고리 조회
  * similarity 함수를 사용하여 유사한 패턴 매칭
+ * @param patterns 검색할 패턴 목록
+ * @param owner 소유자 필터 (null이면 owner가 null인 매핑만, 지정하면 해당 owner 또는 null인 매핑)
  */
 async function lookupCachedMappings(
-  patterns: string[]
+  patterns: string[],
+  owner?: Owner | null
 ): Promise<Map<string, CategoryMapping>> {
   const mappingMap = new Map<string, CategoryMapping>();
 
   if (patterns.length === 0) return mappingMap;
 
+  // owner 필터 조건 생성
+  const ownerFilter = owner
+    ? `owner.is.null,owner.eq.${owner}`
+    : 'owner.is.null';
+
   // 각 패턴에 대해 유사도 검색
   for (const pattern of patterns) {
     try {
-      // 1. 정확히 일치하는 패턴 찾기
-      const { data: exactMatch } = await supabase
+      // 1. 정확히 일치하는 패턴 찾기 (owner 필터 적용)
+      let exactQuery = supabase
         .from('category_mappings')
         .select('*')
-        .eq('pattern', pattern)
-        .single();
+        .eq('pattern', pattern);
 
-      if (exactMatch) {
-        mappingMap.set(pattern, exactMatch as CategoryMapping);
+      // owner 필터 적용
+      if (owner) {
+        exactQuery = exactQuery.or(`owner.is.null,owner.eq.${owner}`);
+      } else {
+        exactQuery = exactQuery.is('owner', null);
+      }
+
+      const { data: exactMatches } = await exactQuery
+        .order('owner', { ascending: false, nullsFirst: false }) // owner 있는 것 우선
+        .limit(1);
+
+      if (exactMatches && exactMatches.length > 0) {
+        mappingMap.set(pattern, exactMatches[0] as CategoryMapping);
         continue;
       }
 
       // 2. 패턴이 포함된 매핑 찾기 (예: "택시" 패턴이 있으면 "택시 부산바" 매칭)
-      const { data: containsMatch } = await supabase
+      let containsQuery = supabase
         .from('category_mappings')
         .select('*')
-        .or(`pattern.ilike.%${pattern}%,pattern.ilike.${pattern}%`)
+        .or(`pattern.ilike.%${pattern}%,pattern.ilike.${pattern}%`);
+
+      if (owner) {
+        containsQuery = containsQuery.or(ownerFilter);
+      } else {
+        containsQuery = containsQuery.is('owner', null);
+      }
+
+      const { data: containsMatch } = await containsQuery
+        .order('owner', { ascending: false, nullsFirst: false })
         .order('match_count', { ascending: false })
         .limit(1);
 
@@ -191,10 +218,19 @@ async function lookupCachedMappings(
       }
 
       // 3. 이 패턴을 포함하는 기존 매핑 찾기 (예: 기존 "스타벅스 강남" 매핑이 있을 때 "스타벅스" 검색)
-      const { data: partialMatch } = await supabase
+      let partialQuery = supabase
         .from('category_mappings')
         .select('*')
-        .ilike('pattern', `${pattern.split(' ')[0]}%`)
+        .ilike('pattern', `${pattern.split(' ')[0]}%`);
+
+      if (owner) {
+        partialQuery = partialQuery.or(ownerFilter);
+      } else {
+        partialQuery = partialQuery.is('owner', null);
+      }
+
+      const { data: partialMatch } = await partialQuery
+        .order('owner', { ascending: false, nullsFirst: false })
         .order('match_count', { ascending: false })
         .limit(1);
 
@@ -211,15 +247,19 @@ async function lookupCachedMappings(
 
 /**
  * 새로운 카테고리 매핑 저장
+ * @param mappings 저장할 매핑 목록
+ * @param owner 소유자 (남편/아내)
  */
 async function saveMappings(
-  mappings: { pattern: string; category: Category; source: 'ai' | 'manual' }[]
+  mappings: { pattern: string; category: Category; source: 'ai' | 'manual' }[],
+  owner?: Owner | null
 ): Promise<void> {
   if (mappings.length === 0) return;
 
   for (const mapping of mappings) {
     try {
       // UPSERT: 있으면 업데이트, 없으면 삽입
+      // pattern + owner 복합 키로 충돌 체크
       await supabase
         .from('category_mappings')
         .upsert(
@@ -228,9 +268,10 @@ async function saveMappings(
             category: mapping.category,
             source: mapping.source,
             match_count: 1,
+            owner: owner || null,
           },
           {
-            onConflict: 'pattern',
+            onConflict: 'pattern,owner',
           }
         );
     } catch (error) {
@@ -393,12 +434,14 @@ export type ProgressCallback = (current: number, total: number, phase: 'cache' |
  * @param items 분류할 거래 목록
  * @param onProgress 진행 상황 콜백 (선택적)
  * @param signal AbortSignal (취소용, 선택적)
+ * @param owner 소유자 (매핑 필터링 및 저장용)
  * @returns 인덱스별 카테고리 맵
  */
 export async function classifyTransactions(
   items: ClassifyInput[],
   onProgress?: ProgressCallback,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  owner?: Owner | null
 ): Promise<Map<number, Category>> {
   if (items.length === 0) {
     return new Map();
@@ -418,8 +461,8 @@ export async function classifyTransactions(
     }
   }
 
-  // 2. 캐시된 매핑 조회
-  const cachedMappings = await lookupCachedMappings(patterns);
+  // 2. 캐시된 매핑 조회 (owner 필터 적용)
+  const cachedMappings = await lookupCachedMappings(patterns, owner);
 
   // 3. 캐시에서 찾은 항목 처리
   const uncachedItems: ClassifyInput[] = [];
@@ -502,10 +545,10 @@ export async function classifyTransactions(
       }
     }
 
-    // 5. 새 매핑 저장 (비동기, 결과 대기 안함)
+    // 5. 새 매핑 저장 (비동기, 결과 대기 안함) - owner 포함
     if (newMappings.length > 0) {
-      console.log(`[매핑 저장] ${newMappings.length}개 새 패턴 저장`);
-      saveMappings(newMappings).catch(console.error);
+      console.log(`[매핑 저장] ${newMappings.length}개 새 패턴 저장 (owner: ${owner})`);
+      saveMappings(newMappings, owner).catch(console.error);
     }
   }
 
@@ -554,14 +597,14 @@ ${categoryList}
 2. "월급여", "급여" 키워드가 포함되면 "급여"로 분류합니다.
 3. "상여", "보너스", "인센티브" 키워드가 포함되면 "상여"로 분류합니다.
 4. "환급", "정부", "수당" 키워드가 포함되면 "정부/환급"으로 분류합니다.
-5. 회사명이나 기관명이 보이고 금액이 크면 "강연/도서" (부업 수입)으로 분류합니다.
+5. 회사명이나 기관명이 보이고 금액이 크면 "강연/자문" (부업 수입)으로 분류합니다.
 6. "이자", "배당" 키워드가 포함되면 "금융소득"으로 분류합니다.
 7. 확실하지 않은 경우 '기타소득'으로 분류합니다.
 8. 응답은 반드시 JSON 배열 형식으로만 해주세요.
 9. 각 항목은 {index: number, category: string} 형식입니다.
 
 예시 응답:
-[{"index":0,"category":"급여"},{"index":1,"category":"강연/도서"}]`;
+[{"index":0,"category":"급여"},{"index":1,"category":"강연/자문"}]`;
 }
 
 /**
@@ -644,12 +687,14 @@ async function classifyIncomeBatchWithAI(
  * @param items 분류할 소득 거래 목록
  * @param onProgress 진행 상황 콜백 (선택적)
  * @param signal AbortSignal (취소용, 선택적)
+ * @param owner 소유자 (향후 매핑 저장 시 사용)
  * @returns 인덱스별 카테고리 맵
  */
 export async function classifyIncomeTransactions(
   items: ClassifyInput[],
   onProgress?: ProgressCallback,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  owner?: Owner | null
 ): Promise<Map<number, Category>> {
   if (items.length === 0) {
     return new Map();
@@ -708,14 +753,16 @@ export interface SaveMappingResult {
  */
 export async function saveManualMapping(
   merchantName: string,
-  category: Category
+  category: Category,
+  owner?: string | null
 ): Promise<SaveMappingResult> {
   const pattern = extractPattern(merchantName);
 
-  console.log(`[수동 매핑] ${merchantName} → ${pattern} → ${category}`);
+  console.log(`[수동 매핑] ${merchantName} → ${pattern} → ${category} (owner: ${owner})`);
 
   try {
     // manual 소스로 저장 (AI보다 우선) + ID 반환
+    // pattern + owner 복합 키로 충돌 체크
     const { data, error } = await supabase
       .from('category_mappings')
       .upsert(
@@ -724,9 +771,10 @@ export async function saveManualMapping(
           category,
           source: 'manual',
           match_count: 1,
+          owner: owner || null,
         },
         {
-          onConflict: 'pattern',
+          onConflict: 'pattern,owner',
         }
       )
       .select('id')
@@ -754,9 +802,12 @@ interface MerchantNameMapping {
 /**
  * 이용처명 매핑 일괄 조회
  * 패턴별로 사용자가 선호하는 이름이 있는지 확인
+ * @param merchantNames 이용처명 목록
+ * @param owner 소유자 필터 (해당 owner 또는 공유 매핑만 조회)
  */
 export async function lookupMerchantNameMappings(
-  merchantNames: string[]
+  merchantNames: string[],
+  owner?: Owner | null
 ): Promise<Map<string, string>> {
   const mappingMap = new Map<string, string>(); // original merchant -> preferred name
 
@@ -771,21 +822,47 @@ export async function lookupMerchantNameMappings(
     patternToOriginal.set(pattern, existing);
   }
 
-  const patterns = Array.from(patternToOriginal.keys());
-
-  // 패턴별로 매핑 조회
+  // 모든 매핑을 가져와서 패턴으로 비교
+  // (original_pattern에 원본 이용처명이 저장되어 있음)
   try {
-    const { data: mappings } = await supabase
+    let query = supabase
       .from('merchant_name_mappings')
-      .select('original_pattern, preferred_name, match_count')
-      .in('original_pattern', patterns);
+      .select('original_pattern, preferred_name, match_count, owner');
+
+    // owner 필터 적용: 해당 owner 또는 공유(null) 매핑만
+    if (owner) {
+      query = query.or(`owner.is.null,owner.eq.${owner}`);
+    } else {
+      query = query.is('owner', null);
+    }
+
+    const { data: mappings } = await query
+      .order('owner', { ascending: false, nullsFirst: false }); // owner 있는 것 우선
 
     if (mappings && mappings.length > 0) {
-      for (const mapping of mappings as MerchantNameMapping[]) {
-        const originalNames = patternToOriginal.get(mapping.original_pattern) || [];
+      // owner가 지정된 매핑이 우선되도록 처리
+      const processedPatterns = new Set<string>();
+
+      for (const mapping of mappings as (MerchantNameMapping & { owner: Owner | null })[]) {
+        // 저장된 원본 이용처명에서 패턴 추출하여 비교
+        const storedPattern = extractPattern(mapping.original_pattern);
+
+        // 이미 owner 매핑이 적용된 패턴은 스킵
+        if (processedPatterns.has(storedPattern) && mapping.owner === null) {
+          continue;
+        }
+
+        const originalNames = patternToOriginal.get(storedPattern) || [];
         for (const originalName of originalNames) {
-          mappingMap.set(originalName, mapping.preferred_name);
-          console.log(`[이용처 매핑] ${originalName} → ${mapping.preferred_name}`);
+          // owner 매핑이 우선
+          if (!mappingMap.has(originalName) || mapping.owner !== null) {
+            mappingMap.set(originalName, mapping.preferred_name);
+            console.log(`[이용처 매핑] ${originalName} → ${mapping.preferred_name} (owner: ${mapping.owner})`);
+          }
+        }
+
+        if (mapping.owner !== null) {
+          processedPatterns.add(storedPattern);
         }
       }
     }
@@ -799,14 +876,17 @@ export async function lookupMerchantNameMappings(
 /**
  * 거래 목록에 이용처명 매핑 적용
  * 사용자가 수정한 이용처명으로 자동 변환
+ * @param items 거래 목록
+ * @param owner 소유자 필터 (해당 owner의 매핑만 적용)
  */
 export async function applyMerchantNameMappings<T extends { merchant: string }>(
-  items: T[]
+  items: T[],
+  owner?: Owner | null
 ): Promise<T[]> {
   if (items.length === 0) return items;
 
   const merchantNames = items.map(item => item.merchant);
-  const mappings = await lookupMerchantNameMappings(merchantNames);
+  const mappings = await lookupMerchantNameMappings(merchantNames, owner);
 
   if (mappings.size === 0) return items;
 

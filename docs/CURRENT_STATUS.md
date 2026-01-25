@@ -1,12 +1,12 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-01-19
+마지막 업데이트: 2026-01-25
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** 삭제/수정 모달 UI 통합 리팩토링 완료
-- **안정성:** TypeScript 타입 체크 통과, 292개 테스트 통과
+- **현재 단계:** Owner 분리 시스템 및 업로드 하이라이트 개선 완료
+- **안정성:** TypeScript 타입 체크 통과, 305개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -23,7 +23,9 @@
 - ✅ 은행 거래 룰 엔진 (패턴 매칭, 우선순위, 재적용/롤백)
 - ✅ 내 계좌 관리 (이체 자동 탐지용)
 - ✅ 동적 카테고리 관리 시스템
-- ✅ **삭제/수정 모달 UI 통합** ✔️ 완료
+- ✅ 삭제/수정 모달 UI 통합
+- ✅ **Owner 분리 시스템** ✔️ 완료 (2026-01-25)
+- ✅ **업로드 하이라이트 개선** ✔️ 완료 (2026-01-25)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
@@ -33,35 +35,44 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 브라우저 UI 테스트 대기
-자동화 테스트 완료. 브라우저에서 수동 UI 테스트 필요:
-- [ ] 거래 삭제 시 유사 거래 모두 선택 기본값 확인
-- [ ] "앞으로 이 패턴 무시" 체크박스 기본 체크 확인
-- [ ] 삭제/수정 모달의 그룹화된 UI 동일성 확인
+### 최근 완료 (2026-01-25)
 
-### 최근 완료 (2026-01-19)
+#### Owner 분리 시스템 구현
+- ✅ `classifier/index.ts`: 매핑 조회/저장 시 owner 필터링
+  - `lookupCachedMappings()` owner 파라미터 추가
+  - `saveMappings()` onConflict: 'pattern,owner' 복합 키
+  - `classifyTransactions()` owner 파라미터 추가
+  - `lookupMerchantNameMappings()` owner 필터 적용
+- ✅ `mappings.repo.ts`: owner 필터 쿼리 추가
+- ✅ `mappings.service.ts`: owner 전달
+- ✅ `/api/mappings`, `/api/upload`, `/api/classify`: owner 검증 추가
+- ✅ Owner 분리 테스트 13개 작성 (tests/classifier/owner-separation.test.ts)
 
-#### 삭제/수정 모달 UI 통합 리팩토링
-- ✅ `TransactionBulkActionModal.tsx` 공통 컴포넌트 생성
-- ✅ `DeleteConfirmModal.tsx` 리팩토링 (공통 컴포넌트 사용)
-- ✅ `SimilarTransactionsModal.tsx` 리팩토링 (공통 컴포넌트 사용)
-- ✅ 삭제 시 기본값 수정: 유사 거래 모두 선택, 패턴 무시 체크
-- ✅ 두 모달이 동일한 UI 구조 공유 (색상/텍스트만 다름)
+**효과:** 남편이 만든 매핑이 아내 거래에 적용되지 않음
+
+#### 업로드 하이라이트 개선
+- ✅ 새 파일 업로드 시 이전 업로드 항목의 노란색 배경 해제
+- ✅ `lastUploadTimestamp` localStorage에 저장
+- ✅ 최신 업로드 배치만 하이라이트 (24시간 이내)
+
+#### 카테고리 명칭 수정
+- ✅ "강연/도서" → "강연/자문"으로 변경
+- 수정 파일: CLAUDE.md, docs/CATEGORIES.md, tests/*.test.ts, migration SQL
 
 ## 4. 테스트 현황
 
 ```
-Test Files  30 passed (30)
-Tests       292 passed (292)
-Duration    11.91s
+Test Files  31 passed (31)
+Tests       305 passed (305)
+Duration    ~10s
 ```
 
 ## 5. Next Steps
 
-### 즉시 (UI 테스트)
-1. 브라우저에서 http://localhost:3000 접속
-2. 거래 상세 > 삭제 버튼 클릭 > 유사 거래 모두 선택 확인
-3. 거래 상세 > 수정 > 카테고리/이용처 변경 > 유사 거래 모달 확인
+### 브라우저 UI 테스트
+- [ ] 남편으로 업로드 → 매핑 생성 확인
+- [ ] 아내로 동일 이용처 업로드 → 남편 매핑 미적용 확인
+- [ ] 새 파일 업로드 → 이전 파일 항목 노란색 해제 확인
 
 ### 후속 (개선)
 - 카테고리 분할/병합 UI 추가
@@ -82,17 +93,20 @@ Duration    11.91s
 ### 명령어
 ```bash
 npm run dev          # 개발 서버
-npm run test:run     # 테스트 실행 (292개)
+npm run test:run     # 테스트 실행
 npx tsc --noEmit     # 타입 체크
 ```
 
 ### 주요 신규/수정 파일
 ```
-src/components/transactions/TransactionBulkActionModal.tsx  # 공통 모달 컴포넌트 (신규)
-src/components/transactions/DeleteConfirmModal.tsx          # 삭제 모달 (리팩토링)
-src/components/transactions/SimilarTransactionsModal.tsx    # 유사 거래 모달 (리팩토링)
+src/lib/classifier/index.ts                    # owner 필터 추가
+src/lib/repositories/mappings.repo.ts          # owner 쿼리 추가
+src/lib/services/mappings.service.ts           # owner 전달
+src/components/transactions/TransactionRow.tsx # 하이라이트 로직 개선
+src/components/transactions/FileUploader.tsx   # lastUploadTimestamp 저장
+tests/classifier/owner-separation.test.ts      # 신규 테스트
 ```
 
 ---
 
-> **세션 재개 시:** Next Steps의 "즉시" 항목부터 진행하거나, 사용자 요청에 따라 "후속" 작업 수행
+> **세션 재개 시:** Next Steps의 "브라우저 UI 테스트" 항목부터 진행하거나, 사용자 요청에 따라 "후속" 작업 수행

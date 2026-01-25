@@ -167,7 +167,7 @@ describe('colors utility', () => {
 
     it('소득 카테고리 색상이 6개 정의되어 있다', () => {
       const incomeCategories = [
-        '급여', '상여', '정부/환급', '강연/도서', '금융소득', '기타소득',
+        '급여', '상여', '정부/환급', '강연/자문', '금융소득', '기타소득',
       ];
 
       incomeCategories.forEach((cat) => {

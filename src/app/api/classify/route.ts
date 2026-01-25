@@ -100,7 +100,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       amount: tx.amount,
     }));
 
-    const categoryMap = await classifyTransactions(classifyInputs);
+    // owner별 매핑 사용
+    const categoryMap = await classifyTransactions(classifyInputs, undefined, undefined, owner);
 
     // 분류 결과 업데이트
     let updateCount = 0;

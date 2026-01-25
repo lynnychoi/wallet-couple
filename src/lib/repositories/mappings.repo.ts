@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
-import type { Category } from '@/types';
+import type { Category, Owner } from '@/types';
 
 export interface CategoryMapping {
   id: string;
@@ -31,11 +31,25 @@ export interface MappingHistory {
   created_at: string;
 }
 
-export async function fetchCategoryMappings() {
-  const { data, error } = await supabase
+/**
+ * 카테고리 매핑 조회
+ * @param owner 소유자 필터 (지정하면 해당 owner 또는 공유 매핑만, 미지정시 전체)
+ */
+export async function fetchCategoryMappings(owner?: Owner | null) {
+  let query = supabase
     .from('category_mappings')
-    .select('*')
-    .order('created_at', { ascending: false });
+    .select('*');
+
+  // owner 필터 적용
+  if (owner !== undefined) {
+    if (owner) {
+      query = query.or(`owner.is.null,owner.eq.${owner}`);
+    } else {
+      query = query.is('owner', null);
+    }
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
     return { data: null, error: error.message };
@@ -44,11 +58,25 @@ export async function fetchCategoryMappings() {
   return { data: (data || []) as CategoryMapping[], error: null };
 }
 
-export async function fetchMerchantMappings() {
-  const { data, error } = await supabase
+/**
+ * 이용처명 매핑 조회
+ * @param owner 소유자 필터 (지정하면 해당 owner 또는 공유 매핑만, 미지정시 전체)
+ */
+export async function fetchMerchantMappings(owner?: Owner | null) {
+  let query = supabase
     .from('merchant_name_mappings')
-    .select('*')
-    .order('created_at', { ascending: false });
+    .select('*');
+
+  // owner 필터 적용
+  if (owner !== undefined) {
+    if (owner) {
+      query = query.or(`owner.is.null,owner.eq.${owner}`);
+    } else {
+      query = query.is('owner', null);
+    }
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false });
 
   if (error) {
     return { data: null, error: error.message };
@@ -111,8 +139,37 @@ export async function updateMerchantMapping(id: string, preferredName: string) {
   return { data: true, error: null };
 }
 
-export async function deleteMapping(type: 'category' | 'merchant', id: string) {
+/**
+ * 매핑 삭제
+ * @param type 매핑 타입 (category | merchant)
+ * @param id 매핑 ID
+ * @param requiredOwner 삭제 허용 owner (지정 시 해당 owner의 매핑만 삭제 가능)
+ */
+export async function deleteMapping(
+  type: 'category' | 'merchant',
+  id: string,
+  requiredOwner?: Owner | null
+) {
   const tableName = type === 'category' ? 'category_mappings' : 'merchant_name_mappings';
+
+  // owner 검증이 필요한 경우 먼저 확인
+  if (requiredOwner !== undefined) {
+    const { data: existing, error: fetchError } = await supabase
+      .from(tableName)
+      .select('owner')
+      .eq('id', id)
+      .single();
+
+    if (fetchError) {
+      return { data: null, error: fetchError.message };
+    }
+
+    // 다른 owner의 매핑은 삭제 불가
+    if (existing?.owner !== null && existing?.owner !== requiredOwner) {
+      return { data: null, error: '다른 사용자의 매핑은 삭제할 수 없습니다.' };
+    }
+  }
+
   const { error } = await supabase.from(tableName).delete().eq('id', id);
 
   if (error) {

@@ -1,4 +1,4 @@
-import type { Category } from '@/types';
+import type { Category, Owner } from '@/types';
 import {
   fetchCategoryMappings,
   fetchMerchantMappings,
@@ -20,10 +20,14 @@ export interface MappingsResult {
   merchantMappings: MerchantNameMapping[];
 }
 
-export async function fetchAllMappings(): Promise<{ data: MappingsResult | null; error: string | null }> {
+/**
+ * 모든 매핑 조회
+ * @param owner 소유자 필터 (지정하면 해당 owner 또는 공유 매핑만, 미지정시 전체)
+ */
+export async function fetchAllMappings(owner?: Owner | null): Promise<{ data: MappingsResult | null; error: string | null }> {
   const [categories, merchants] = await Promise.all([
-    fetchCategoryMappings(),
-    fetchMerchantMappings(),
+    fetchCategoryMappings(owner),
+    fetchMerchantMappings(owner),
   ]);
 
   if (categories.error) {
@@ -42,9 +46,9 @@ export async function fetchAllMappings(): Promise<{ data: MappingsResult | null;
   };
 }
 
-export async function saveCategoryMapping(merchantName: string, category: Category) {
+export async function saveCategoryMapping(merchantName: string, category: Category, owner?: string | null) {
   const { saveManualMapping } = await import('@/lib/classifier');
-  return saveManualMapping(merchantName, category);
+  return saveManualMapping(merchantName, category, owner);
 }
 
 export async function updateCategoryMappingWithHistory(
@@ -105,10 +109,18 @@ export async function updateMerchantMappingWithHistory(
   return { error: null };
 }
 
+/**
+ * 매핑 삭제
+ * @param type 매핑 타입
+ * @param id 매핑 ID
+ * @param restoreTransactions 트랜잭션 복구 여부
+ * @param requiredOwner 삭제 허용 owner (지정 시 해당 owner의 매핑만 삭제 가능)
+ */
 export async function deleteMappingByType(
   type: 'category' | 'merchant',
   id: string,
-  restoreTransactions: boolean = true
+  restoreTransactions: boolean = true,
+  requiredOwner?: Owner | null
 ): Promise<{ error: string | null; restored: number }> {
   // 1. 삭제 전에 이 매핑으로 인해 영향받은 트랜잭션들을 복구
   let restoredCount = 0;
@@ -121,8 +133,8 @@ export async function deleteMappingByType(
     }
   }
 
-  // 2. 매핑 삭제
-  const result = await deleteMapping(type, id);
+  // 2. 매핑 삭제 (owner 검증 포함)
+  const result = await deleteMapping(type, id, requiredOwner);
   if (result.error) {
     return { error: result.error, restored: restoredCount };
   }

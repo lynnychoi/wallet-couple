@@ -202,8 +202,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
         const fileId = fileResult.data.id;
 
-        // 이용처명 매핑 적용
-        const mappedData = await applyMerchantNameMappings(parseResult.data);
+        // 이용처명 매핑 적용 (owner별 필터링)
+        const mappedData = await applyMerchantNameMappings(parseResult.data, owner);
 
         // 은행 소스인 경우 룰 엔진 적용
         const isBankSource = parseResult.source_type === '우리은행';
@@ -265,10 +265,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           );
 
           if (expenseInputsFiltered.length > 0) {
-            expenseMap = await classifyTransactions(expenseInputsFiltered);
+            expenseMap = await classifyTransactions(expenseInputsFiltered, undefined, undefined, owner);
           }
           if (incomeInputsFiltered.length > 0) {
-            incomeMap = await classifyIncomeTransactions(incomeInputsFiltered);
+            incomeMap = await classifyIncomeTransactions(incomeInputsFiltered, undefined, undefined, owner);
           }
 
           // AI 분류 결과와 룰 적용 결과 병합

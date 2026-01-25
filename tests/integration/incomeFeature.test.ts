@@ -17,7 +17,7 @@ describe('소득 기능 통합 테스트', () => {
       expect(INCOME_CATEGORIES).toContain('급여');
       expect(INCOME_CATEGORIES).toContain('상여');
       expect(INCOME_CATEGORIES).toContain('정부/환급');
-      expect(INCOME_CATEGORIES).toContain('강연/도서');
+      expect(INCOME_CATEGORIES).toContain('강연/자문');
       expect(INCOME_CATEGORIES).toContain('금융소득');
       expect(INCOME_CATEGORIES).toContain('기타소득');
     });
@@ -136,7 +136,7 @@ describe('소득 기능 통합 테스트', () => {
       { id: '1', category: '급여', amount: 5000000, transaction_type: 'income' },
       { id: '2', category: '상여', amount: 1000000, transaction_type: 'income' },
       { id: '3', category: '금융소득', amount: 50000, transaction_type: 'income' },
-      { id: '4', category: '강연/도서', amount: 200000, transaction_type: 'income' },
+      { id: '4', category: '강연/자문', amount: 200000, transaction_type: 'income' },
     ];
 
     it('총 소득이 올바르게 계산되어야 함', () => {
@@ -153,7 +153,7 @@ describe('소득 기능 통합 테스트', () => {
       expect(byCategory['급여']).toBe(5000000);
       expect(byCategory['상여']).toBe(1000000);
       expect(byCategory['금융소득']).toBe(50000);
-      expect(byCategory['강연/도서']).toBe(200000);
+      expect(byCategory['강연/자문']).toBe(200000);
     });
 
     it('모든 거래가 income 타입이어야 함', () => {

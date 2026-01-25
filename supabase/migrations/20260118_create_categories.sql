@@ -67,7 +67,7 @@ INSERT INTO categories (name, description, transaction_type, classification_type
 ('급여', '월급, 정기 급여, 회사에서 받는 급여', 'income', 'ai', '#059669', 'bg-emerald-100 text-emerald-700', TRUE, 1, NULL),
 ('상여', '보너스, 인센티브, 추석/명절 상여금', 'income', 'ai', '#10B981', 'bg-emerald-50 text-emerald-600', TRUE, 2, NULL),
 ('정부/환급', '정부 지원금, 세금 환급, 연말정산 환급, 육아수당', 'income', 'ai', '#34D399', 'bg-emerald-50 text-emerald-500', TRUE, 3, NULL),
-('강연/도서', '강연료, 원고료, 인세, 컨설팅비, 부업 수입', 'income', 'ai', '#6EE7B7', 'bg-emerald-50 text-emerald-500', TRUE, 4, NULL),
+('강연/자문', '강연료, 원고료, 인세, 컨설팅비, 부업 수입', 'income', 'ai', '#6EE7B7', 'bg-emerald-50 text-emerald-500', TRUE, 4, NULL),
 ('금융소득', '이자, 배당금, 투자 수익, 예금 이자', 'income', 'ai', '#A7F3D0', 'bg-emerald-50 text-emerald-500', TRUE, 5, NULL),
 ('기타소득', '중고 판매, 경품, 기타 수입', 'income', 'ai', '#D1FAE5', 'bg-emerald-50 text-emerald-400', TRUE, 6, NULL);
 

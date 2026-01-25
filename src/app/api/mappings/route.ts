@@ -12,15 +12,19 @@ import {
   deleteMappingByType,
 } from '@/lib/services/mappings.service';
 import { isValidCategory } from '@/lib/utils/validation';
-import type { Category } from '@/types';
+import type { Category, Owner } from '@/types';
 
 /**
  * GET /api/mappings
  * 모든 매핑 조회
+ * @query owner - 소유자 필터 (husband | wife | 미지정시 전체)
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
-    const result = await fetchAllMappings();
+    const { searchParams } = new URL(request.url);
+    const owner = searchParams.get('owner') as Owner | null;
+
+    const result = await fetchAllMappings(owner);
 
     if (result.error || !result.data) {
       return NextResponse.json(
@@ -47,6 +51,7 @@ export async function GET(): Promise<NextResponse> {
 interface SaveMappingRequest {
   merchantName: string;
   category: Category;
+  owner?: Owner;
 }
 
 /**
@@ -56,7 +61,7 @@ interface SaveMappingRequest {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const body: SaveMappingRequest = await request.json();
-    const { merchantName, category } = body;
+    const { merchantName, category, owner } = body;
 
     if (!merchantName || !category) {
       return NextResponse.json(
@@ -72,7 +77,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    await saveCategoryMapping(merchantName, category);
+    await saveCategoryMapping(merchantName, category, owner);
 
     return NextResponse.json({
       success: true,
@@ -158,11 +163,13 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 interface DeleteMappingRequest {
   type: 'category' | 'merchant';
   id: string;
+  owner?: Owner;
 }
 
 /**
  * DELETE /api/mappings
  * 매핑 삭제 (영향받은 트랜잭션 복구 포함)
+ * @query owner - 삭제 요청 owner (다른 owner의 매핑은 삭제 불가)
  */
 export async function DELETE(request: NextRequest): Promise<NextResponse> {
   try {
@@ -170,6 +177,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     const type = searchParams.get('type') as 'category' | 'merchant' | null;
     const id = searchParams.get('id');
     const restore = searchParams.get('restore') !== 'false'; // 기본값 true
+    const owner = searchParams.get('owner') as Owner | null;
 
     if (!type || !id) {
       return NextResponse.json(
@@ -178,8 +186,15 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const result = await deleteMappingByType(type, id, restore);
+    const result = await deleteMappingByType(type, id, restore, owner);
     if (result.error) {
+      // 권한 에러 구분
+      if (result.error.includes('다른 사용자')) {
+        return NextResponse.json(
+          { success: false, error: result.error },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         { success: false, error: result.error },
         { status: 500 }
