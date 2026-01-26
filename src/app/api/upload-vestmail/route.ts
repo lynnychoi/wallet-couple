@@ -57,6 +57,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
 
     // 1. 파일 정보 저장
+    // 우리은행은 카드가 아니므로 청구금액(billing_total)이 없음
     const fileResult = await createUploadedFile({
       original_filename: fileName || 'vestmail.html',
       display_name: displayName,
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       source_type: sourceType,
       billing_month: billingMonth || undefined,
       transaction_count: 0,
-      billing_total: totalAmount,
+      billing_total: null, // 은행은 청구금액 없음
     });
 
     if (fileResult.error || !fileResult.data) {
