@@ -76,8 +76,11 @@ export class HyundaiParser implements Parser {
       };
     }
 
-    // "총 합계" 행에서 파일 합계 추출
-    const fileTotalInfo = this.findFileTotalRow(data, headerRowIndex);
+    // 헤더에서 컬럼 인덱스들 찾기
+    const { discountIdx, paymentIdx } = this.findColumnIndices(data[headerRowIndex]);
+
+    // "총 합계" 행에서 파일 합계 추출 (결제원금 컬럼 사용)
+    const fileTotalInfo = this.findFileTotalRow(data, headerRowIndex, paymentIdx);
 
     // 기존할부 섹션 범위 찾기 ("해외이용소계" 다음 ~ "할부소계" 전)
     const installmentRange = this.findInstallmentRange(data, headerRowIndex);
@@ -112,7 +115,7 @@ export class HyundaiParser implements Parser {
       if (this.isDiscountRow(merchant)) continue;
 
       // 금액 추출 (음수 포함하여 모두 가져옴)
-      const amount = this.extractAmountWithSign(row, merchantCell);
+      const amount = this.extractAmountWithSign(row, discountIdx, paymentIdx);
 
       // 금액이 0이면 스킵 (음수는 검증을 위해 유지)
       if (amount === 0) continue;
@@ -206,7 +209,7 @@ export class HyundaiParser implements Parser {
   }
 
   /**
-   * 헤더 행 찾기
+   * 헤더 행 찾기 및 결제원금 컬럼 인덱스 반환
    */
   private findHeaderRow(data: ExcelRow[]): number {
     for (let i = 0; i < Math.min(10, data.length); i++) {
@@ -222,28 +225,46 @@ export class HyundaiParser implements Parser {
   }
 
   /**
+   * 헤더에서 컬럼 인덱스들 찾기
+   * - 예상적립/할인: 데이터 행의 실제 결제금액
+   * - 결제원금: 소계/합계 행의 합계
+   */
+  private findColumnIndices(headerRow: ExcelRow): { discountIdx: number; paymentIdx: number } {
+    let discountIdx = 6; // 기본값
+    let paymentIdx = 7; // 기본값
+
+    for (let i = 0; i < headerRow.length; i++) {
+      const cell = String(headerRow[i] || '').trim();
+      if (cell.includes('예상적립') || cell.includes('할인')) {
+        discountIdx = i;
+      }
+      if (cell === '결제원금') {
+        paymentIdx = i;
+      }
+    }
+
+    return { discountIdx, paymentIdx };
+  }
+
+  /**
    * "총 합계" 행 찾기 및 결제원금 추출
    * 파일 끝 부분에서 "총 합계"가 포함된 행을 찾음
    */
   private findFileTotalRow(
     data: ExcelRow[],
-    headerRowIndex: number
+    headerRowIndex: number,
+    paymentColumnIndex: number
   ): { rowIndex: number; total: number } | null {
     // 뒤에서부터 검색 (마지막 15행 내에서)
     for (let i = data.length - 1; i >= Math.max(headerRowIndex + 1, data.length - 15); i--) {
       const row = data[i];
-      if (!row) continue;
+      if (!row || row.length < 4) continue;
 
       const rowStr = row.map((c) => String(c || '')).join(' ');
       // "총 합계" 또는 "총합계" 패턴 찾기
       if (rowStr.includes('총 합계') || rowStr.includes('총합계')) {
-        // 1. 먼저 고정 인덱스에서 시도
-        let totalAmount = this.parseAmountWithSign(row[COLUMNS.PAYMENT_AMOUNT]);
-
-        // 2. 고정 인덱스가 0이면 뒤에서부터 찾기
-        if (totalAmount === 0) {
-          totalAmount = this.findPaymentAmountFromEnd(row);
-        }
+        // 헤더에서 찾은 결제원금 컬럼 인덱스 사용
+        const totalAmount = this.parseAmountWithSign(row[paymentColumnIndex]);
 
         return { rowIndex: i, total: totalAmount };
       }
@@ -292,39 +313,27 @@ export class HyundaiParser implements Parser {
    * 금액 추출 (부호 포함, 음수도 가져옴)
    * 검증을 위해 음수 금액도 포함하여 반환
    *
-   * 현대카드 파일 구조 (실제 분석 결과):
-   * - 일반 거래: 결제원금(인덱스7)이 0이고, 예상적립/할인(인덱스6)에 실제 결제금액이 있음
-   * - 소계/합계: 인덱스7에 합계가 있음
-   * - 할부: 인덱스6, 7 모두에 값이 있을 수 있음
-   * - 맨 끝 2개(인덱스8, 9)는 항상 0
+   * 현대카드 파일 구조:
+   * - 데이터 행: "예상적립/할인" 컬럼에 실제 결제금액
+   * - 소계/합계 행: "결제원금" 컬럼에 합계
+   * - 두 컬럼 모두 0이면 전액 할인 거래로 스킵
    *
-   * 주의: 인덱스6, 7이 모두 0인 경우 가맹점명에서 금액을 추출하지 않음
-   * - "민생회복 소비쿠폰"으로 전액 할인된 거래는 금액 컬럼이 모두 0
+   * 주의: 결제원금이 0인 경우 가맹점명에서 금액을 추출하지 않음
+   * - "민생회복 소비쿠폰"으로 전액 할인된 거래는 금액 컬럼이 0
    * - 이런 경우 다음 행에 할인 금액이 있지만 skip 되므로 추출하면 안 됨
    */
-  private extractAmountWithSign(row: ExcelRow, merchantCell: string): number {
-    // 1. 인덱스 6 (예상적립/할인)에서 시도 - 이번 달 실제 결제할 금액
-    //    할부의 경우 인덱스 7은 전체 금액, 인덱스 6이 이번 달 결제할 금액
-    const paymentAmountIdx6 = this.parseAmountWithSign(row[COLUMNS.DISCOUNT_AMOUNT]);
-    if (paymentAmountIdx6 !== 0) {
-      return paymentAmountIdx6;
+  private extractAmountWithSign(row: ExcelRow, discountIdx: number, paymentIdx: number): number {
+    if (row.length < 4) return 0;
+
+    // 1. 먼저 "예상적립/할인" 컬럼 시도 (데이터 행의 실제 결제금액)
+    const discountAmount = this.parseAmountWithSign(row[discountIdx]);
+    if (discountAmount !== 0) {
+      return discountAmount;
     }
 
-    // 2. 인덱스 7 (결제원금)에서 시도 - 소계/합계 행 또는 일부 특수 케이스
-    const paymentAmountIdx7 = this.parseAmountWithSign(row[COLUMNS.PAYMENT_AMOUNT]);
-    if (paymentAmountIdx7 !== 0) {
-      return paymentAmountIdx7;
-    }
-
-    // 3. 뒤에서부터 찾기 (컬럼 수가 다를 경우 대비)
-    const paymentAmountFromEnd = this.findPaymentAmountFromEnd(row);
-    if (paymentAmountFromEnd !== 0) {
-      return paymentAmountFromEnd;
-    }
-
-    // 4. 인덱스 6, 7이 모두 0이면 가맹점명에서 추출하지 않음
-    //    (전액 할인 거래, 결제 취소 등의 경우 다음 행과 상쇄되어야 함)
-    return 0;
+    // 2. "예상적립/할인"이 0이면 "결제원금" 컬럼 시도
+    const paymentAmount = this.parseAmountWithSign(row[paymentIdx]);
+    return paymentAmount;
   }
 
   /**

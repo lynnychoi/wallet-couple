@@ -1,12 +1,12 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-01-25
+마지막 업데이트: 2026-01-27
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** Owner 분리 시스템 및 업로드 하이라이트 개선 완료
-- **안정성:** TypeScript 타입 체크 통과, 305개 테스트 통과
+- **현재 단계:** 카드사 로더 버그 수정 완료
+- **안정성:** TypeScript 타입 체크 통과, 318개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -26,6 +26,8 @@
 - ✅ 삭제/수정 모달 UI 통합
 - ✅ **Owner 분리 시스템** ✔️ 완료 (2026-01-25)
 - ✅ **업로드 하이라이트 개선** ✔️ 완료 (2026-01-25)
+- ✅ **계정별 선택적 초기화** ✔️ 완료 (2026-01-26)
+- ✅ **카드사 로더 버그 수정** ✔️ 완료 (2026-01-27)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
@@ -35,44 +37,45 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-01-25)
+### 최근 완료 (2026-01-27)
+
+#### 카드사 로더 버그 수정
+- ✅ **현대카드 로더**: `defval: ''` XLSX 옵션 사용 시 컬럼 인덱스 오류 수정
+  - `findColumnIndices()`: 헤더에서 "예상적립/할인", "결제원금" 컬럼 동적 탐지
+  - 데이터 행: "예상적립/할인" 우선, 0이면 "결제원금" 사용
+- ✅ **롯데카드 로더**: "YYYY.MM.DD" 날짜 형식 파싱 지원 추가
+
+#### 업로드 팝업 상태 동기화 수정
+- ✅ `UploadResultPopup.tsx`: `onEditClose`에서 `fetchTransactions()` 제거
+  - 경쟁 조건(Race Condition) 해결: API 응답이 Optimistic Update를 덮어쓰는 문제 수정
+  - `onFieldsChanged`의 로컬 상태 업데이트에만 의존
+
+### 이전 완료 (2026-01-26)
+
+#### 계정별 선택적 초기화 기능
+- ✅ `service.ts`: `deleteCustomizationsByOwner(preserveOwner)` 함수 추가
+- ✅ `queries.ts`: `resetAllData`에 `preserveOwner` 파라미터 추가
+- ✅ `/api/reset`: `preserveOwner` 쿼리 파라미터 지원
+
+### 이전 완료 (2026-01-25)
 
 #### Owner 분리 시스템 구현
 - ✅ `classifier/index.ts`: 매핑 조회/저장 시 owner 필터링
-  - `lookupCachedMappings()` owner 파라미터 추가
-  - `saveMappings()` onConflict: 'pattern,owner' 복합 키
-  - `classifyTransactions()` owner 파라미터 추가
-  - `lookupMerchantNameMappings()` owner 필터 적용
 - ✅ `mappings.repo.ts`: owner 필터 쿼리 추가
-- ✅ `mappings.service.ts`: owner 전달
-- ✅ `/api/mappings`, `/api/upload`, `/api/classify`: owner 검증 추가
-- ✅ Owner 분리 테스트 13개 작성 (tests/classifier/owner-separation.test.ts)
-
-**효과:** 남편이 만든 매핑이 아내 거래에 적용되지 않음
-
-#### 업로드 하이라이트 개선
-- ✅ 새 파일 업로드 시 이전 업로드 항목의 노란색 배경 해제
-- ✅ `lastUploadTimestamp` localStorage에 저장
-- ✅ 최신 업로드 배치만 하이라이트 (24시간 이내)
-
-#### 카테고리 명칭 수정
-- ✅ "강연/도서" → "강연/자문"으로 변경
-- 수정 파일: CLAUDE.md, docs/CATEGORIES.md, tests/*.test.ts, migration SQL
 
 ## 4. 테스트 현황
 
 ```
-Test Files  31 passed (31)
-Tests       305 passed (305)
-Duration    ~10s
+Test Files  32 passed (32)
+Tests       318 passed (318)
+Duration    ~11s
 ```
 
 ## 5. Next Steps
 
 ### 브라우저 UI 테스트
-- [ ] 남편으로 업로드 → 매핑 생성 확인
-- [ ] 아내로 동일 이용처 업로드 → 남편 매핑 미적용 확인
-- [ ] 새 파일 업로드 → 이전 파일 항목 노란색 해제 확인
+- [ ] 현대카드/롯데카드 파일 업로드 테스트
+- [ ] 업로드 팝업에서 항목 수정 후 변경사항 반영 확인
 
 ### 후속 (개선)
 - 카테고리 분할/병합 UI 추가
@@ -99,12 +102,9 @@ npx tsc --noEmit     # 타입 체크
 
 ### 주요 신규/수정 파일
 ```
-src/lib/classifier/index.ts                    # owner 필터 추가
-src/lib/repositories/mappings.repo.ts          # owner 쿼리 추가
-src/lib/services/mappings.service.ts           # owner 전달
-src/components/transactions/TransactionRow.tsx # 하이라이트 로직 개선
-src/components/transactions/FileUploader.tsx   # lastUploadTimestamp 저장
-tests/classifier/owner-separation.test.ts      # 신규 테스트
+src/lib/loaders/hyundai.ts                     # findColumnIndices, extractAmountWithSign 수정
+src/lib/loaders/lotte.ts                       # parseLotteDate YYYY.MM.DD 형식 추가
+src/components/transactions/UploadResultPopup.tsx # onEditClose 경쟁 조건 수정
 ```
 
 ---

@@ -189,7 +189,7 @@ export class LotteParser implements Parser {
   }
 
   /**
-   * 롯데카드 날짜 형식 파싱 (Excel Serial Number -> YYYY-MM-DD)
+   * 롯데카드 날짜 형식 파싱 (Excel Serial Number 또는 문자열 -> YYYY-MM-DD)
    */
   private parseLotteDate(dateValue: unknown): string | null {
     // Excel Serial Number 처리
@@ -209,8 +209,23 @@ export class LotteParser implements Parser {
 
     // 문자열 처리
     if (typeof dateValue === 'string') {
+      const str = dateValue.trim();
+
+      // "YYYY.MM.DD" 형식 (예: "2026.01.01")
+      const dotMatch = str.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+      if (dotMatch) {
+        const [, year, month, day] = dotMatch;
+        return `${year}-${month}-${day}`;
+      }
+
+      // "YYYY-MM-DD" 형식 (이미 올바른 형식)
+      const dashMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (dashMatch) {
+        return str;
+      }
+
       // 숫자 문자열인 경우 (Excel Serial)
-      const numValue = parseFloat(dateValue);
+      const numValue = parseFloat(str);
       if (!isNaN(numValue) && numValue > 40000) {
         return this.parseLotteDate(numValue);
       }

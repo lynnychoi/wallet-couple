@@ -108,10 +108,12 @@ export function UploadResultPopup({
     openSimilarDelayMs: 50,
     modalIdBase: `upload-result-${fileId ?? 'unknown'}`,
     onEditClose: () => {
-      fetchTransactions(false);
+      // fetchTransactions 제거 - onFieldsChanged에서 로컬 상태를 업데이트하므로
+      // 여기서 다시 조회하면 경쟁 조건으로 인해 업데이트가 덮어씌워질 수 있음
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
     },
     onFieldsChanged: (transaction, changes) => {
+      // 로컬 상태 즉시 업데이트 (Optimistic Update)
       setAllTransactions((prev) =>
         prev.map((t) => {
           if (t.id !== transaction.id) return t;
