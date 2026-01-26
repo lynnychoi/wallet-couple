@@ -84,20 +84,25 @@ export function HouseholdDashboardContent() {
           count: existing.count + 1,
         });
       });
-      return Array.from(map.entries()).map(([category, stats]) => ({
-        category: category as Category,
-        total_amount: stats.total,
-        count: stats.count,
-      }));
+      return Array.from(map.entries())
+        .map(([category, stats]) => ({
+          category: category as Category,
+          total_amount: stats.total,
+          count: stats.count,
+        }))
+        .sort((a, b) => b.total_amount - a.total_amount); // 금액 내림차순 정렬
     };
 
+    // 소득도 단순 카테고리별 집계 사용 (기타로 합치지 않음)
+    const incomeResult = aggregateByCategory(incomeTransactions);
+
     return {
-      incomeData: aggregateByCategory(incomeTransactions),
+      incomeData: incomeResult,
       incomeTotal: incomeTransactions.reduce((sum, tx) => sum + tx.amount, 0),
       expenseData: aggregateByCategory(expenseTransactions),
       expenseTotal: expenseTransactions.reduce((sum, tx) => sum + tx.amount, 0),
     };
-  }, [allData]);
+  }, [allData, selectedOwner]);
 
   // 추세 데이터 로딩 지연 - 도넛차트 완료 후 로드 (서버 과부하 방지)
   const [trendEnabled, setTrendEnabled] = useState(false);

@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber, formatManwon } from '@/lib/utils/format';
 import { getCategoryColor } from '@/constants/chart';
+import { useCategories } from '@/hooks/useCategories';
 import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category } from '@/types';
 
 interface CategoryTrendData {
@@ -48,8 +49,18 @@ export function CategoryTrendCard({
   categoryType,
   onCategoryTypeChange,
 }: CategoryTrendCardProps) {
-  // 현재 탭에 맞는 카테고리 목록
-  const categories = categoryType === 'expense' ? ALL_EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  // 동적 카테고리 목록 조회
+  const { data: dynamicCategories = [] } = useCategories({ transactionType: categoryType });
+
+  // 동적 카테고리가 있으면 사용, 없으면 하드코딩 폴백
+  const categories = useMemo(() => {
+    if (dynamicCategories.length > 0) {
+      return dynamicCategories.map((c) => c.name);
+    }
+    return categoryType === 'expense'
+      ? [...ALL_EXPENSE_CATEGORIES]
+      : [...INCOME_CATEGORIES];
+  }, [dynamicCategories, categoryType]);
 
   // 첫 번째 카테고리 자동 선택
   const displayCategory = selectedCategory || categories[0];

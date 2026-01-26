@@ -365,7 +365,7 @@ export function DualPieChartCard({
                 </button>
                 {incomeExpanded && (
                   <div className="mt-1 space-y-1">
-                    {incomeChartData.slice(0, 5).map((entry) => (
+                    {incomeChartData.slice(0, 4).map((entry) => (
                       <div
                         key={entry.name}
                         className="flex items-center justify-between text-xs py-1 cursor-pointer hover:bg-slate-50 rounded px-1"
@@ -406,7 +406,7 @@ export function DualPieChartCard({
                 </button>
                 {expenseExpanded && (
                   <div className="mt-1 space-y-1">
-                    {expenseChartData.slice(0, 5).map((entry) => (
+                    {expenseChartData.slice(0, 4).map((entry) => (
                       <div
                         key={entry.name}
                         className="flex items-center justify-between text-xs py-1 cursor-pointer hover:bg-slate-50 rounded px-1"
