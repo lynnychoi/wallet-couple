@@ -4,6 +4,7 @@
 
 import { getCategoryColor } from '@/constants/chart';
 import type { StackedBarMonthData } from '@/hooks/useCategoryCalculation';
+import type { TransactionType } from '@/types';
 
 // 현재 날짜 기준으로 기본 기간 계산 (3개월 전 ~ 현재)
 export function getDefaultDateRange() {
@@ -63,7 +64,8 @@ export function getDisplayCategories(
 export function buildSelectedMonthData(
   selectedMonth: string | null,
   chartData: Array<Record<string, unknown>>,
-  topCategories: string[]
+  topCategories: string[],
+  transactionType: TransactionType = 'expense'
 ) {
   if (!selectedMonth || chartData.length === 0) return null;
 
@@ -80,7 +82,7 @@ export function buildSelectedMonthData(
       amount: (monthData[cat] as number) || 0,
       count: (monthData[`${cat}_count`] as number) || 0,
       percentage: total > 0 ? (((monthData[cat] as number) || 0) / total) * 100 : 0,
-      color: getCategoryColor(cat),
+      color: getCategoryColor(cat, transactionType),
     }))
     .filter((item) => item.amount > 0)
     .sort((a, b) => b.amount - a.amount);

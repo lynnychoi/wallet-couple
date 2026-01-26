@@ -64,8 +64,8 @@ export function PieChartCard({
   const [popupCategory, setPopupCategory] = useState<string | null>(null);
   const [popupEtcCategories, setPopupEtcCategories] = useState<string[]>([]);
 
-  // 공유 훅으로 카테고리 계산
-  const { chartData, etcCategories } = useCategoryCalculation(data, total);
+  // 공유 훅으로 카테고리 계산 - transactionType 전달
+  const { chartData, etcCategories } = useCategoryCalculation(data, total, { transactionType });
 
   // 이전 월 데이터
   const prevMonthData = useMemo(() => {

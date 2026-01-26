@@ -52,7 +52,8 @@ interface ChartEntry {
 
 function prepareChartData(
   data: CategoryData[],
-  total: number
+  total: number,
+  transactionType: TransactionType
 ): ChartEntry[] {
   if (total === 0) return [];
 
@@ -62,7 +63,7 @@ function prepareChartData(
     .map((d) => ({
       name: d.category,
       value: d.total_amount,
-      color: getCategoryColor(d.category),
+      color: getCategoryColor(d.category, transactionType),
       percentage: safePercentage(d.total_amount, total),
     }));
 }
@@ -83,8 +84,8 @@ export function DualPieChartCard({
   const [incomeExpanded, setIncomeExpanded] = useState(false);
   const [expenseExpanded, setExpenseExpanded] = useState(false);
 
-  const incomeChartData = prepareChartData(incomeData, incomeTotal);
-  const expenseChartData = prepareChartData(expenseData, expenseTotal);
+  const incomeChartData = prepareChartData(incomeData, incomeTotal, 'income');
+  const expenseChartData = prepareChartData(expenseData, expenseTotal, 'expense');
 
   // AI 인사이트 훅
   const { insight, isLoading: insightLoading } = usePieInsight({

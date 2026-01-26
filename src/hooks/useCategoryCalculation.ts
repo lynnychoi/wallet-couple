@@ -14,9 +14,12 @@ import {
 } from '@/constants/chart';
 import { safePercentage } from '@/lib/utils/math';
 
+import type { TransactionType } from '@/types';
+
 interface UseCategoryCalculationOptions {
   minCategories?: number;
   maxCategories?: number;
+  transactionType?: TransactionType;
 }
 
 /**
@@ -31,6 +34,7 @@ export function useCategoryCalculation(
 ): CategoryCalculationResult {
   const minCats = options?.minCategories ?? MIN_CATEGORIES;
   const maxCats = options?.maxCategories ?? MAX_CATEGORIES;
+  const transactionType = options?.transactionType;
 
   return useMemo(() => {
     if (!data || data.length === 0 || total === 0) {
@@ -64,12 +68,12 @@ export function useCategoryCalculation(
     const topItems = sorted.slice(0, numCategories);
     const etcItems = sorted.slice(numCategories);
 
-    // 차트 데이터 생성 - safePercentage로 NaN 방지
+    // 차트 데이터 생성 - safePercentage로 NaN 방지, transactionType 전달
     const chartData: ChartCategoryData[] = topItems.map((item) => ({
       name: item.category,
       value: item.total_amount,
       percentage: safePercentage(item.total_amount, total),
-      color: getCategoryColor(item.category),
+      color: getCategoryColor(item.category, transactionType),
       count: item.count,
     }));
 
@@ -82,7 +86,7 @@ export function useCategoryCalculation(
         name: 'etc.',
         value: etcTotal,
         percentage: safePercentage(etcTotal, total),
-        color: getCategoryColor('etc.'),
+        color: getCategoryColor('etc.', transactionType),
         count: etcCount,
       });
     }
@@ -93,7 +97,7 @@ export function useCategoryCalculation(
       etcCategories: etcItems.map((item) => item.category),
       etcTotal,
     };
-  }, [data, total, minCats, maxCats]);
+  }, [data, total, minCats, maxCats, transactionType]);
 }
 
 /**

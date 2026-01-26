@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { brand, transaction } from '@/constants/colors';
 import { getCategoryColor } from '@/constants/chart';
+import type { TransactionType } from '@/types';
 
 interface StackedBarChartProps {
   chartData: Array<Record<string, unknown>>;
@@ -25,6 +26,7 @@ interface StackedBarChartProps {
   period: 3 | 6 | 12 | 'custom';
   customStart: string;
   customEnd: string;
+  transactionType?: TransactionType;
 }
 
 export function StackedBarChart({
@@ -36,6 +38,7 @@ export function StackedBarChart({
   period,
   customStart,
   customEnd,
+  transactionType = 'expense',
 }: StackedBarChartProps) {
   return (
     <ResponsiveContainer
@@ -92,7 +95,7 @@ export function StackedBarChart({
             key={category}
             dataKey={category}
             stackId="a"
-            fill={getCategoryColor(category)}
+            fill={getCategoryColor(category, transactionType)}
             radius={0}
             cursor="pointer"
             onClick={(barData: unknown) => {

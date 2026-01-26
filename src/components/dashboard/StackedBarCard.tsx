@@ -87,8 +87,8 @@ export function StackedBarCard({
 
   // 선택된 월 데이터
   const selectedMonthData = useMemo(() => {
-    return buildSelectedMonthData(selectedMonth, chartData, topCategories);
-  }, [selectedMonth, chartData, topCategories]);
+    return buildSelectedMonthData(selectedMonth, chartData, topCategories, transactionType);
+  }, [selectedMonth, chartData, topCategories, transactionType]);
 
   // 기간/필터 변경 시 selectedMonth가 새 데이터에 없으면 초기화
   useEffect(() => {
@@ -232,6 +232,7 @@ export function StackedBarCard({
             period={period}
             customStart={customStart}
             customEnd={customEnd}
+            transactionType={transactionType}
           />
 
           {/* 필터 레전드 - PieChartCard와 동일한 순서 (선택된 월 기준 금액순 정렬) */}
@@ -294,7 +295,7 @@ export function StackedBarCard({
                         {item.category && (
                           <div
                             className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: getCategoryColor(item.category) }}
+                            style={{ backgroundColor: getCategoryColor(item.category, transactionType) }}
                           />
                         )}
                         <span className="whitespace-nowrap">{item.label}</span>

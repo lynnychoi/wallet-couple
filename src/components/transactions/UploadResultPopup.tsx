@@ -21,7 +21,7 @@ import { formatShortDate, formatNumber } from '@/lib/utils/format';
 import { EditModal } from './EditModal';
 import { SimilarTransactionsModal } from './SimilarTransactionsModal';
 import { SwipeableRow } from './SwipeableRow';
-import { CATEGORY_COLORS } from './TransactionRow';
+import { getBadgeColorClass } from '@/constants/colors';
 import { useDeleteTransaction } from '@/hooks/useTransactions';
 import { useTransactionEditFlow } from '@/hooks/useTransactionEditFlow';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
@@ -170,8 +170,8 @@ export function UploadResultPopup({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-lg mx-auto rounded-2xl max-h-[85vh] !flex !flex-col overflow-hidden p-0">
-          <DialogHeader className="shrink-0 p-6 pb-2">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-lg mx-auto rounded-2xl max-h-[80vh] !flex !flex-col overflow-hidden p-0">
+          <DialogHeader className="shrink-0 px-5 pt-5 pb-2">
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
               <FileSpreadsheet className={`w-5 h-5 ${phase === 'income' ? 'text-blue-600' : 'text-green-600'}`} />
               {phaseTitle}
@@ -189,7 +189,7 @@ export function UploadResultPopup({
             )}
           </DialogHeader>
 
-          <div className="flex-1 min-h-0 overflow-y-auto px-6">
+          <div className="flex-1 min-h-0 overflow-y-auto px-5">
             {isLoading ? (
               <div className="space-y-2 py-2">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -223,9 +223,7 @@ export function UploadResultPopup({
                       {/* 카테고리 */}
                       <Badge
                         variant="secondary"
-                        className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
-                          CATEGORY_COLORS[transaction.category] || CATEGORY_COLORS['기타']
-                        }`}
+                        className={`shrink-0 text-[10px] px-1.5 py-0.5 rounded-md font-medium ${getBadgeColorClass(transaction.category, transaction.transaction_type)}`}
                       >
                         {transaction.category}
                       </Badge>
@@ -243,13 +241,13 @@ export function UploadResultPopup({
 
           {/* 하단 안내 */}
           {!isLoading && transactions.length > 0 && (
-            <p className="text-xs text-center text-slate-400 py-2 shrink-0">
-              탭하여 편집 · 길게 눌러 삭제 · 왼쪽으로 스와이프
+            <p className="text-xs text-center text-slate-400 py-1.5 shrink-0">
+              탭하여 편집 · 왼쪽으로 스와이프
             </p>
           )}
 
           {/* 하단 버튼 */}
-          <div className="shrink-0 p-6 pt-2 border-t border-slate-100">
+          <div className="shrink-0 px-5 py-4 border-t border-slate-100">
             <button
               onClick={() => {
                 // 2단계 팝업 로직

@@ -3,6 +3,8 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { clearCategoryCache } from '@/lib/classifier';
+import { updateCategoryColorCache } from '@/constants/colors';
 import type { Owner, TransactionType } from '@/types';
 
 /** 카테고리 DB 레코드 (API 응답 타입) */
@@ -79,7 +81,14 @@ export function useCategories(options?: {
       if (!json.success) {
         throw new Error(json.error || 'Failed to fetch categories');
       }
-      return json.data as DynamicCategory[];
+      const categories = json.data as DynamicCategory[];
+
+      // 색상 캐시 자동 업데이트 (transaction_type 포함)
+      if (categories.length > 0) {
+        updateCategoryColorCache(categories);
+      }
+
+      return categories;
     },
     staleTime: 10 * 60 * 1000, // 10분 (카테고리는 자주 변경되지 않음)
   });
@@ -181,6 +190,8 @@ export function useCreateCategory() {
       return json.data as DynamicCategory;
     },
     onSuccess: () => {
+      // AI 분류기 캐시 초기화 (새 카테고리가 AI 분류에 반영되도록)
+      clearCategoryCache();
       queryClient.invalidateQueries({ queryKey: categoryQueryKeys.all });
     },
   });

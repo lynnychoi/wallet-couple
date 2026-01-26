@@ -53,7 +53,7 @@ export function CategoryTrendCard({
 
   // 첫 번째 카테고리 자동 선택
   const displayCategory = selectedCategory || categories[0];
-  const categoryColor = getCategoryColor(displayCategory);
+  const categoryColor = getCategoryColor(displayCategory, categoryType);
 
   // Y축 범위 계산
   const yAxisDomain = useMemo(() => {
@@ -141,7 +141,7 @@ export function CategoryTrendCard({
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
               style={{
-                backgroundColor: displayCategory === cat ? getCategoryColor(cat) : undefined,
+                backgroundColor: displayCategory === cat ? getCategoryColor(cat, categoryType) : undefined,
               }}
             >
               {cat}

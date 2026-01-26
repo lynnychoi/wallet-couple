@@ -10,7 +10,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
-import { CATEGORY_COLORS } from './TransactionRow';
+import { getBadgeColorClass } from '@/constants/colors';
 import type { Transaction, Category } from '@/types';
 import { TransactionBulkActionModal } from './TransactionBulkActionModal';
 
@@ -79,6 +79,7 @@ export function SimilarTransactionsModal({
         const params = new URLSearchParams({
           merchant: originalTransaction.merchant_name,
           exclude_id: originalTransaction.id,
+          transaction_type: originalTransaction.transaction_type, // 지출은 지출끼리, 소득은 소득끼리
         });
 
         const res = await fetch(`/api/transactions/similar?${params}`);
@@ -200,7 +201,7 @@ export function SimilarTransactionsModal({
         </Badge>
       )}
       {hasCategoryChange && newCategory && (
-        <Badge className={`${CATEGORY_COLORS[newCategory] || CATEGORY_COLORS['기타']} text-xs`}>
+        <Badge className={`${getBadgeColorClass(newCategory, originalTransaction.transaction_type)} text-xs`}>
           {newCategory}
         </Badge>
       )}

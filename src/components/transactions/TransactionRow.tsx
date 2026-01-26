@@ -5,7 +5,6 @@
 
 'use client';
 
-import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatShortDate, formatNumber } from '@/lib/utils/format';
 import { getBadgeColorClass } from '@/constants/colors';
@@ -37,34 +36,10 @@ const SOURCE_SHORT_NAMES: Record<string, string> = {
   한국투자증권: '한투',
 };
 
-/** 카테고리별 배지 색상 - 블루→퍼플→핑크→오렌지 (초록 제외) */
-const CATEGORY_COLORS: Record<string, string> = {
-  // 지출 카테고리 - 초록 계열 제외하여 소득과 구분
-  관리비: 'bg-blue-50 text-blue-700',
-  대출이자: 'bg-blue-100 text-blue-700',
-  기존할부: 'bg-blue-100 text-blue-800',
-  세금: 'bg-indigo-50 text-indigo-700',
-  양육비: 'bg-indigo-50 text-indigo-600',
-  식료품: 'bg-sky-50 text-sky-700',
-  '외식/커피': 'bg-sky-50 text-sky-600',
-  '통신/교통': 'bg-violet-50 text-violet-700',
-  쇼핑: 'bg-violet-50 text-violet-600',
-  '병원/미용': 'bg-purple-50 text-purple-700',
-  육아: 'bg-purple-50 text-purple-600',
-  여행: 'bg-pink-50 text-pink-700',
-  부모님: 'bg-pink-50 text-pink-600',
-  '친구/동료': 'bg-rose-50 text-rose-600',
-  '경조사/선물': 'bg-orange-50 text-orange-700',
-  '가전/가구': 'bg-orange-50 text-orange-600',
-  기타: 'bg-slate-50 text-slate-500',
-  // 소득 카테고리 (그린 계열 - 지출과 명확히 구분)
-  급여: 'bg-emerald-100 text-emerald-700',
-  상여: 'bg-emerald-50 text-emerald-600',
-  '정부/환급': 'bg-emerald-50 text-emerald-500',
-  '강연/자문': 'bg-emerald-50 text-emerald-500',
-  금융소득: 'bg-emerald-50 text-emerald-500',
-  기타소득: 'bg-emerald-50 text-emerald-400',
-};
+/**
+ * @deprecated CATEGORY_COLORS는 colors.ts의 badgeColors로 통합됨
+ * 하위 호환성을 위해 유지하지만, 실제 색상은 getBadgeColorClass() 사용
+ */
 
 interface TransactionRowProps {
   transaction: Transaction;
@@ -128,8 +103,8 @@ export function TransactionRow({
   onLongPress,
   onDelete,
 }: TransactionRowProps) {
-  const categoryColor =
-    CATEGORY_COLORS[transaction.category] || CATEGORY_COLORS['기타'];
+  // 중앙화된 색상 시스템 사용 (colors.ts) - transaction_type으로 같은 카테고리명 구분
+  const categoryColor = getBadgeColorClass(transaction.category, transaction.transaction_type);
   const isNew = isNewlyUploaded(transaction.created_at);
 
   // Long press 핸들링
@@ -160,27 +135,13 @@ export function TransactionRow({
 
   return (
     <div
-      className={`relative flex items-center gap-2 px-5 py-3 border-b border-slate-100 active:bg-slate-50 transition-colors cursor-pointer group ${
+      className={`relative flex items-center gap-1.5 px-3 py-3 border-b border-slate-100 active:bg-slate-50 transition-colors cursor-pointer group ${
         isNew ? 'bg-amber-50/50' : 'bg-white'
       }`}
       onClick={handleClick}
     >
-      {/* 삭제 버튼 (오른쪽 상단) */}
-      {onDelete && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(transaction);
-          }}
-          className="absolute top-1.5 right-1.5 p-1 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
-          title="삭제"
-        >
-          <X className="w-3 h-3" />
-        </button>
-      )}
-
-      {/* 날짜 - 타이트하게 */}
-      <span className="text-xs text-slate-400 shrink-0 w-12 text-center">
+      {/* 날짜 - 왼쪽 정렬, 최소 폭 */}
+      <span className="text-xs text-slate-400 shrink-0 w-10">
         {formatShortDate(transaction.transaction_date)}
       </span>
 
@@ -217,4 +178,8 @@ export function TransactionRow({
   );
 }
 
-export { CATEGORY_COLORS };
+/**
+ * @deprecated colors.ts의 badgeColors를 사용하세요
+ * 하위 호환성을 위해 badgeColors를 re-export
+ */
+export { badgeColors as CATEGORY_COLORS } from '@/constants/colors';

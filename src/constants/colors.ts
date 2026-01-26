@@ -116,17 +116,30 @@ export const incomeChartColors = {
   급여: '#059669',          // emerald-600 (메인 수입)
   상여: '#10B981',          // emerald-500
   '정부/환급': '#34D399',   // emerald-400
-  '강연/도서': '#6EE7B7',   // emerald-300
+  '강연/자문': '#6EE7B7',   // emerald-300
   금융소득: '#A7F3D0',      // emerald-200
   기타소득: '#D1FAE5',      // emerald-100
 } as const;
 
 // ============================================
-// 통합 차트 컬러 (23개 + etc.)
+// 차트 컬러 - 전체 필터용 소득 (owner+category 조합)
+// 남편: 블루 계열, 아내: 핑크 계열
+// ============================================
+export const ownerIncomeChartColors = {
+  '남편 급여': '#3B82F6',     // blue-500 (남편 메인)
+  '남편 강연': '#60A5FA',     // blue-400 (남편 강연/자문)
+  '남편 기타': '#93C5FD',     // blue-300 (남편 기타소득)
+  '아내 급여': '#EC4899',     // pink-500 (아내 메인)
+  '아내 기타': '#F9A8D4',     // pink-300 (아내 기타소득)
+} as const;
+
+// ============================================
+// 통합 차트 컬러 (23개 + etc. + owner 조합)
 // ============================================
 export const chartColors: Record<string, string> = {
   ...expenseChartColors,
   ...incomeChartColors,
+  ...ownerIncomeChartColors,
   'etc.': '#94A3B8',        // 기타와 동일
 } as const;
 
@@ -158,33 +171,50 @@ export const badgeColors: Record<string, string> = {
   급여: 'bg-emerald-100 text-emerald-700',
   상여: 'bg-emerald-50 text-emerald-600',
   '정부/환급': 'bg-emerald-50 text-emerald-500',
-  '강연/도서': 'bg-emerald-50 text-emerald-500',
+  '강연/자문': 'bg-emerald-50 text-emerald-500',
   금융소득: 'bg-emerald-50 text-emerald-500',
   기타소득: 'bg-emerald-50 text-emerald-400',
 } as const;
 
 // ============================================
 // 색상 프리셋 (새 카테고리 생성용)
+// SaaS 표준 색상 팔레트 기반
 // ============================================
 
-/** 지출 카테고리 색상 프리셋 (8개) */
+/** 지출 카테고리 색상 프리셋 (14개) - 블루~스카이~바이올렛~퍼플 계열 */
 export const EXPENSE_COLOR_PRESETS = [
-  { color: '#3B82F6', badge: 'bg-blue-50 text-blue-700', name: '블루' },
-  { color: '#6366F1', badge: 'bg-indigo-50 text-indigo-700', name: '인디고' },
-  { color: '#8B5CF6', badge: 'bg-violet-50 text-violet-700', name: '바이올렛' },
-  { color: '#A855F7', badge: 'bg-purple-50 text-purple-700', name: '퍼플' },
-  { color: '#EC4899', badge: 'bg-pink-50 text-pink-700', name: '핑크' },
-  { color: '#F97316', badge: 'bg-orange-50 text-orange-700', name: '오렌지' },
+  { color: '#1D4ED8', badge: 'bg-blue-100 text-blue-800', name: '딥 블루' },
+  { color: '#2563EB', badge: 'bg-blue-100 text-blue-700', name: '블루' },
+  { color: '#3B82F6', badge: 'bg-blue-50 text-blue-700', name: '브라이트 블루' },
+  { color: '#60A5FA', badge: 'bg-blue-50 text-blue-600', name: '라이트 블루' },
+  { color: '#0284C7', badge: 'bg-sky-100 text-sky-700', name: '딥 스카이' },
   { color: '#0EA5E9', badge: 'bg-sky-50 text-sky-700', name: '스카이' },
-  { color: '#94A3B8', badge: 'bg-slate-50 text-slate-500', name: '그레이' },
+  { color: '#38BDF8', badge: 'bg-sky-50 text-sky-600', name: '라이트 스카이' },
+  { color: '#06B6D4', badge: 'bg-cyan-50 text-cyan-700', name: '시안' },
+  { color: '#4F46E5', badge: 'bg-indigo-100 text-indigo-700', name: '인디고' },
+  { color: '#6366F1', badge: 'bg-indigo-50 text-indigo-600', name: '라이트 인디고' },
+  { color: '#7C3AED', badge: 'bg-violet-100 text-violet-700', name: '바이올렛' },
+  { color: '#8B5CF6', badge: 'bg-violet-50 text-violet-600', name: '라이트 바이올렛' },
+  { color: '#9333EA', badge: 'bg-purple-100 text-purple-700', name: '퍼플' },
+  { color: '#A855F7', badge: 'bg-purple-50 text-purple-600', name: '라이트 퍼플' },
 ] as const;
 
-/** 소득 카테고리 색상 프리셋 (4개) */
+/** 소득 카테고리 색상 프리셋 (14개) - 그린~라임~옐로우 계열 */
 export const INCOME_COLOR_PRESETS = [
-  { color: '#059669', badge: 'bg-emerald-100 text-emerald-700', name: '에메랄드 진' },
-  { color: '#10B981', badge: 'bg-emerald-50 text-emerald-600', name: '에메랄드' },
-  { color: '#34D399', badge: 'bg-emerald-50 text-emerald-500', name: '에메랄드 연' },
-  { color: '#6EE7B7', badge: 'bg-emerald-50 text-emerald-400', name: '민트' },
+  { color: '#047857', badge: 'bg-emerald-100 text-emerald-800', name: '딥 에메랄드' },
+  { color: '#059669', badge: 'bg-emerald-100 text-emerald-700', name: '에메랄드' },
+  { color: '#10B981', badge: 'bg-emerald-50 text-emerald-600', name: '브라이트 에메랄드' },
+  { color: '#34D399', badge: 'bg-emerald-50 text-emerald-500', name: '라이트 에메랄드' },
+  { color: '#16A34A', badge: 'bg-green-100 text-green-700', name: '그린' },
+  { color: '#22C55E', badge: 'bg-green-50 text-green-600', name: '브라이트 그린' },
+  { color: '#4ADE80', badge: 'bg-green-50 text-green-500', name: '라이트 그린' },
+  { color: '#14B8A6', badge: 'bg-teal-50 text-teal-600', name: '틸' },
+  { color: '#65A30D', badge: 'bg-lime-100 text-lime-700', name: '라임' },
+  { color: '#84CC16', badge: 'bg-lime-50 text-lime-600', name: '브라이트 라임' },
+  { color: '#A3E635', badge: 'bg-lime-50 text-lime-500', name: '라이트 라임' },
+  { color: '#EAB308', badge: 'bg-yellow-100 text-yellow-700', name: '옐로우' },
+  { color: '#FACC15', badge: 'bg-yellow-50 text-yellow-600', name: '브라이트 옐로우' },
+  { color: '#F59E0B', badge: 'bg-amber-50 text-amber-600', name: '앰버' },
 ] as const;
 
 /** 전체 색상 프리셋 */
@@ -198,21 +228,37 @@ export type ColorPreset = ExpenseColorPreset | IncomeColorPreset;
 // 동적 카테고리 색상 캐시
 // ============================================
 
+import type { TransactionType } from '@/types';
+
 /** 동적 카테고리 색상 캐시 */
 let dynamicCategoryColors: Map<string, string> = new Map();
 let dynamicBadgeColors: Map<string, string> = new Map();
 
 /**
+ * 색상 캐시 키 생성 (transaction_type:name 형식)
+ */
+function colorCacheKey(category: string, transactionType?: TransactionType): string {
+  return transactionType ? `${transactionType}:${category}` : category;
+}
+
+/**
  * 동적 카테고리 색상 캐시 업데이트
- * @param categories - 카테고리 목록 (chart_color, badge_class 포함)
+ * @param categories - 카테고리 목록 (chart_color, badge_class, transaction_type 포함)
  */
 export function updateCategoryColorCache(
-  categories: { name: string; chart_color: string; badge_class: string }[]
+  categories: { name: string; transaction_type?: TransactionType; chart_color: string; badge_class: string }[]
 ): void {
   dynamicCategoryColors = new Map();
   dynamicBadgeColors = new Map();
 
   for (const cat of categories) {
+    // transaction_type이 있으면 타입별 키로 저장
+    if (cat.transaction_type) {
+      const typedKey = colorCacheKey(cat.name, cat.transaction_type);
+      dynamicCategoryColors.set(typedKey, cat.chart_color);
+      dynamicBadgeColors.set(typedKey, cat.badge_class);
+    }
+    // 이름만으로도 저장 (폴백용)
     dynamicCategoryColors.set(cat.name, cat.chart_color);
     dynamicBadgeColors.set(cat.name, cat.badge_class);
   }
@@ -233,9 +279,18 @@ export function clearCategoryColorCache(): void {
 /**
  * 카테고리에 해당하는 차트 색상 반환
  * 동적 카테고리 캐시 우선, 없으면 하드코딩 색상
+ * @param category - 카테고리 이름
+ * @param transactionType - 거래 유형 (income/expense) - 같은 카테고리명이 양쪽에 있을 때 구분
  */
-export function getCategoryColor(category: string): string {
-  // 동적 캐시에서 먼저 조회
+export function getCategoryColor(category: string, transactionType?: TransactionType): string {
+  // transaction_type이 있으면 타입별 키로 먼저 조회
+  if (transactionType) {
+    const typedKey = colorCacheKey(category, transactionType);
+    const dynamic = dynamicCategoryColors.get(typedKey);
+    if (dynamic) return dynamic;
+  }
+
+  // 이름만으로 동적 캐시 조회
   const dynamic = dynamicCategoryColors.get(category);
   if (dynamic) return dynamic;
 
@@ -246,9 +301,18 @@ export function getCategoryColor(category: string): string {
 /**
  * 카테고리에 해당하는 배지 클래스 반환
  * 동적 카테고리 캐시 우선, 없으면 하드코딩 색상
+ * @param category - 카테고리 이름
+ * @param transactionType - 거래 유형 (income/expense) - 같은 카테고리명이 양쪽에 있을 때 구분
  */
-export function getBadgeColorClass(category: string): string {
-  // 동적 캐시에서 먼저 조회
+export function getBadgeColorClass(category: string, transactionType?: TransactionType): string {
+  // transaction_type이 있으면 타입별 키로 먼저 조회
+  if (transactionType) {
+    const typedKey = colorCacheKey(category, transactionType);
+    const dynamic = dynamicBadgeColors.get(typedKey);
+    if (dynamic) return dynamic;
+  }
+
+  // 이름만으로 동적 캐시 조회
   const dynamic = dynamicBadgeColors.get(category);
   if (dynamic) return dynamic;
 

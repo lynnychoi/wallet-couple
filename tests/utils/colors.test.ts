@@ -83,13 +83,13 @@ describe('colors utility', () => {
     it('지출 타입에 대해 지출 프리셋을 반환한다', () => {
       const presets = getColorPresets('expense');
       expect(presets).toBe(EXPENSE_COLOR_PRESETS);
-      expect(presets).toHaveLength(8);
+      expect(presets).toHaveLength(14);
     });
 
     it('소득 타입에 대해 소득 프리셋을 반환한다', () => {
       const presets = getColorPresets('income');
       expect(presets).toBe(INCOME_COLOR_PRESETS);
-      expect(presets).toHaveLength(4);
+      expect(presets).toHaveLength(14);
     });
 
     it('프리셋에 필수 속성이 있다', () => {
@@ -147,6 +147,46 @@ describe('colors utility', () => {
       expect(getCategoryColor('카테고리1')).toBe('#111111');
       expect(getCategoryColor('카테고리2')).toBe('#222222');
       expect(getCategoryColor('카테고리3')).toBe('#333333');
+    });
+  });
+
+  describe('transaction_type 구분 색상', () => {
+    it('같은 카테고리명이라도 transaction_type에 따라 다른 색상 반환', () => {
+      updateCategoryColorCache([
+        { name: '부모님', transaction_type: 'expense', chart_color: '#F472B6', badge_class: 'bg-pink-50 text-pink-600' },
+        { name: '부모님', transaction_type: 'income', chart_color: '#65A30D', badge_class: 'bg-lime-100 text-lime-700' },
+      ]);
+
+      expect(getCategoryColor('부모님', 'expense')).toBe('#F472B6');
+      expect(getCategoryColor('부모님', 'income')).toBe('#65A30D');
+    });
+
+    it('transaction_type 없이 호출하면 마지막으로 캐시된 색상 반환', () => {
+      updateCategoryColorCache([
+        { name: '테스트카테고리', transaction_type: 'expense', chart_color: '#111111', badge_class: 'class-1' },
+        { name: '테스트카테고리', transaction_type: 'income', chart_color: '#222222', badge_class: 'class-2' },
+      ]);
+
+      // transaction_type 없이 호출 - 마지막으로 캐시된 값(income)
+      expect(getCategoryColor('테스트카테고리')).toBe('#222222');
+    });
+
+    it('getBadgeColorClass도 transaction_type 구분', () => {
+      updateCategoryColorCache([
+        { name: '테스트', transaction_type: 'expense', chart_color: '#000', badge_class: 'bg-blue-50 text-blue-700' },
+        { name: '테스트', transaction_type: 'income', chart_color: '#FFF', badge_class: 'bg-green-50 text-green-700' },
+      ]);
+
+      expect(getBadgeColorClass('테스트', 'expense')).toBe('bg-blue-50 text-blue-700');
+      expect(getBadgeColorClass('테스트', 'income')).toBe('bg-green-50 text-green-700');
+    });
+
+    it('캐시에 없는 카테고리는 하드코딩 색상으로 폴백', () => {
+      clearCategoryColorCache();
+
+      // transaction_type 제공해도 캐시에 없으면 하드코딩 색상 반환
+      expect(getCategoryColor('식료품', 'expense')).toBe('#0EA5E9');
+      expect(getCategoryColor('급여', 'income')).toBe('#059669');
     });
   });
 
