@@ -15,7 +15,7 @@ import { safePercentage } from '@/lib/utils/math';
 import { CategoryPopup } from './CategoryPopup';
 import { InsightText } from './InsightText';
 import { getCategoryColor } from '@/constants/chart';
-import { transaction } from '@/constants/colors';
+import { transaction, ui } from '@/constants/colors';
 import { usePieInsight } from '@/hooks/useHouseholdInsights';
 import type { Category, TransactionType, Owner } from '@/types';
 
@@ -199,7 +199,7 @@ export function DualPieChartCard({
               <div className="relative w-full aspect-square max-w-[180px] flex items-center justify-center">
                 <div className="w-[90%] h-[90%] rounded-full border-[20px] border-slate-100 flex items-center justify-center">
                   <div className="text-center">
-                    <p className="text-[10px] text-emerald-600 font-medium">소득</p>
+                    <p className={`text-[10px] ${ui.income.text} font-medium`}>소득</p>
                     <p className="text-xs font-bold text-slate-400">0원</p>
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export function DualPieChartCard({
               <div className="relative w-full aspect-square max-w-[180px] flex items-center justify-center">
                 <div className="w-[90%] h-[90%] rounded-full border-[20px] border-slate-100 flex items-center justify-center">
                   <div className="text-center">
-                    <p className="text-[10px] text-blue-600 font-medium">지출</p>
+                    <p className={`text-[10px] ${ui.expense.text} font-medium`}>지출</p>
                     <p className="text-xs font-bold text-slate-400">0원</p>
                   </div>
                 </div>
@@ -284,7 +284,7 @@ export function DualPieChartCard({
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center cursor-pointer"
                     onClick={() => handleCategoryClick('전체', 'income')}
                   >
-                    <p className="text-[10px] text-emerald-600 font-medium">소득</p>
+                    <p className={`text-[10px] ${ui.income.text} font-medium`}>소득</p>
                     <p className="text-xs font-bold text-slate-900">
                       {formatManwon(safeIncomeTotal)}
                     </p>
@@ -333,7 +333,7 @@ export function DualPieChartCard({
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center cursor-pointer"
                     onClick={() => handleCategoryClick('전체', 'expense')}
                   >
-                    <p className="text-[10px] text-blue-600 font-medium">지출</p>
+                    <p className={`text-[10px] ${ui.expense.text} font-medium`}>지출</p>
                     <p className="text-xs font-bold text-slate-900">
                       {formatManwon(safeExpenseTotal)}
                     </p>
@@ -353,13 +353,13 @@ export function DualPieChartCard({
                   onClick={() => setIncomeExpanded(!incomeExpanded)}
                   className="w-full flex items-center justify-between py-1.5 hover:bg-slate-50 rounded-lg transition-colors px-1"
                 >
-                  <span className="text-sm font-medium text-emerald-600">소득</span>
+                  <span className={`text-sm font-medium ${ui.income.text}`}>소득</span>
                   <div className="flex items-center gap-1">
                     <span className="text-sm font-medium text-slate-900 tabular-nums">{formatManwon(safeIncomeTotal)}</span>
                     {incomeExpanded ? (
-                      <ChevronUp className="w-3 h-3 text-emerald-500" />
+                      <ChevronUp className={`w-3 h-3 ${ui.income.textLight}`} />
                     ) : (
-                      <ChevronDown className="w-3 h-3 text-emerald-500" />
+                      <ChevronDown className={`w-3 h-3 ${ui.income.textLight}`} />
                     )}
                   </div>
                 </button>
@@ -394,13 +394,13 @@ export function DualPieChartCard({
                   onClick={() => setExpenseExpanded(!expenseExpanded)}
                   className="w-full flex items-center justify-between py-1.5 hover:bg-slate-50 rounded-lg transition-colors px-1"
                 >
-                  <span className="text-sm font-medium text-blue-600">지출</span>
+                  <span className={`text-sm font-medium ${ui.expense.text}`}>지출</span>
                   <div className="flex items-center gap-1">
                     <span className="text-sm font-medium text-slate-900 tabular-nums">{formatManwon(safeExpenseTotal)}</span>
                     {expenseExpanded ? (
-                      <ChevronUp className="w-3 h-3 text-blue-500" />
+                      <ChevronUp className={`w-3 h-3 ${ui.expense.textLight}`} />
                     ) : (
-                      <ChevronDown className="w-3 h-3 text-blue-500" />
+                      <ChevronDown className={`w-3 h-3 ${ui.expense.textLight}`} />
                     )}
                   </div>
                 </button>

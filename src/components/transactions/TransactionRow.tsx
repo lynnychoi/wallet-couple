@@ -7,21 +7,8 @@
 
 import { Badge } from '@/components/ui/badge';
 import { formatShortDate, formatNumber } from '@/lib/utils/format';
-import { getBadgeColorClass } from '@/constants/colors';
+import { getBadgeColorClass, getSourceColorClass } from '@/constants/colors';
 import type { Transaction, Category } from '@/types';
-
-/** 소스별 배지 색상 */
-const SOURCE_COLORS: Record<string, string> = {
-  현대카드: 'bg-slate-100 text-slate-600',
-  롯데카드: 'bg-red-50 text-red-600',
-  삼성카드: 'bg-blue-50 text-blue-600',
-  KB국민카드: 'bg-yellow-50 text-yellow-700',
-  토스뱅크: 'bg-blue-50 text-blue-500',
-  우리은행: 'bg-sky-50 text-sky-600',
-  온누리상품권: 'bg-orange-50 text-orange-600',
-  성남사랑상품권: 'bg-green-50 text-green-600',
-  한국투자증권: 'bg-indigo-50 text-indigo-600',
-};
 
 /** 소스 이름 축약 */
 const SOURCE_SHORT_NAMES: Record<string, string> = {
@@ -45,6 +32,8 @@ interface TransactionRowProps {
   transaction: Transaction;
   onLongPress?: (transaction: Transaction) => void;
   onDelete?: (transaction: Transaction) => void;
+  /** 카테고리 배지 더블클릭 시 호출 (카테고리 편집용) */
+  onCategoryDoubleClick?: (category: string, transactionType: 'expense' | 'income') => void;
 }
 
 /** 24시간(밀리초) */
@@ -102,6 +91,7 @@ export function TransactionRow({
   transaction,
   onLongPress,
   onDelete,
+  onCategoryDoubleClick,
 }: TransactionRowProps) {
   // 중앙화된 색상 시스템 사용 (colors.ts) - transaction_type으로 같은 카테고리명 구분
   const categoryColor = getBadgeColorClass(transaction.category, transaction.transaction_type);
@@ -150,10 +140,16 @@ export function TransactionRow({
         {transaction.merchant_name}
       </span>
 
-      {/* 카테고리 뱃지 - 컴팩트 */}
+      {/* 카테고리 뱃지 - 컴팩트 (더블클릭으로 카테고리 편집) */}
       <Badge
         variant="secondary"
-        className={`shrink-0 text-[10px] px-1 py-0 rounded font-medium ${categoryColor}`}
+        className={`shrink-0 text-[10px] px-1 py-0 rounded font-medium ${categoryColor} ${
+          onCategoryDoubleClick ? 'cursor-pointer' : ''
+        }`}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          onCategoryDoubleClick?.(transaction.category, transaction.transaction_type);
+        }}
       >
         {transaction.category}
       </Badge>
@@ -162,9 +158,7 @@ export function TransactionRow({
       <div className="shrink-0 w-12 flex justify-end">
         <Badge
           variant="secondary"
-          className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${
-            SOURCE_COLORS[transaction.source_type] || 'bg-slate-50 text-slate-500'
-          }`}
+          className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${getSourceColorClass(transaction.source_type)}`}
         >
           {SOURCE_SHORT_NAMES[transaction.source_type] || transaction.source_type}
         </Badge>

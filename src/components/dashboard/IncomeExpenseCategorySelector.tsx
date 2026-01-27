@@ -4,7 +4,7 @@
 
 'use client';
 
-import { transaction } from '@/constants/colors';
+import { transaction, ui } from '@/constants/colors';
 import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category } from '@/types';
 import type { CategorySelection } from './incomeExpenseBarUtils';
 
@@ -26,7 +26,7 @@ export function IncomeExpenseCategorySelector({
           className={`shrink-0 px-2.5 py-1 text-xs rounded-lg transition-colors font-medium ${
             categorySelection.type === 'total' && categorySelection.transactionType === 'income'
               ? 'text-white'
-              : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+              : `${ui.income.bg} ${ui.income.text} hover:${ui.income.bgActive}`
           }`}
           style={{
             backgroundColor:
@@ -53,7 +53,7 @@ export function IncomeExpenseCategorySelector({
               className={`shrink-0 px-2.5 py-1 text-xs rounded-lg transition-colors ${
                 isSelected
                   ? 'text-white'
-                  : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                  : `${ui.income.bg} ${ui.income.text} hover:${ui.income.bgActive}`
               }`}
               style={{
                 backgroundColor: isSelected ? transaction.income : undefined,
@@ -72,7 +72,7 @@ export function IncomeExpenseCategorySelector({
           className={`shrink-0 px-2.5 py-1 text-xs rounded-lg transition-colors font-medium ${
             categorySelection.type === 'total' && categorySelection.transactionType === 'expense'
               ? 'text-white'
-              : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+              : `${ui.expense.bg} ${ui.expense.text} hover:${ui.expense.bgActive}`
           }`}
           style={{
             backgroundColor:
@@ -99,7 +99,7 @@ export function IncomeExpenseCategorySelector({
               className={`shrink-0 px-2.5 py-1 text-xs rounded-lg transition-colors ${
                 isSelected
                   ? 'text-white'
-                  : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                  : `${ui.expense.bg} ${ui.expense.text} hover:${ui.expense.bgActive}`
               }`}
               style={{
                 backgroundColor: isSelected ? transaction.expense : undefined,

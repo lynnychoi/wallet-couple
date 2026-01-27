@@ -9,6 +9,7 @@ import {
   SheetFooter,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { ui } from '@/constants/colors';
 import type { SearchFilters, Category, SourceType } from '@/types';
 import {
   ALL_EXPENSE_CATEGORIES,
@@ -181,7 +182,7 @@ export function FilterPanel({
                     className={cn(
                       'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                       localFilters.categories?.includes(category)
-                        ? 'bg-blue-500 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     )}
                   >
@@ -198,7 +199,7 @@ export function FilterPanel({
                     className={cn(
                       'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                       localFilters.categories?.includes(category)
-                        ? 'bg-green-500 text-white'
+                        ? 'bg-emerald-600 text-white'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     )}
                   >
@@ -245,7 +246,7 @@ export function FilterPanel({
                   className={cn(
                     'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                     localFilters.sourceTypes?.includes(sourceType)
-                      ? 'bg-purple-500 text-white'
+                      ? 'bg-slate-600 text-white'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   )}
                 >

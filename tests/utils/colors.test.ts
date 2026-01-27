@@ -4,15 +4,19 @@ import {
   getBadgeColorClass,
   getColorPresets,
   getTransactionTypeColor,
+  getTransactionTypeUI,
   getOwnerColor,
+  getSourceColorClass,
   updateCategoryColorCache,
   clearCategoryColorCache,
   chartColors,
   badgeColors,
+  sourceColors,
   EXPENSE_COLOR_PRESETS,
   INCOME_COLOR_PRESETS,
   transaction,
   owner,
+  ui,
 } from '@/constants/colors';
 
 describe('colors utility', () => {
@@ -83,7 +87,7 @@ describe('colors utility', () => {
     it('지출 타입에 대해 지출 프리셋을 반환한다', () => {
       const presets = getColorPresets('expense');
       expect(presets).toBe(EXPENSE_COLOR_PRESETS);
-      expect(presets).toHaveLength(14);
+      expect(presets).toHaveLength(16);
     });
 
     it('소득 타입에 대해 소득 프리셋을 반환한다', () => {
@@ -195,7 +199,7 @@ describe('colors utility', () => {
       const expenseCategories = [
         '관리비', '대출이자', '기존할부', '세금', '양육비',
         '식료품', '외식/커피', '통신/교통', '쇼핑', '병원/미용',
-        '육아', '여행', '부모님', '친구/동료', '경조사/선물',
+        '육아', '여행', '부모님지출', '친구/동료', '경조사/선물',
         '가전/가구', '기타',
       ];
 
@@ -205,15 +209,149 @@ describe('colors utility', () => {
       });
     });
 
-    it('소득 카테고리 색상이 6개 정의되어 있다', () => {
+    it('소득 카테고리 색상이 7개 정의되어 있다', () => {
       const incomeCategories = [
-        '급여', '상여', '정부/환급', '강연/자문', '금융소득', '기타소득',
+        '급여', '상여', '정부/환급', '강연/자문', '금융소득', '부모님지원', '기타소득',
       ];
 
       incomeCategories.forEach((cat) => {
         expect(chartColors[cat]).toBeDefined();
         expect(badgeColors[cat]).toBeDefined();
       });
+    });
+
+    it('지출 카테고리에 violet/purple 색상이 없다', () => {
+      // chartColors에서 지출 카테고리들의 색상이 violet/purple이 아닌지 확인
+      const expenseCategories = [
+        '관리비', '대출이자', '기존할부', '세금', '양육비',
+        '식료품', '외식/커피', '통신/교통', '쇼핑', '병원/미용',
+        '육아', '여행', '부모님지출', '친구/동료', '경조사/선물',
+        '가전/가구', '기타',
+      ];
+
+      // violet/purple 계열 hex 색상 (7C3AED, 8B5CF6, A855F7, C084FC, 9333EA 등)
+      const violetPurpleHexPattern = /^#(7C3AED|8B5CF6|A855F7|C084FC|9333EA|D8B4FE)/i;
+
+      expenseCategories.forEach((cat) => {
+        const color = chartColors[cat];
+        expect(color).not.toMatch(violetPurpleHexPattern);
+      });
+    });
+
+    it('지출 배지 클래스에 violet/purple이 없다', () => {
+      const expenseCategories = [
+        '관리비', '대출이자', '기존할부', '세금', '양육비',
+        '식료품', '외식/커피', '통신/교통', '쇼핑', '병원/미용',
+        '육아', '여행', '부모님지출', '친구/동료', '경조사/선물',
+        '가전/가구', '기타',
+      ];
+
+      expenseCategories.forEach((cat) => {
+        const badge = badgeColors[cat];
+        expect(badge).not.toContain('violet');
+        expect(badge).not.toContain('purple');
+      });
+    });
+
+    it('EXPENSE_COLOR_PRESETS에 violet/purple이 없다', () => {
+      EXPENSE_COLOR_PRESETS.forEach((preset) => {
+        // 색상 이름에 violet/purple이 없어야 함
+        expect(preset.name).not.toContain('바이올렛');
+        expect(preset.name).not.toContain('퍼플');
+
+        // 배지 클래스에도 violet/purple이 없어야 함
+        expect(preset.badge).not.toContain('violet');
+        expect(preset.badge).not.toContain('purple');
+      });
+    });
+  });
+
+  describe('ui semantic colors', () => {
+    it('ui 객체가 income/expense/action 속성을 가진다', () => {
+      expect(ui.income).toBeDefined();
+      expect(ui.expense).toBeDefined();
+      expect(ui.action).toBeDefined();
+    });
+
+    it('income UI 스타일이 emerald 계열이다', () => {
+      expect(ui.income.text).toContain('emerald');
+      expect(ui.income.bg).toContain('emerald');
+    });
+
+    it('expense UI 스타일이 blue 계열이다', () => {
+      expect(ui.expense.text).toContain('blue');
+      expect(ui.expense.bg).toContain('blue');
+    });
+
+    it('action 스타일이 적절한 색상을 가진다', () => {
+      expect(ui.action.create.icon).toContain('emerald');
+      expect(ui.action.update.icon).toContain('blue');
+      expect(ui.action.delete.icon).toContain('red');
+      expect(ui.action.upload.icon).toContain('indigo');
+    });
+  });
+
+  describe('getTransactionTypeUI', () => {
+    it('expense 타입에 대해 expense UI를 반환한다', () => {
+      const result = getTransactionTypeUI('expense');
+      expect(result).toBe(ui.expense);
+      expect(result.text).toContain('blue');
+    });
+
+    it('income 타입에 대해 income UI를 반환한다', () => {
+      const result = getTransactionTypeUI('income');
+      expect(result).toBe(ui.income);
+      expect(result.text).toContain('emerald');
+    });
+  });
+
+  describe('source colors (소스 타입 색상)', () => {
+    it('모든 소스 색상이 회색 계열(slate/gray/zinc)이다', () => {
+      const grayPatterns = /slate|gray|zinc/;
+
+      Object.entries(sourceColors).forEach(([source, colorClass]) => {
+        expect(colorClass).toMatch(grayPatterns);
+      });
+    });
+
+    it('주요 카드사 소스가 정의되어 있다', () => {
+      const cardSources = ['현대카드', '롯데카드', '삼성카드', 'KB국민카드'];
+      cardSources.forEach((source) => {
+        expect(sourceColors[source]).toBeDefined();
+      });
+    });
+
+    it('은행 소스가 정의되어 있다', () => {
+      const bankSources = ['토스뱅크', '우리은행'];
+      bankSources.forEach((source) => {
+        expect(sourceColors[source]).toBeDefined();
+      });
+    });
+
+    it('상품권 소스가 정의되어 있다', () => {
+      const voucherSources = ['온누리', '성남사랑', '온누리상품권', '성남사랑상품권'];
+      voucherSources.forEach((source) => {
+        expect(sourceColors[source]).toBeDefined();
+      });
+    });
+
+    it('소스 색상에 컬러풀한 색상(red, blue, yellow, orange, green 등)이 없다', () => {
+      const colorfulPatterns = /red|blue|yellow|orange|green|pink|purple|violet|indigo|cyan|sky|emerald|teal/;
+
+      Object.entries(sourceColors).forEach(([source, colorClass]) => {
+        expect(colorClass).not.toMatch(colorfulPatterns);
+      });
+    });
+  });
+
+  describe('getSourceColorClass', () => {
+    it('정의된 소스에 대해 색상 클래스를 반환한다', () => {
+      expect(getSourceColorClass('현대카드')).toBe(sourceColors['현대카드']);
+      expect(getSourceColorClass('우리은행')).toBe(sourceColors['우리은행']);
+    });
+
+    it('정의되지 않은 소스에 대해 기타 색상을 반환한다', () => {
+      expect(getSourceColorClass('알수없는소스')).toBe(sourceColors['기타']);
     });
   });
 });

@@ -8,6 +8,7 @@
 import { useState, useMemo } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { formatNumber } from '@/lib/utils/format';
+import { ui } from '@/constants/colors';
 import type { Transaction } from '@/types';
 
 interface SummaryCardProps {
@@ -45,12 +46,12 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
       .filter((t) => t.category === '급여' || t.category === '상여')
       .reduce((sum, t) => sum + t.amount, 0);
 
-    // 2) 강연/도서
+    // 2) 강연/자문
     const lecture = incomeTransactions
-      .filter((t) => t.category === '강연/도서')
+      .filter((t) => t.category === '강연/자문')
       .reduce((sum, t) => sum + t.amount, 0);
     const prevLecture = prevIncomeTransactions
-      .filter((t) => t.category === '강연/도서')
+      .filter((t) => t.category === '강연/자문')
       .reduce((sum, t) => sum + t.amount, 0);
 
     // 3) 기타 (정부/환급, 금융소득, 기타소득)
@@ -67,7 +68,7 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
       diff: total - prevTotal,
       items: [
         { label: '급여/상여', amount: salaryBonus, diff: salaryBonus - prevSalaryBonus },
-        { label: '강연/도서', amount: lecture, diff: lecture - prevLecture },
+        { label: '강연/자문', amount: lecture, diff: lecture - prevLecture },
         { label: 'etc.', amount: etc, diff: etc - prevEtc },
       ],
     };
@@ -82,12 +83,12 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
     const total = expenseTransactions.reduce((sum, t) => sum + t.amount, 0);
     const prevTotal = prevExpenseTransactions.reduce((sum, t) => sum + t.amount, 0);
 
-    // 2) 부모/육아: 부모님 + 육아
+    // 2) 부모/육아: 부모님지출 + 육아
     const parentChild = expenseTransactions
-      .filter((t) => t.category === '부모님' || t.category === '육아')
+      .filter((t) => t.category === '부모님지출' || t.category === '육아')
       .reduce((sum, t) => sum + t.amount, 0);
     const prevParentChild = prevExpenseTransactions
-      .filter((t) => t.category === '부모님' || t.category === '육아')
+      .filter((t) => t.category === '부모님지출' || t.category === '육아')
       .reduce((sum, t) => sum + t.amount, 0);
 
     // 3) 고정비: 관리비 + 양육비 + 대출이자
@@ -99,7 +100,7 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
       .reduce((sum, t) => sum + t.amount, 0);
 
     // 1) 일반소비: 나머지 전부
-    const generalCategories = ['부모님', '육아', '관리비', '양육비', '대출이자'];
+    const generalCategories = ['부모님지출', '육아', '관리비', '양육비', '대출이자'];
     const general = expenseTransactions
       .filter((t) => !generalCategories.includes(t.category))
       .reduce((sum, t) => sum + t.amount, 0);
@@ -128,7 +129,7 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-emerald-600">이번 달 총 소득</span>
+            <span className={`text-sm font-medium ${ui.income.text}`}>이번 달 총 소득</span>
             {incomeData.diff !== 0 && (
               <span className="text-[10px] text-slate-400 whitespace-nowrap">
                 {formatDiffInMan(incomeData.diff)}
@@ -143,9 +144,9 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
               <span className="text-lg font-bold tracking-tight text-slate-900">원</span>
             </div>
             {incomeExpanded ? (
-              <ChevronUp className="w-4 h-4 text-emerald-500" />
+              <ChevronUp className={`w-4 h-4 ${ui.income.textLight}`} />
             ) : (
-              <ChevronDown className="w-4 h-4 text-emerald-500" />
+              <ChevronDown className={`w-4 h-4 ${ui.income.textLight}`} />
             )}
           </div>
         </div>
@@ -185,7 +186,7 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-blue-600">이번 달 총 지출</span>
+            <span className={`text-sm font-medium ${ui.expense.text}`}>이번 달 총 지출</span>
             {expenseData.diff !== 0 && (
               <span className="text-[10px] text-slate-400 whitespace-nowrap">
                 {formatDiffInMan(expenseData.diff)}
@@ -200,9 +201,9 @@ export function SummaryCard({ transactions, prevMonthTransactions }: SummaryCard
               <span className="text-lg font-bold tracking-tight text-slate-900">원</span>
             </div>
             {expenseExpanded ? (
-              <ChevronUp className="w-4 h-4 text-blue-500" />
+              <ChevronUp className={`w-4 h-4 ${ui.expense.textLight}`} />
             ) : (
-              <ChevronDown className="w-4 h-4 text-blue-500" />
+              <ChevronDown className={`w-4 h-4 ${ui.expense.textLight}`} />
             )}
           </div>
         </div>

@@ -29,7 +29,7 @@ import {
 } from '@/hooks/useCategories';
 import { CategoryForm, type CategoryFormData } from './CategoryForm';
 import { CategoryMigrationDialog } from './CategoryMigrationDialog';
-import { getColorPresets } from '@/constants/colors';
+import { getColorPresets, ui } from '@/constants/colors';
 import type { TransactionType } from '@/types';
 
 interface CategoriesManagementProps {
@@ -262,7 +262,7 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
                     </Badge>
                   )}
                   {category.classification_type === 'ai' && (
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-purple-100 text-purple-600">
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-indigo-100 text-indigo-600">
                       AI
                     </Badge>
                   )}

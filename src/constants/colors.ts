@@ -77,7 +77,7 @@ export const neutral = {
 
 // ============================================
 // 차트 컬러 - 지출 카테고리 (17개)
-// 블루→퍼플→핑크→오렌지 스펙트럼 (초록 계열 제외 - 소득과 구분)
+// 순수 블루/스카이/시안/인디고 계열 (초록, 보라/퍼플 제외 - 소득과 구분)
 // ============================================
 export const expenseChartColors = {
   // 고정비용 (딥 블루/인디고 계열)
@@ -87,29 +87,29 @@ export const expenseChartColors = {
   세금: '#4F46E5',          // indigo-600 (인디고)
   양육비: '#6366F1',        // indigo-500 (밝은 인디고)
 
-  // 생활필수 (스카이블루/퍼플 계열)
+  // 생활필수 (스카이블루/시안 계열)
   식료품: '#0EA5E9',        // sky-500 (스카이 블루)
   '외식/커피': '#38BDF8',   // sky-400 (밝은 스카이)
-  '통신/교통': '#7C3AED',   // violet-600 (바이올렛)
+  '통신/교통': '#0284C7',   // sky-600 (딥 스카이)
 
-  // 개인/생활 (바이올렛/퍼플 계열)
-  쇼핑: '#8B5CF6',          // violet-500 (밝은 바이올렛)
-  '병원/미용': '#A855F7',   // purple-500 (퍼플)
-  육아: '#C084FC',          // purple-400 (밝은 퍼플)
+  // 개인/생활 (시안 계열)
+  쇼핑: '#0891B2',          // cyan-600 (시안)
+  '병원/미용': '#06B6D4',   // cyan-500 (밝은 시안)
+  육아: '#22D3EE',          // cyan-400 (라이트 시안)
 
-  // 사교/특별 (핑크/로즈/오렌지 계열)
-  여행: '#EC4899',          // pink-500 (핑크)
-  부모님: '#F472B6',        // pink-400 (밝은 핑크)
-  '친구/동료': '#FB7185',   // rose-400 (로즈)
-  '경조사/선물': '#F97316', // orange-500 (오렌지)
-  '가전/가구': '#FB923C',   // orange-400 (밝은 오렌지)
+  // 사교/특별 (인디고/딥 블루 계열)
+  여행: '#4338CA',          // indigo-700 (딥 인디고)
+  부모님지출: '#4F46E5',    // indigo-600 (인디고)
+  '친구/동료': '#818CF8',   // indigo-400 (라이트 인디고)
+  '경조사/선물': '#1E40AF', // blue-800 (딥 블루)
+  '가전/가구': '#3730A3',   // indigo-800 (딥 인디고)
 
   // 기타
   기타: '#94A3B8',          // slate-400
 } as const;
 
 // ============================================
-// 차트 컬러 - 소득 카테고리 (6개)
+// 차트 컬러 - 소득 카테고리 (7개)
 // 그린 계열 - 성장과 수익
 // ============================================
 export const incomeChartColors = {
@@ -118,6 +118,7 @@ export const incomeChartColors = {
   '정부/환급': '#34D399',   // emerald-400
   '강연/자문': '#6EE7B7',   // emerald-300
   금융소득: '#A7F3D0',      // emerald-200
+  부모님지원: '#14B8A6',    // teal-500 (부모님 지원 - 틸 계열)
   기타소득: '#D1FAE5',      // emerald-100
 } as const;
 
@@ -148,7 +149,7 @@ export const chartColors: Record<string, string> = {
 // Tailwind 클래스 형태
 // ============================================
 export const badgeColors: Record<string, string> = {
-  // 지출 카테고리 - 블루→퍼플→핑크→오렌지 (초록 제외)
+  // 지출 카테고리 - 블루/스카이/시안/인디고 (보라/퍼플 제외)
   관리비: 'bg-blue-50 text-blue-700',
   대출이자: 'bg-blue-100 text-blue-700',
   기존할부: 'bg-blue-100 text-blue-800',
@@ -156,15 +157,15 @@ export const badgeColors: Record<string, string> = {
   양육비: 'bg-indigo-50 text-indigo-600',
   식료품: 'bg-sky-50 text-sky-700',
   '외식/커피': 'bg-sky-50 text-sky-600',
-  '통신/교통': 'bg-violet-50 text-violet-700',
-  쇼핑: 'bg-violet-50 text-violet-600',
-  '병원/미용': 'bg-purple-50 text-purple-700',
-  육아: 'bg-purple-50 text-purple-600',
-  여행: 'bg-pink-50 text-pink-700',
-  부모님: 'bg-pink-50 text-pink-600',
-  '친구/동료': 'bg-rose-50 text-rose-600',
-  '경조사/선물': 'bg-orange-50 text-orange-700',
-  '가전/가구': 'bg-orange-50 text-orange-600',
+  '통신/교통': 'bg-sky-100 text-sky-700',
+  쇼핑: 'bg-cyan-100 text-cyan-700',
+  '병원/미용': 'bg-cyan-50 text-cyan-700',
+  육아: 'bg-cyan-50 text-cyan-600',
+  여행: 'bg-indigo-100 text-indigo-700',
+  부모님지출: 'bg-indigo-50 text-indigo-600',
+  '친구/동료': 'bg-indigo-50 text-indigo-500',
+  '경조사/선물': 'bg-blue-100 text-blue-800',
+  '가전/가구': 'bg-indigo-100 text-indigo-800',
   기타: 'bg-slate-50 text-slate-500',
 
   // 소득 카테고리 (그린 계열 - 지출과 명확히 구분)
@@ -173,6 +174,7 @@ export const badgeColors: Record<string, string> = {
   '정부/환급': 'bg-emerald-50 text-emerald-500',
   '강연/자문': 'bg-emerald-50 text-emerald-500',
   금융소득: 'bg-emerald-50 text-emerald-500',
+  부모님지원: 'bg-teal-50 text-teal-600',
   기타소득: 'bg-emerald-50 text-emerald-400',
 } as const;
 
@@ -181,22 +183,24 @@ export const badgeColors: Record<string, string> = {
 // SaaS 표준 색상 팔레트 기반
 // ============================================
 
-/** 지출 카테고리 색상 프리셋 (14개) - 블루~스카이~바이올렛~퍼플 계열 */
+/** 지출 카테고리 색상 프리셋 (16개) - 블루~스카이~시안~인디고 계열 (보라/퍼플 제외) */
 export const EXPENSE_COLOR_PRESETS = [
-  { color: '#1D4ED8', badge: 'bg-blue-100 text-blue-800', name: '딥 블루' },
+  { color: '#1E40AF', badge: 'bg-blue-100 text-blue-800', name: '딥 블루' },
+  { color: '#1D4ED8', badge: 'bg-blue-100 text-blue-800', name: '블루 800' },
   { color: '#2563EB', badge: 'bg-blue-100 text-blue-700', name: '블루' },
   { color: '#3B82F6', badge: 'bg-blue-50 text-blue-700', name: '브라이트 블루' },
   { color: '#60A5FA', badge: 'bg-blue-50 text-blue-600', name: '라이트 블루' },
   { color: '#0284C7', badge: 'bg-sky-100 text-sky-700', name: '딥 스카이' },
   { color: '#0EA5E9', badge: 'bg-sky-50 text-sky-700', name: '스카이' },
   { color: '#38BDF8', badge: 'bg-sky-50 text-sky-600', name: '라이트 스카이' },
+  { color: '#0891B2', badge: 'bg-cyan-100 text-cyan-700', name: '딥 시안' },
   { color: '#06B6D4', badge: 'bg-cyan-50 text-cyan-700', name: '시안' },
+  { color: '#22D3EE', badge: 'bg-cyan-50 text-cyan-600', name: '라이트 시안' },
+  { color: '#3730A3', badge: 'bg-indigo-100 text-indigo-800', name: '딥 인디고' },
+  { color: '#4338CA', badge: 'bg-indigo-100 text-indigo-700', name: '인디고 700' },
   { color: '#4F46E5', badge: 'bg-indigo-100 text-indigo-700', name: '인디고' },
   { color: '#6366F1', badge: 'bg-indigo-50 text-indigo-600', name: '라이트 인디고' },
-  { color: '#7C3AED', badge: 'bg-violet-100 text-violet-700', name: '바이올렛' },
-  { color: '#8B5CF6', badge: 'bg-violet-50 text-violet-600', name: '라이트 바이올렛' },
-  { color: '#9333EA', badge: 'bg-purple-100 text-purple-700', name: '퍼플' },
-  { color: '#A855F7', badge: 'bg-purple-50 text-purple-600', name: '라이트 퍼플' },
+  { color: '#818CF8', badge: 'bg-indigo-50 text-indigo-500', name: '페일 인디고' },
 ] as const;
 
 /** 소득 카테고리 색상 프리셋 (14개) - 그린~라임~옐로우 계열 */
@@ -345,6 +349,72 @@ export function getOwnerColor(ownerType: 'husband' | 'wife' | 'solo' | string): 
 }
 
 // ============================================
+// 소스 타입 컬러 (회색 계열로 통일)
+// 데이터 소스(카드사, 은행 등)는 뉴트럴하게 표시
+// ============================================
+export const sourceColors: Record<string, string> = {
+  // 카드사 (슬레이트 계열)
+  현대카드: 'bg-slate-100 text-slate-600',
+  롯데카드: 'bg-slate-100 text-slate-600',
+  삼성카드: 'bg-slate-100 text-slate-600',
+  KB국민카드: 'bg-slate-100 text-slate-600',
+
+  // 은행 (그레이 계열)
+  토스뱅크: 'bg-gray-100 text-gray-600',
+  우리은행: 'bg-gray-100 text-gray-600',
+
+  // 상품권 (진한 슬레이트)
+  온누리: 'bg-slate-200 text-slate-700',
+  성남사랑: 'bg-slate-200 text-slate-700',
+  온누리상품권: 'bg-slate-200 text-slate-700',
+  성남사랑상품권: 'bg-slate-200 text-slate-700',
+
+  // 투자/기타 (연한 슬레이트)
+  한국투자증권: 'bg-slate-50 text-slate-500',
+  직접입력: 'bg-zinc-100 text-zinc-500',
+  기타: 'bg-slate-50 text-slate-400',
+} as const;
+
+/** 소스 타입에 해당하는 배지 클래스 반환 */
+export function getSourceColorClass(sourceType: string): string {
+  return sourceColors[sourceType] || sourceColors['기타'];
+}
+
+// ============================================
+// UI 시맨틱 색상 (Tailwind 클래스)
+// 하드코딩된 색상을 중앙 관리
+// ============================================
+export const ui = {
+  income: {
+    text: 'text-emerald-600',
+    textLight: 'text-emerald-500',
+    bg: 'bg-emerald-50',
+    bgActive: 'bg-emerald-100',
+    border: 'border-emerald-200',
+  },
+  expense: {
+    text: 'text-blue-600',
+    textLight: 'text-blue-500',
+    bg: 'bg-blue-50',
+    bgActive: 'bg-blue-100',
+    border: 'border-blue-200',
+  },
+  action: {
+    create: { bg: 'bg-emerald-100', icon: 'text-emerald-600' },
+    update: { bg: 'bg-blue-100', icon: 'text-blue-600' },
+    delete: { bg: 'bg-red-100', icon: 'text-red-600' },
+    upload: { bg: 'bg-indigo-100', icon: 'text-indigo-600' },
+  },
+} as const;
+
+/**
+ * 거래 유형에 따른 UI 스타일 클래스 반환
+ */
+export function getTransactionTypeUI(type: 'expense' | 'income') {
+  return type === 'income' ? ui.income : ui.expense;
+}
+
+// ============================================
 // 전체 색상 객체 (하위 호환성)
 // ============================================
 export const colors = {
@@ -355,6 +425,8 @@ export const colors = {
   neutral,
   chart: chartColors,
   badge: badgeColors,
+  source: sourceColors,
+  ui,
 } as const;
 
 export default colors;

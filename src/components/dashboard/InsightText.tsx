@@ -11,6 +11,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { ui } from '@/constants/colors';
 
 interface InsightTextProps {
   insight: string | null;
@@ -51,7 +52,7 @@ export function InsightText({ insight, isLoading, className }: InsightTextProps)
   // 인사이트 표시
   return (
     <div className={cn('flex gap-0.5', className)}>
-      <Sparkles className="w-2.5 h-2.5 text-blue-500 shrink-0 mt-0.5" />
+      <Sparkles className={`w-2.5 h-2.5 ${ui.expense.textLight} shrink-0 mt-0.5`} />
       <div className="flex-1 min-w-0">
         <p
           ref={textRef}
@@ -65,7 +66,7 @@ export function InsightText({ insight, isLoading, className }: InsightTextProps)
         {needsToggle && (
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-xs text-blue-500 hover:text-blue-600 mt-0.5"
+            className={`text-xs ${ui.expense.textLight} hover:${ui.expense.text} mt-0.5`}
           >
             {isExpanded ? '접기' : '더보기'}
           </button>

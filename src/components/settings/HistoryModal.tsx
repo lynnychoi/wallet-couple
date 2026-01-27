@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useActionHistory, useUndoHistory } from '@/hooks/useHistory';
+import { ui } from '@/constants/colors';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { UploadResultPopup } from '@/components/transactions/UploadResultPopup';
 import type { ActionHistory, ActionType } from '@/types';
@@ -28,15 +29,15 @@ interface HistoryModalProps {
 function ActionIcon({ type }: { type: ActionType }) {
   switch (type) {
     case 'create':
-      return <Plus className="w-4 h-4 text-green-600" />;
+      return <Plus className={`w-4 h-4 ${ui.action.create.icon}`} />;
     case 'update':
     case 'bulk_update':
-      return <Pencil className="w-4 h-4 text-blue-600" />;
+      return <Pencil className={`w-4 h-4 ${ui.action.update.icon}`} />;
     case 'delete':
     case 'bulk_delete':
-      return <Trash2 className="w-4 h-4 text-red-600" />;
+      return <Trash2 className={`w-4 h-4 ${ui.action.delete.icon}`} />;
     case 'upload':
-      return <Upload className="w-4 h-4 text-purple-600" />;
+      return <Upload className={`w-4 h-4 ${ui.action.upload.icon}`} />;
     default:
       return <History className="w-4 h-4 text-slate-600" />;
   }
@@ -46,15 +47,15 @@ function ActionIcon({ type }: { type: ActionType }) {
 function getActionBgColor(type: ActionType): string {
   switch (type) {
     case 'create':
-      return 'bg-green-100';
+      return ui.action.create.bg;
     case 'update':
     case 'bulk_update':
-      return 'bg-blue-100';
+      return ui.action.update.bg;
     case 'delete':
     case 'bulk_delete':
-      return 'bg-red-100';
+      return ui.action.delete.bg;
     case 'upload':
-      return 'bg-purple-100';
+      return ui.action.upload.bg;
     default:
       return 'bg-slate-100';
   }
