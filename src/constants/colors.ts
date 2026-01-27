@@ -375,8 +375,19 @@ export const sourceColors: Record<string, string> = {
   기타: 'bg-slate-50 text-slate-400',
 } as const;
 
-/** 소스 타입에 해당하는 배지 클래스 반환 */
-export function getSourceColorClass(sourceType: string): string {
+/** 소스 타입에 해당하는 배지 클래스 반환
+ * @param sourceType 소스 타입 (현대카드, 토스뱅크 등)
+ * @param owner 소유자 (husband, wife, solo) - 전체 보기에서 구분용
+ */
+export function getSourceColorClass(sourceType: string, owner?: string): string {
+  // owner가 지정된 경우 (전체 보기에서 남편/아내 구분)
+  if (owner === 'husband') {
+    return 'bg-blue-100 text-blue-700';  // 파란색 계열
+  }
+  if (owner === 'wife') {
+    return 'bg-pink-100 text-pink-700';  // 분홍색 계열
+  }
+  // solo이거나 owner 없으면 기본 색상
   return sourceColors[sourceType] || sourceColors['기타'];
 }
 

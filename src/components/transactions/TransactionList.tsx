@@ -40,6 +40,8 @@ interface TransactionListProps {
   sortDirection?: SortDirection;
   /** 정렬 변경 콜백 */
   onSortChange?: (column: SortColumn, direction: SortDirection) => void;
+  /** 소스 배지에 owner 색상 표시 (전체 보기에서 남편/아내 구분) */
+  showOwnerColor?: boolean;
 }
 
 /** 스켈레톤 로딩 UI */
@@ -143,6 +145,7 @@ export function TransactionList({
   sortColumn = 'date',
   sortDirection = 'asc',
   onSortChange,
+  showOwnerColor = false,
 }: TransactionListProps) {
   // 정렬 핸들러 (서버 사이드 정렬 - 부모 컴포넌트에 위임)
   const handleSort = (column: SortColumn) => {
@@ -220,6 +223,7 @@ export function TransactionList({
           onLongPress={onLongPress}
           onDelete={onDelete}
           onCategoryDoubleClick={onCategoryDoubleClick}
+          showOwnerColor={showOwnerColor}
         />
       ))}
 

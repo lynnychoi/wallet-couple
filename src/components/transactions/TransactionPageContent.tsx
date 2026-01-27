@@ -61,7 +61,10 @@ export function TransactionPageContent({
   const savedScrollPositionRef = useRef<number | null>(null);
 
   // 전역 상태
-  const { selectedMonth, selectedOwner, currentUser } = useAppContext();
+  const { selectedMonth, selectedOwner, currentUser, accountMode } = useAppContext();
+
+  // 전체 보기 여부 (couple 모드에서 특정 owner 선택 안 함)
+  const isAllView = accountMode === 'couple' && !selectedOwner;
 
   // 로컬 상태
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -454,6 +457,7 @@ export function TransactionPageContent({
             sortColumn={sortColumn}
             sortDirection={sortDirection}
             onSortChange={handleSortChange}
+            showOwnerColor={isAllView}
           />
         </div>
       </div>

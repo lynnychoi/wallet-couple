@@ -34,6 +34,8 @@ interface TransactionRowProps {
   onDelete?: (transaction: Transaction) => void;
   /** 카테고리 배지 더블클릭 시 호출 (카테고리 편집용) */
   onCategoryDoubleClick?: (category: string, transactionType: 'expense' | 'income') => void;
+  /** 소스 배지에 owner 색상 표시 (전체 보기에서 남편/아내 구분) */
+  showOwnerColor?: boolean;
 }
 
 /** 24시간(밀리초) */
@@ -92,10 +94,17 @@ export function TransactionRow({
   onLongPress,
   onDelete,
   onCategoryDoubleClick,
+  showOwnerColor = false,
 }: TransactionRowProps) {
   // 중앙화된 색상 시스템 사용 (colors.ts) - transaction_type으로 같은 카테고리명 구분
   const categoryColor = getBadgeColorClass(transaction.category, transaction.transaction_type);
   const isNew = isNewlyUploaded(transaction.created_at);
+
+  // 소스 배지 색상 (전체 보기에서는 owner에 따라 색상 구분)
+  const sourceColor = getSourceColorClass(
+    transaction.source_type,
+    showOwnerColor ? transaction.owner : undefined
+  );
 
   // Long press 핸들링
   let pressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -160,7 +169,7 @@ export function TransactionRow({
       <div className="shrink-0 w-12 flex justify-end">
         <Badge
           variant="secondary"
-          className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${getSourceColorClass(transaction.source_type)}`}
+          className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${sourceColor}`}
         >
           {SOURCE_SHORT_NAMES[transaction.source_type] || transaction.source_type}
         </Badge>
