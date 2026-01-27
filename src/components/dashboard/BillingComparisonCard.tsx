@@ -1,18 +1,18 @@
 /**
  * 월별 청구금액 카드
- * 소득 / 청구금액 / 이용금액 비교 표시 (만원 단위)
+ * 소득 / 이용(청구) / 손익 비교 표시 (만원 단위)
  */
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBillingComparison, type BillingComparisonRow } from '@/hooks/useBillingComparison';
-import { useMultiMonthAggregation } from '@/hooks/useDashboard';
 import { useAppContext } from '@/contexts/AppContext';
 import { formatManwonNumber } from '@/lib/utils/format';
+import { transaction } from '@/constants/colors';
 
 interface BillingComparisonCardProps {
   months?: number;
@@ -20,18 +20,9 @@ interface BillingComparisonCardProps {
 
 export function BillingComparisonCard({ months = 12 }: BillingComparisonCardProps) {
   const { selectedOwner } = useAppContext();
-  const { data, isLoading } = useBillingComparison(months);
-  const { data: incomeData, isLoading: isLoadingIncome } = useMultiMonthAggregation(months, selectedOwner || undefined, 'income');
+  const { data, isLoading } = useBillingComparison(months, selectedOwner || undefined);
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
-
-  // 월별 소득 데이터 맵 생성
-  const incomeByMonth = useMemo(() => {
-    const map: Record<string, number> = {};
-    incomeData?.forEach((d) => {
-      map[d.month] = d.total;
-    });
-    return map;
-  }, [incomeData]);
+  const [visibleMonths, setVisibleMonths] = useState(6); // 처음 6개월만 표시
 
   if (isLoading) {
     return (
@@ -76,24 +67,33 @@ export function BillingComparisonCard({ months = 12 }: BillingComparisonCardProp
       </CardHeader>
       <CardContent>
         {/* 테이블 헤더 - 만원 단위 */}
-        <div className="flex items-center px-4 py-2 border-b border-slate-200 text-xs text-slate-500 font-medium">
-          <span className="flex-1 text-center">기간</span>
-          <span className="w-16 text-center">소득</span>
-          <span className="w-16 text-center">청구</span>
-          <span className="w-16 text-center">이용</span>
+        <div className="flex items-center px-3 py-2 border-b border-slate-200 text-xs text-slate-500 font-medium">
+          <span className="w-14 text-left">기간</span>
+          <span className="w-14 text-right">소득</span>
+          <span className="flex-1 text-right">이용(청구)</span>
+          <span className="w-14 text-right">손익</span>
         </div>
 
         <div className="space-y-1 mt-1">
-          {data.map((item) => (
+          {data.slice(0, visibleMonths).map((item) => (
             <MonthRow
               key={item.month}
               data={item}
-              incomeAmount={incomeByMonth[item.month] || 0}
               isExpanded={expandedMonth === item.month}
               onToggle={() => toggleExpand(item.month)}
             />
           ))}
         </div>
+
+        {/* 더보기 버튼 */}
+        {data.length > visibleMonths && (
+          <button
+            onClick={() => setVisibleMonths((prev) => prev + 6)}
+            className="w-full mt-3 py-2 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-50 rounded-lg transition-colors"
+          >
+            더보기 ({data.length - visibleMonths}개월)
+          </button>
+        )}
       </CardContent>
     </Card>
   );
@@ -101,60 +101,81 @@ export function BillingComparisonCard({ months = 12 }: BillingComparisonCardProp
 
 interface MonthRowProps {
   data: BillingComparisonRow;
-  incomeAmount: number;
   isExpanded: boolean;
   onToggle: () => void;
 }
 
-function MonthRow({ data, incomeAmount, isExpanded, onToggle }: MonthRowProps) {
+function MonthRow({ data, isExpanded, onToggle }: MonthRowProps) {
+  // 손익 계산: 소득 - 청구금액
+  const balance = data.income_amount - data.billing_amount;
+  const balanceColor = balance >= 0 ? transaction.income : transaction.expense;
+
   return (
     <div className="border border-slate-100 rounded-lg overflow-hidden">
       {/* 월별 요약 행 */}
       <button
         onClick={onToggle}
-        className="w-full flex items-center px-4 py-3 hover:bg-slate-50 transition-colors"
+        className="w-full flex items-center px-3 py-3 hover:bg-slate-50 transition-colors"
       >
-        <div className="flex items-center gap-2 flex-1">
+        <div className="flex items-center gap-1 w-14">
           {isExpanded ? (
-            <ChevronUp className="w-4 h-4 text-slate-400" />
+            <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-slate-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           )}
-          <span className="text-xs text-slate-400">{data.monthLabel}</span>
+          <span className="text-xs text-slate-500">{data.monthLabel}</span>
         </div>
 
         {/* 소득 (만원 단위) */}
-        <span className="text-sm text-emerald-600 w-16 text-right font-medium">
-          {incomeAmount > 0 ? formatManwonNumber(incomeAmount) : '-'}
+        <span className="text-sm text-slate-700 w-14 text-right">
+          {data.income_amount > 0 ? formatManwonNumber(data.income_amount) : '-'}
         </span>
-        {/* 청구금액 (만원 단위) */}
-        <span className="text-sm text-slate-700 w-16 text-right">
-          {data.hasBilling ? formatManwonNumber(data.billing_amount) : '-'}
-        </span>
-        {/* 이용금액 (만원 단위) */}
-        <span className="text-sm text-slate-700 w-16 text-right">
+        {/* 이용(청구) 합친 칼럼 */}
+        <span className="text-sm text-slate-700 flex-1 text-right">
           {formatManwonNumber(data.usage_amount)}
+          <span className="text-slate-400">
+            ({data.hasBilling ? formatManwonNumber(data.billing_amount) : '-'})
+          </span>
+        </span>
+        {/* 손익 (소득 - 청구) */}
+        <span
+          className="text-sm w-14 text-right font-medium"
+          style={{ color: balanceColor }}
+        >
+          {balance >= 0 ? '+' : ''}{formatManwonNumber(balance)}
         </span>
       </button>
 
       {/* 카드별 상세 */}
       {isExpanded && data.cards.length > 0 && (
-        <div className="border-t border-slate-100 bg-slate-50 px-4 py-2">
-          {data.cards.map((card) => (
-            <div
-              key={card.source_type}
-              className="flex items-center py-1.5 text-xs"
-            >
-              <span className="text-slate-600 pl-6 flex-1">{card.source_type}</span>
-              <span className="text-slate-600 w-16 text-right">-</span>
-              <span className="text-slate-600 w-16 text-right">
-                {card.hasBilling ? formatManwonNumber(card.billing_amount) : '-'}
-              </span>
-              <span className="text-slate-600 w-16 text-right">
-                {formatManwonNumber(card.usage_amount)}
-              </span>
-            </div>
-          ))}
+        <div className="border-t border-slate-100 bg-slate-50 px-3 py-2">
+          {data.cards.map((card) => {
+            const cardBalance = card.income_amount - card.billing_amount;
+            const cardBalanceColor = cardBalance >= 0 ? transaction.income : transaction.expense;
+            return (
+              <div
+                key={card.source_type}
+                className="flex items-center py-1.5 text-xs"
+              >
+                <span className="text-slate-600 pl-5 w-14 truncate">{card.source_type}</span>
+                <span className="text-slate-600 w-14 text-right">
+                  {card.income_amount > 0 ? formatManwonNumber(card.income_amount) : '-'}
+                </span>
+                <span className="text-slate-600 flex-1 text-right">
+                  {formatManwonNumber(card.usage_amount)}
+                  <span className="text-slate-400">
+                    ({card.hasBilling ? formatManwonNumber(card.billing_amount) : '-'})
+                  </span>
+                </span>
+                <span
+                  className="w-14 text-right font-medium"
+                  style={{ color: cardBalanceColor }}
+                >
+                  {cardBalance >= 0 ? '+' : ''}{formatManwonNumber(cardBalance)}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
