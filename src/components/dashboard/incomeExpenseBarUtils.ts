@@ -105,18 +105,23 @@ export function filterDataByPeriod(
   // 유효한 인덱스가 아니면 마지막 데이터 기준
   const endIndex = selectedIndex >= 0 ? selectedIndex : displayData.length - 1;
 
-  // 시작 인덱스 계산 (확장 1개월 포함)
-  const startIndex = Math.max(0, endIndex - count - 1 + 1); // count개월 + 앞 1개월
+  // 실제 표시할 데이터 범위 (count개월)
+  const dataStartIndex = Math.max(0, endIndex - count + 1);
+  const dataEndIndex = endIndex;
 
-  // 종료 인덱스 계산 (확장 1개월 포함)
-  const extendedEndIndex = Math.min(displayData.length - 1, endIndex + 1);
+  // 확장 범위 (손익선을 위해 전후 1개월씩)
+  const extendedStartIndex = Math.max(0, dataStartIndex - 1);
+  const extendedEndIndex = Math.min(displayData.length - 1, dataEndIndex + 1);
 
   // 슬라이싱
-  const sliced = displayData.slice(startIndex, extendedEndIndex + 1);
+  const sliced = displayData.slice(extendedStartIndex, extendedEndIndex + 1);
 
-  // isExtended 표시 (첫 번째와 마지막)
+  // isExtended 표시 (실제로 확장된 항목만)
+  const hasExtendedStart = extendedStartIndex < dataStartIndex;
+  const hasExtendedEnd = extendedEndIndex > dataEndIndex;
+
   return sliced.map((d, i) => ({
     ...d,
-    isExtended: i === 0 || i === sliced.length - 1,
+    isExtended: (hasExtendedStart && i === 0) || (hasExtendedEnd && i === sliced.length - 1),
   }));
 }
