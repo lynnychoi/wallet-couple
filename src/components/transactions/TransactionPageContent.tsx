@@ -14,7 +14,10 @@ import {
   EditModal,
   SimilarTransactionsModal,
   SummaryCard,
+  CategoryEditPopup,
   type FileUploaderRef,
+  type SortColumn,
+  type SortDirection,
 } from '@/components/transactions';
 import { SharedHeader, SharedBottomNav } from '@/components/layout';
 import { FloatingActionButtons } from '@/components/common/FloatingActionButtons';
@@ -28,7 +31,8 @@ import {
 } from '@/hooks/useSearchTransactions';
 import { useTransactionEditFlow } from '@/hooks/useTransactionEditFlow';
 import { formatNumber } from '@/lib/utils/format';
-import type { Transaction, Category, SearchFilters } from '@/types';
+import { useCategories, type DynamicCategory } from '@/hooks/useCategories';
+import type { Transaction, Category, SearchFilters, TransactionType as TxType } from '@/types';
 
 type TransactionType = 'expense' | 'income';
 
@@ -66,18 +70,46 @@ export function TransactionPageContent({
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchActive = isSearchActive(searchFilters);
 
+  // 정렬 상태 (서버 사이드 정렬)
+  const [sortColumn, setSortColumn] = useState<SortColumn>('date');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+
   const editFlow = useTransactionEditFlow({
     owner: currentUser,
     openSimilarDelayMs: 50,
     modalIdBase,
+    transactionType,
   });
 
   // 드래그 앤 드롭 상태
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
 
+  // 카테고리 편집 팝업 상태
+  const [categoryEditTarget, setCategoryEditTarget] = useState<{
+    category: string;
+    transactionType: TransactionType;
+  } | null>(null);
+
   // 이전 월 계산
   const prevMonth = useMemo(() => getPrevMonth(selectedMonth), [selectedMonth]);
+
+  // 정렬 핸들러 (서버 사이드 정렬)
+  const handleSortChange = useCallback((column: SortColumn, direction: SortDirection) => {
+    setSortColumn(column);
+    setSortDirection(direction);
+  }, []);
+
+  // API 정렬 포맷 변환 (date_asc, date_desc, amount_asc, amount_desc)
+  const apiSortFormat = useMemo(() => {
+    return `${sortColumn}_${sortDirection}` as 'date_asc' | 'date_desc' | 'amount_asc' | 'amount_desc';
+  }, [sortColumn, sortDirection]);
+
+  // 카테고리 목록 조회 (카테고리 편집용)
+  const { data: categoriesData } = useCategories({
+    transactionType: categoryEditTarget?.transactionType,
+    owner: selectedOwner,
+  });
 
   // 전체 데이터 조회 (SummaryCard용 - 소득+지출 모두 필요)
   const { data: allData } = useTransactions({
@@ -111,7 +143,7 @@ export function TransactionPageContent({
       includeSummary: true,
       transactionType,
     },
-    { pageSize: 30 } // 첫 로드 시 30건만
+    { pageSize: 30, sort: apiSortFormat } // 서버 사이드 정렬 적용
   );
 
   // 검색 데이터 조회 (검색 활성화 시)
@@ -268,6 +300,19 @@ export function TransactionPageContent({
     }
   }, []);
 
+  // 카테고리 배지 더블클릭 핸들러
+  const handleCategoryDoubleClick = useCallback((category: string, txType: TransactionType) => {
+    setCategoryEditTarget({ category, transactionType: txType });
+  }, []);
+
+  // 편집 대상 카테고리 정보 찾기
+  const categoryToEdit = useMemo(() => {
+    if (!categoryEditTarget || !categoriesData) return null;
+    return categoriesData.find(
+      (c) => c.name === categoryEditTarget.category && c.transaction_type === categoryEditTarget.transactionType
+    ) || null;
+  }, [categoryEditTarget, categoriesData]);
+
   return (
     <div
       className="min-h-screen bg-slate-50 pb-24 relative"
@@ -405,6 +450,10 @@ export function TransactionPageContent({
             isFetchingNextPage={isFetchingNextPage}
             onLoadMore={loadMore}
             totalCount={!searchActive ? totalCount : undefined}
+            onCategoryDoubleClick={handleCategoryDoubleClick}
+            sortColumn={sortColumn}
+            sortDirection={sortDirection}
+            onSortChange={handleSortChange}
           />
         </div>
       </div>
@@ -438,6 +487,16 @@ export function TransactionPageContent({
         filters={searchFilters}
         onApply={setSearchFilters}
       />
+
+      {/* 카테고리 편집 팝업 */}
+      {categoryToEdit && (
+        <CategoryEditPopup
+          isOpen={!!categoryToEdit}
+          onClose={() => setCategoryEditTarget(null)}
+          category={categoryToEdit}
+          onSuccess={() => setCategoryEditTarget(null)}
+        />
+      )}
     </div>
   );
 }

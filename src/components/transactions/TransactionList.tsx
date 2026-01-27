@@ -5,14 +5,14 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { TransactionRow } from './TransactionRow';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Upload, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import type { Transaction } from '@/types';
 
-type SortColumn = 'date' | 'merchant' | 'category' | 'amount';
-type SortDirection = 'asc' | 'desc';
+export type SortColumn = 'date' | 'amount';
+export type SortDirection = 'asc' | 'desc';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -32,6 +32,14 @@ interface TransactionListProps {
   onLoadMore?: () => void;
   /** 전체 거래 건수 (무한 스크롤용) */
   totalCount?: number;
+  /** 카테고리 배지 더블클릭 시 호출 (카테고리 편집용) */
+  onCategoryDoubleClick?: (category: string, transactionType: 'expense' | 'income') => void;
+  /** 현재 정렬 컬럼 */
+  sortColumn?: SortColumn;
+  /** 현재 정렬 방향 */
+  sortDirection?: SortDirection;
+  /** 정렬 변경 콜백 */
+  onSortChange?: (column: SortColumn, direction: SortDirection) => void;
 }
 
 /** 스켈레톤 로딩 UI */
@@ -131,48 +139,28 @@ export function TransactionList({
   isFetchingNextPage,
   onLoadMore,
   totalCount,
+  onCategoryDoubleClick,
+  sortColumn = 'date',
+  sortDirection = 'asc',
+  onSortChange,
 }: TransactionListProps) {
-  // 정렬 상태
-  const [sortColumn, setSortColumn] = useState<SortColumn>('date');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-
-  // 정렬 핸들러
+  // 정렬 핸들러 (서버 사이드 정렬 - 부모 컴포넌트에 위임)
   const handleSort = (column: SortColumn) => {
+    if (!onSortChange) return;
+
     if (sortColumn === column) {
       // 같은 컬럼 클릭 시 방향 전환
-      setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+      onSortChange(column, sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
       // 다른 컬럼 클릭 시 해당 컬럼으로 변경 (기본 내림차순)
-      setSortColumn(column);
-      setSortDirection('desc');
+      onSortChange(column, 'desc');
     }
   };
 
-  // 정렬된 거래 내역
+  // 서버에서 이미 정렬된 데이터를 사용 (클라이언트 사이드 정렬 제거)
   const sortedTransactions = useMemo(() => {
-    if (!transactions || transactions.length === 0) return [];
-
-    return [...transactions].sort((a, b) => {
-      let comparison = 0;
-
-      switch (sortColumn) {
-        case 'date':
-          comparison = a.transaction_date.localeCompare(b.transaction_date);
-          break;
-        case 'merchant':
-          comparison = a.merchant_name.localeCompare(b.merchant_name, 'ko');
-          break;
-        case 'category':
-          comparison = a.category.localeCompare(b.category, 'ko');
-          break;
-        case 'amount':
-          comparison = a.amount - b.amount;
-          break;
-      }
-
-      return sortDirection === 'asc' ? comparison : -comparison;
-    });
-  }, [transactions, sortColumn, sortDirection]);
+    return transactions || [];
+  }, [transactions]);
 
   // 로딩 상태
   if (isLoading) {
@@ -210,22 +198,10 @@ export function TransactionList({
           onSort={handleSort}
           className="w-12 justify-center"
         />
-        <SortHeader
-          label="이용처"
-          column="merchant"
-          currentColumn={sortColumn}
-          direction={sortDirection}
-          onSort={handleSort}
-          className="flex-1 justify-center"
-        />
-        <SortHeader
-          label="카테고리"
-          column="category"
-          currentColumn={sortColumn}
-          direction={sortDirection}
-          onSort={handleSort}
-          className="justify-center"
-        />
+        {/* 이용처, 카테고리, 소스는 서버 정렬 미지원 - 라벨만 표시 */}
+        <span className="flex-1 text-center text-xs font-medium text-slate-500">이용처</span>
+        <span className="w-16 text-left text-xs font-medium text-slate-500">카테고리</span>
+        <span className="w-12 text-right text-xs font-medium text-slate-500">소스</span>
         <SortHeader
           label="금액"
           column="amount"
@@ -243,6 +219,7 @@ export function TransactionList({
           transaction={transaction}
           onLongPress={onLongPress}
           onDelete={onDelete}
+          onCategoryDoubleClick={onCategoryDoubleClick}
         />
       ))}
 

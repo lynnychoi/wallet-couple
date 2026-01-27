@@ -200,6 +200,38 @@ export function useDeleteTransaction() {
   });
 }
 
+/** 거래 내역 일괄 삭제 (soft delete) */
+async function bulkDeleteTransactions(
+  ids: string[]
+): Promise<{ success: boolean; deleted?: number; error?: string }> {
+  const res = await fetch('/api/transactions/bulk', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, is_deleted: true }),
+  });
+  const json = await res.json();
+
+  if (!json.success) {
+    throw new Error(json.error || '일괄 삭제 실패');
+  }
+
+  return json;
+}
+
+/** 거래 내역 일괄 삭제 훅 */
+export function useBulkDeleteTransactions() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (ids: string[]) => bulkDeleteTransactions(ids),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      clearTrendCache(); // 추세 캐시 무효화
+    },
+  });
+}
+
 /** 거래 내역 생성 훅 */
 export function useCreateTransaction() {
   const queryClient = useQueryClient();
@@ -223,6 +255,8 @@ interface UseInfiniteTransactionsOptions {
   enabled?: boolean;
   /** 페이지당 로드 건수 (기본: 50) */
   pageSize?: number;
+  /** 정렬 옵션 (기본: date_asc) */
+  sort?: 'date_asc' | 'date_desc' | 'amount_asc' | 'amount_desc';
 }
 
 /** 무한 스크롤 거래 내역 조회 훅 */
@@ -232,12 +266,16 @@ export function useInfiniteTransactions(
 ) {
   const enabled = options?.enabled ?? true;
   const pageSize = options?.pageSize ?? 50;
+  const sort = options?.sort ?? 'date_asc';
+
+  // 정렬 포함된 파라미터
+  const paramsWithSort = { ...params, sort };
 
   const query = useInfiniteQuery({
-    queryKey: ['transactions', 'infinite', params],
+    queryKey: ['transactions', 'infinite', paramsWithSort],
     queryFn: async ({ pageParam = 0, signal }) => {
       return fetchTransactions({
-        ...params,
+        ...paramsWithSort,
         limit: pageSize,
         offset: pageParam,
       }, signal);
