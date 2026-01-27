@@ -8,7 +8,7 @@ import {
 import type { Owner } from '@/types';
 
 /** 이용금액 = 청구금액인 소스 타입 (상품권 등 선불형) */
-const VOUCHER_SOURCE_TYPES = ['온누리상품권', '성남사랑상품권'];
+const VOUCHER_SOURCE_TYPES = ['온누리', '성남사랑'];
 
 export interface CardBilling {
   source_type: string;

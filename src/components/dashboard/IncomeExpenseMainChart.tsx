@@ -49,6 +49,7 @@ export function IncomeExpenseMainChart({
           />
           <YAxis
             domain={yAxisDomain}
+            allowDataOverflow={true}
             tick={{ fontSize: 10, fill: '#64748B' }}
             axisLine={false}
             tickLine={false}
