@@ -32,8 +32,8 @@ const parsers: Parser[] = [
   new KBParser(),
   new OnnuriParser(),
   new SeongnamParser(),
+  new TossBankParser(),    // 토스뱅크 (소득/지출 모두 처리) - 우리은행보다 먼저 체크
   new WooriParser(),       // 우리은행 (소득/지출 모두 처리)
-  new TossBankParser(),    // 토스뱅크 (소득/지출 모두 처리)
 ];
 
 /**
