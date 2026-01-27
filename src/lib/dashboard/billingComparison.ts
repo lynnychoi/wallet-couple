@@ -2,12 +2,14 @@ export interface CardBilling {
   source_type: string;
   usage_amount: number;
   billing_amount: number;
+  income_amount: number;
 }
 
 export interface MonthlyBilling {
   month: string;
   usage_amount: number;
   billing_amount: number;
+  income_amount: number;
   cards: CardBilling[];
 }
 

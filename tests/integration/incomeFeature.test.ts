@@ -9,8 +9,8 @@ import { INCOME_CATEGORIES } from '@/types';
 
 describe('소득 기능 통합 테스트', () => {
   describe('소득 카테고리 정의', () => {
-    it('6개의 소득 카테고리가 정의되어야 함', () => {
-      expect(INCOME_CATEGORIES).toHaveLength(6);
+    it('7개의 소득 카테고리가 정의되어야 함', () => {
+      expect(INCOME_CATEGORIES).toHaveLength(7);
     });
 
     it('기본 소득 카테고리가 포함되어야 함', () => {
@@ -19,6 +19,7 @@ describe('소득 기능 통합 테스트', () => {
       expect(INCOME_CATEGORIES).toContain('정부/환급');
       expect(INCOME_CATEGORIES).toContain('강연/자문');
       expect(INCOME_CATEGORIES).toContain('금융소득');
+      expect(INCOME_CATEGORIES).toContain('부모님지원');
       expect(INCOME_CATEGORIES).toContain('기타소득');
     });
   });

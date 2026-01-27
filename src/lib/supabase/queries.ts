@@ -667,12 +667,14 @@ export async function updateFileTransactionCount(
  *
  * @param preserveCustomizations - true인 경우 사용자 커스텀 설정은 유지
  *   (카테고리 매핑, 이용처명 매핑 등 - registry.ts에 등록된 모든 항목)
+ * @param preserveOwner - 지정 시 해당 owner의 데이터/설정은 유지
  */
 export async function resetAllData(
-  preserveCustomizations: boolean = false
+  preserveCustomizations: boolean = false,
+  preserveOwner?: Owner
 ): Promise<QueryResult<{ deleted: Record<string, number> }>> {
   // 순환 참조 방지를 위해 동적 import 사용
-  const { deleteAllCustomizations, CUSTOMIZATION_CONFIGS } = await import(
+  const { deleteAllCustomizations, deleteCustomizationsByOwner, CUSTOMIZATION_CONFIGS } = await import(
     '@/lib/customizations'
   );
 
@@ -680,37 +682,82 @@ export async function resetAllData(
     const deleted: Record<string, number> = {};
 
     // 1. transactions 테이블
-    const { data: txData } = await supabase.from('transactions').select('id');
-    deleted.transactions = txData?.length || 0;
+    if (preserveOwner) {
+      // preserveOwner가 있으면 해당 owner 제외하고 삭제
+      const { data: txData } = await supabase
+        .from('transactions')
+        .select('id')
+        .neq('owner', preserveOwner);
+      deleted.transactions = txData?.length || 0;
 
-    const { error: txError } = await supabase
-      .from('transactions')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000');
-    if (txError) throw new Error(`transactions 삭제 실패: ${txError.message}`);
+      const { error: txError } = await supabase
+        .from('transactions')
+        .delete()
+        .neq('owner', preserveOwner);
+      if (txError) throw new Error(`transactions 삭제 실패: ${txError.message}`);
+    } else {
+      // 전체 삭제
+      const { data: txData } = await supabase.from('transactions').select('id');
+      deleted.transactions = txData?.length || 0;
+
+      const { error: txError } = await supabase
+        .from('transactions')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+      if (txError) throw new Error(`transactions 삭제 실패: ${txError.message}`);
+    }
 
     // 2. uploaded_files 테이블
-    const { data: filesData } = await supabase.from('uploaded_files').select('id');
-    deleted.uploaded_files = filesData?.length || 0;
+    if (preserveOwner) {
+      // preserveOwner가 있으면 해당 owner 제외하고 삭제
+      const { data: filesData } = await supabase
+        .from('uploaded_files')
+        .select('id')
+        .neq('owner', preserveOwner);
+      deleted.uploaded_files = filesData?.length || 0;
 
-    const { error: filesError } = await supabase
-      .from('uploaded_files')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000');
-    if (filesError) throw new Error(`uploaded_files 삭제 실패: ${filesError.message}`);
+      const { error: filesError } = await supabase
+        .from('uploaded_files')
+        .delete()
+        .neq('owner', preserveOwner);
+      if (filesError) throw new Error(`uploaded_files 삭제 실패: ${filesError.message}`);
+    } else {
+      // 전체 삭제
+      const { data: filesData } = await supabase.from('uploaded_files').select('id');
+      deleted.uploaded_files = filesData?.length || 0;
+
+      const { error: filesError } = await supabase
+        .from('uploaded_files')
+        .delete()
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+      if (filesError) throw new Error(`uploaded_files 삭제 실패: ${filesError.message}`);
+    }
 
     // 3. 사용자 커스텀 설정 삭제 (레지스트리 기반)
     // preserveCustomizations가 false인 경우에만 삭제
     if (!preserveCustomizations) {
-      const customResult = await deleteAllCustomizations();
+      if (preserveOwner) {
+        // preserveOwner가 있으면 해당 owner의 매핑만 유지
+        const customResult = await deleteCustomizationsByOwner(preserveOwner);
 
-      // 삭제된 개수를 deleted에 병합
-      for (const config of CUSTOMIZATION_CONFIGS) {
-        deleted[config.tableName] = customResult.deleted[config.tableName] || 0;
-      }
+        for (const config of CUSTOMIZATION_CONFIGS) {
+          deleted[config.tableName] = customResult.deleted[config.tableName] || 0;
+        }
 
-      if (!customResult.success) {
-        console.error('커스텀 설정 삭제 중 일부 오류:', customResult.errors);
+        if (!customResult.success) {
+          console.error('커스텀 설정 삭제 중 일부 오류:', customResult.errors);
+        }
+      } else {
+        // 전체 삭제
+        const customResult = await deleteAllCustomizations();
+
+        for (const config of CUSTOMIZATION_CONFIGS) {
+          deleted[config.tableName] = customResult.deleted[config.tableName] || 0;
+        }
+
+        if (!customResult.success) {
+          console.error('커스텀 설정 삭제 중 일부 오류:', customResult.errors);
+        }
       }
     } else {
       // 유지하는 경우 0으로 표시
@@ -719,7 +766,7 @@ export async function resetAllData(
       }
     }
 
-    // 4. action_history 테이블도 삭제
+    // 4. action_history 테이블도 삭제 (owner 컬럼 없음 → 전체 삭제)
     await supabase
       .from('action_history')
       .delete()

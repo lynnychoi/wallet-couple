@@ -50,7 +50,8 @@ export type ParseErrorCode =
   | 'INVALID_DATA'
   | 'TOTAL_MISMATCH'
   | 'PASSWORD_REQUIRED'
-  | 'WRONG_PASSWORD';
+  | 'WRONG_PASSWORD'
+  | 'VESTMAIL_BROWSER_REQUIRED';
 
 /** 검증 결과 */
 export interface ValidationResult {

@@ -19,6 +19,14 @@
   --color-brand-hover: #1B64DA;
   --color-brand-pressed: #0D4FC0;
   --color-brand-light: #E8F3FF;
+  --color-brand-lighter: #F0F7FF;
+
+  /* Brand Primary (alias for brand - used by components) */
+  --color-brand-primary: #3182F6;
+  --color-brand-primary-hover: #1B64DA;
+  --color-brand-primary-pressed: #0D4FC0;
+  --color-brand-primary-light: #E8F3FF;
+  --color-brand-primary-lighter: #F0F7FF;
 
   /* Semantic Colors */
   --color-success: #00C853;
@@ -226,4 +234,44 @@
 
 .animate-shake {
   animation: shake 0.5s ease-in-out;
+}
+
+/* ============================================ */
+/* Brand Primary Fallback Classes */
+/* Tailwind v4에서 multi-hyphen 색상이 생성 안될 경우 대비 */
+/* ============================================ */
+.bg-brand-primary {
+  background-color: #3182F6;
+}
+
+.hover\:bg-brand-primary-hover:hover {
+  background-color: #1B64DA;
+}
+
+.text-brand-primary {
+  color: #3182F6;
+}
+
+.hover\:text-brand-primary-hover:hover {
+  color: #1B64DA;
+}
+
+.border-brand-primary {
+  border-color: #3182F6;
+}
+
+.ring-brand-primary {
+  --tw-ring-color: #3182F6;
+}
+
+.accent-brand-primary {
+  accent-color: #3182F6;
+}
+
+.bg-brand-primary\/10 {
+  background-color: rgb(49 130 246 / 0.1);
+}
+
+.hover\:bg-brand-primary\/10:hover {
+  background-color: rgb(49 130 246 / 0.1);
 }

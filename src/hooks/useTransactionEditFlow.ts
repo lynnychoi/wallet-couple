@@ -1,20 +1,28 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { Category, Owner, Transaction } from '@/types';
+import type { Category, Owner, Transaction, TransactionType } from '@/types';
 
 type TransactionFieldChanges = {
   merchant?: { old: string; new: string };
   category?: { old: Category; new: Category };
 };
 
+type FieldsChangedCallback = (
+  transaction: Transaction,
+  changes: TransactionFieldChanges,
+  saveMapping: boolean
+) => void;
+
 interface UseTransactionEditFlowOptions {
   owner?: Owner;
   onEditClose?: () => void;
   openSimilarDelayMs?: number;
   enableSimilarModal?: boolean;
-  onFieldsChanged?: (transaction: Transaction, changes: TransactionFieldChanges) => void;
+  onFieldsChanged?: FieldsChangedCallback;
   modalIdBase?: string;
   editModalId?: string;
   similarModalId?: string;
+  /** 새 거래 추가 시 사용할 transaction_type */
+  transactionType?: TransactionType;
 }
 
 export function useTransactionEditFlow({
@@ -26,6 +34,7 @@ export function useTransactionEditFlow({
   modalIdBase,
   editModalId,
   similarModalId,
+  transactionType = 'expense',
 }: UseTransactionEditFlowOptions = {}) {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -34,6 +43,7 @@ export function useTransactionEditFlow({
   const [changedTransaction, setChangedTransaction] = useState<Transaction | null>(null);
   const [newCategory, setNewCategory] = useState<Category | null>(null);
   const [newMerchantName, setNewMerchantName] = useState<string | null>(null);
+  const [initialSaveMapping, setInitialSaveMapping] = useState(true);
 
   const openEdit = useCallback((transaction: Transaction | null) => {
     setSelectedTransaction(transaction);
@@ -51,9 +61,9 @@ export function useTransactionEditFlow({
   );
 
   const handleFieldsChanged = useCallback(
-    (transaction: Transaction, changes: TransactionFieldChanges) => {
+    (transaction: Transaction, changes: TransactionFieldChanges, saveMapping: boolean) => {
       if (onFieldsChanged) {
-        onFieldsChanged(transaction, changes);
+        onFieldsChanged(transaction, changes, saveMapping);
       }
 
       const originalTx = { ...transaction };
@@ -67,6 +77,7 @@ export function useTransactionEditFlow({
       setChangedTransaction(originalTx);
       setNewMerchantName(changes.merchant?.new || null);
       setNewCategory(changes.category?.new || null);
+      setInitialSaveMapping(saveMapping);
 
       if (!enableSimilarModal) return;
 
@@ -100,6 +111,7 @@ export function useTransactionEditFlow({
       transaction: selectedTransaction,
       owner,
       modalId: resolvedEditModalId,
+      defaultTransactionType: transactionType,
       onFieldsChanged: enableSimilarModal ? handleFieldsChanged : undefined,
     }),
     [
@@ -108,6 +120,7 @@ export function useTransactionEditFlow({
       selectedTransaction,
       owner,
       resolvedEditModalId,
+      transactionType,
       enableSimilarModal,
       handleFieldsChanged,
     ]
@@ -122,6 +135,7 @@ export function useTransactionEditFlow({
       modalId: resolvedSimilarModalId,
       newCategory,
       newMerchantName,
+      initialSaveMapping,
     };
   }, [
     enableSimilarModal,
@@ -130,6 +144,7 @@ export function useTransactionEditFlow({
     resolvedSimilarModalId,
     newCategory,
     newMerchantName,
+    initialSaveMapping,
   ]);
 
   const isSubModalOpen = editModalOpen || (enableSimilarModal && similarModalOpen);

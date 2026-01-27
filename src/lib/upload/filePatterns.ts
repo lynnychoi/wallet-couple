@@ -18,6 +18,10 @@ export function getSourceDisplayName(fileName: string): string {
   else if (name.includes('거래내역') || name.includes('woori') || name.includes('우리')) {
     return '우리은행 거래내역';
   }
+  // 우리은행 보안메일 (VestMail)
+  else if (name.includes('attach') && name.endsWith('.html')) {
+    return '우리은행 보안메일';
+  }
   // 상품권/지역화폐
   else if (name.includes('온누리') || name.includes('onnuri')) {
     return '온누리상품권';
@@ -27,7 +31,7 @@ export function getSourceDisplayName(fileName: string): string {
     name.includes('chak') ||
     name.includes('차크')
   ) {
-    return '성남사랑상품권';
+    return '성남상품권';
   }
 
   return '파일';
@@ -38,7 +42,7 @@ export function getSourceDisplayName(fileName: string): string {
  */
 export function getPasswordPattern(fileName: string): string | null {
   const lowerName = fileName.toLowerCase();
-  const patterns = ['chak']; // 지원하는 패턴들
+  const patterns = ['chak', 'attach']; // 지원하는 패턴들
   for (const pattern of patterns) {
     if (lowerName.includes(pattern)) {
       return pattern;

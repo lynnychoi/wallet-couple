@@ -58,7 +58,7 @@ describe('useTransactionEditFlow', () => {
       result.current.editModalProps.onFieldsChanged?.(baseTransaction, {
         merchant: { old: 'Test Store', new: 'New Store' },
         category: { old: '식료품', new: '쇼핑' },
-      });
+      }, true);
     });
 
     expect(result.current.similarModalProps?.open).toBe(false);
@@ -70,6 +70,29 @@ describe('useTransactionEditFlow', () => {
     expect(result.current.similarModalProps?.open).toBe(true);
     expect(result.current.similarModalProps?.newMerchantName).toBe('New Store');
     expect(result.current.similarModalProps?.newCategory).toBe('쇼핑');
+    expect(result.current.similarModalProps?.initialSaveMapping).toBe(true);
+
+    vi.useRealTimers();
+  });
+
+  it('saveMapping 값이 similarModalProps에 전달된다', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() =>
+      useTransactionEditFlow({ openSimilarDelayMs: 0 })
+    );
+
+    act(() => {
+      result.current.openEdit(baseTransaction);
+    });
+
+    // saveMapping = false로 전달
+    act(() => {
+      result.current.editModalProps.onFieldsChanged?.(baseTransaction, {
+        category: { old: '식료품', new: '쇼핑' },
+      }, false);
+    });
+
+    expect(result.current.similarModalProps?.initialSaveMapping).toBe(false);
 
     vi.useRealTimers();
   });

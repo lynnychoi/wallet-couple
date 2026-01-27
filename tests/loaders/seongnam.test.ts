@@ -63,7 +63,7 @@ describe('SeongnamParser', () => {
 
       expect(result.success).toBe(true);
       expect(result.data.length).toBe(2);
-      expect(result.source_type).toBe('성남사랑');
+      expect(result.source_type).toBe('성남');
       expect(result.total_amount).toBe(15700); // 4100 + 11600
     });
 

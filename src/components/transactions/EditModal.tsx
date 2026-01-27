@@ -42,6 +42,8 @@ interface EditModalProps {
   modalId?: string;
   /** 새 거래 추가 시 사용할 owner (transaction이 null일 때 필요) */
   owner?: Owner;
+  /** 새 거래 추가 시 사용할 transaction_type (transaction이 null일 때 사용) */
+  defaultTransactionType?: 'expense' | 'income';
   /** 이용처 또는 카테고리 변경 시 콜백 (둘 다 변경되면 함께 전달) */
   onFieldsChanged?: (
     transaction: Transaction,
@@ -59,6 +61,7 @@ export function EditModal({
   transaction,
   modalId = 'edit-modal',
   owner,
+  defaultTransactionType = 'expense',
   onFieldsChanged,
 }: EditModalProps) {
   // 뒤로가기 버튼 처리
@@ -102,7 +105,7 @@ export function EditModal({
   const isBankTransaction = transaction && BANK_SOURCE_TYPES.includes(transaction.source_type);
 
   // 동적 카테고리 조회 (owner도 전달하여 해당 owner의 카테고리 포함)
-  const transactionType = transaction?.transaction_type || (isCreateMode ? 'expense' : 'expense');
+  const transactionType = transaction?.transaction_type || defaultTransactionType;
   const effectiveOwner = transaction?.owner || owner;
   const { data: dynamicCategories = [] } = useCategories({ transactionType, owner: effectiveOwner });
 
@@ -132,17 +135,19 @@ export function EditModal({
     } else {
       // 생성 모드: 빈 폼으로 초기화 (오늘 날짜 기본값)
       const today = new Date().toISOString().split('T')[0];
+      // 소득 모드면 기타소득, 지출 모드면 기타를 기본 카테고리로
+      const defaultCategory = defaultTransactionType === 'income' ? '기타소득' : '기타';
       setFormData({
         transaction_date: today,
         merchant_name: '',
         amount: '',
-        category: '기타',
+        category: defaultCategory as Category,
         memo: '',
       });
     }
     setShowDeleteConfirm(false);
     setSaveMapping(true);
-  }, [transaction, open]);
+  }, [transaction, open, defaultTransactionType]);
 
   // 변경사항 확인 (편집 모드에서만 의미 있음)
   const hasChanges =
@@ -215,6 +220,7 @@ export function EditModal({
           memo: formData.memo || undefined,
           source_type: '기타',
           owner: owner,
+          transaction_type: defaultTransactionType,
         },
         {
           onSuccess: () => {
@@ -350,7 +356,7 @@ export function EditModal({
           <div className="relative">
             <label className="block text-sm font-medium text-slate-700 mb-2">
               카테고리
-              {transaction?.transaction_type === 'income' && (
+              {transactionType === 'income' && (
                 <span className="ml-2 text-xs text-blue-500 font-normal">(소득)</span>
               )}
             </label>

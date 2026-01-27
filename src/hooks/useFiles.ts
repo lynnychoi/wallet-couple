@@ -6,6 +6,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UploadedFile } from '@/lib/supabase/queries';
 import type { Owner } from '@/types';
 
+/** 초기화 옵션 */
+export interface ResetOptions {
+  /** 사용자 커스텀 설정 유지 여부 */
+  preserveCustomizations: boolean;
+  /** 지정 시 해당 owner의 데이터/설정은 유지 */
+  preserveOwner?: Owner;
+}
+
 interface FilesResponse {
   success: boolean;
   data?: UploadedFile[];
@@ -93,25 +101,52 @@ export function useDeleteAllFiles() {
 
 /**
  * 전체 초기화 (모든 데이터 삭제)
- * @param preserveCustomizations - true인 경우 사용자 커스텀 설정 유지
- *   (카테고리 매핑, 이용처명 매핑 등 - registry.ts에 등록된 모든 항목)
+ * @param options - 초기화 옵션
+ *   - preserveCustomizations: true인 경우 사용자 커스텀 설정 유지
+ *   - preserveOwner: 지정 시 해당 owner의 데이터/설정은 유지
  */
 export function useResetAllData() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (preserveCustomizations: boolean = false) => {
-      const url = preserveCustomizations
-        ? '/api/reset?preserveCustomizations=true'
-        : '/api/reset';
-      const res = await fetch(url, {
-        method: 'DELETE',
-      });
-      const data: DeleteResponse = await res.json();
-      if (!data.success) {
-        throw new Error(data.error || '초기화 실패');
+    mutationFn: async (options: ResetOptions) => {
+      const params = new URLSearchParams();
+      if (options.preserveCustomizations) {
+        params.set('preserveCustomizations', 'true');
       }
-      return data;
+      if (options.preserveOwner) {
+        params.set('preserveOwner', options.preserveOwner);
+      }
+      const queryString = params.toString();
+      const url = queryString ? `/api/reset?${queryString}` : '/api/reset';
+
+      // 30초 타임아웃 설정
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+      try {
+        const res = await fetch(url, {
+          method: 'DELETE',
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) {
+          throw new Error(`서버 오류: ${res.status}`);
+        }
+
+        const data: DeleteResponse = await res.json();
+        if (!data.success) {
+          throw new Error(data.error || '초기화 실패');
+        }
+        return data;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw new Error('요청 시간이 초과되었습니다. 다시 시도해주세요.');
+        }
+        throw err;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['uploadedFiles'] });

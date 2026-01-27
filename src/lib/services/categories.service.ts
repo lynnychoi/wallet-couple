@@ -121,10 +121,11 @@ export async function getCategoryInfo(
 export async function createNewCategory(
   dto: CreateCategoryDto
 ): Promise<ServiceResult<CategoryRecord>> {
-  // 이름 중복 체크
+  // 이름 중복 체크 (transaction_type 제외 - 동일 이름 완전 차단)
+  // DB 제약조건 UNIQUE(name, owner)와 일치시킴
   const existing = await getCategoryByName(dto.name, dto.owner);
   if (existing.data) {
-    return { success: false, error: '이미 존재하는 카테고리명입니다.' };
+    return { success: false, error: '이미 존재하는 카테고리명입니다. (소득/지출 무관)' };
   }
 
   const result = await createCategory(dto);
@@ -149,11 +150,12 @@ export async function updateExistingCategory(
     return { success: false, error: '카테고리를 찾을 수 없습니다.' };
   }
 
-  // 이름 변경 시 중복 체크
+  // 이름 변경 시 중복 체크 (transaction_type 제외 - 동일 이름 완전 차단)
+  // DB 제약조건 UNIQUE(name, owner)와 일치시킴
   if (dto.name && dto.name !== existing.data.name) {
     const duplicate = await getCategoryByName(dto.name, existing.data.owner);
     if (duplicate.data) {
-      return { success: false, error: '이미 존재하는 카테고리명입니다.' };
+      return { success: false, error: '이미 존재하는 카테고리명입니다. (소득/지출 무관)' };
     }
   }
 
@@ -180,8 +182,12 @@ export async function softDeleteCategory(
     return { success: false, error: '카테고리를 찾을 수 없습니다.' };
   }
 
-  // 대체 카테고리 확인
-  const replacement = await getCategoryByName(replacementCategoryName, existing.data.owner);
+  // 대체 카테고리 확인 (같은 transaction_type 내에서 찾기)
+  const replacement = await getCategoryByName(
+    replacementCategoryName,
+    existing.data.owner,
+    existing.data.transaction_type
+  );
   if (replacement.error || !replacement.data) {
     return { success: false, error: '대체 카테고리를 찾을 수 없습니다.' };
   }
@@ -225,8 +231,12 @@ export async function hardDeleteCategory(
     return { success: false, error: '카테고리를 찾을 수 없습니다.' };
   }
 
-  // 대체 카테고리 확인
-  const replacement = await getCategoryByName(replacementCategoryName, existing.data.owner);
+  // 대체 카테고리 확인 (같은 transaction_type 내에서 찾기)
+  const replacement = await getCategoryByName(
+    replacementCategoryName,
+    existing.data.owner,
+    existing.data.transaction_type
+  );
   if (replacement.error || !replacement.data) {
     return { success: false, error: '대체 카테고리를 찾을 수 없습니다.' };
   }
@@ -279,14 +289,15 @@ export async function updateCategoryDisplayOrders(
 export async function mergeCategories(
   sourceIds: string[],
   targetCategoryName: string,
-  owner?: Owner
+  owner?: Owner,
+  transactionType?: TransactionType
 ): Promise<ServiceResult<{ mergedCount: number; totalMigrated: number }>> {
   if (sourceIds.length < 1) {
     return { success: false, error: '병합할 카테고리를 선택해주세요.' };
   }
 
-  // 대상 카테고리 확인
-  const target = await getCategoryByName(targetCategoryName, owner);
+  // 대상 카테고리 확인 (transaction_type 포함)
+  const target = await getCategoryByName(targetCategoryName, owner, transactionType);
   if (target.error || !target.data) {
     return { success: false, error: '대상 카테고리를 찾을 수 없습니다.' };
   }
@@ -300,6 +311,9 @@ export async function mergeCategories(
 
     // 자기 자신으로 병합 방지
     if (source.data.name === targetCategoryName) continue;
+
+    // transaction_type이 다른 카테고리 병합 방지
+    if (source.data.transaction_type !== target.data.transaction_type) continue;
 
     // 거래 마이그레이션
     const migrationResult = await migrateTransactionsCategory(

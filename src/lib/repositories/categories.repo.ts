@@ -153,13 +153,19 @@ export async function getCategoryById(id: string): Promise<RepoResult<CategoryRe
  */
 export async function getCategoryByName(
   name: string,
-  owner?: Owner | null
+  owner?: Owner | null,
+  transactionType?: TransactionType
 ): Promise<RepoResult<CategoryRecord>> {
   try {
     let query = supabase
       .from('categories')
       .select('*')
       .eq('name', name);
+
+    // transaction_type 필터 (지출/소득 구분)
+    if (transactionType) {
+      query = query.eq('transaction_type', transactionType);
+    }
 
     if (owner === null || owner === undefined) {
       query = query.is('owner', null);

@@ -5,12 +5,14 @@
 
 'use client';
 
-import { useState } from 'react';
-import { ArrowLeft, RotateCcw, Loader2, Clock } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { ArrowLeft, RotateCcw, Loader2, Clock, ChevronDown, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CATEGORY_COLORS } from '@/components/transactions/TransactionRow';
+import { getBadgeColorClass } from '@/constants/colors';
 import { formatDate, formatDateTime } from '@/lib/utils/format';
+import { useCategories, type DynamicCategory } from '@/hooks/useCategories';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Category } from '@/types';
 import type {
   CategoryMapping,
@@ -26,6 +28,7 @@ export interface MappingDetailViewProps {
   isLoadingHistory: boolean;
   onRestore: (historyId: string) => Promise<void>;
   onDelete: () => void;
+  onCategoryChange?: (mappingId: string, newCategory: string) => void;
 }
 
 function formatAmount(amount: number): string {
@@ -40,9 +43,75 @@ export function MappingDetailView({
   isLoadingHistory,
   onRestore,
   onDelete,
+  onCategoryChange,
 }: MappingDetailViewProps) {
+  const queryClient = useQueryClient();
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
+  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
+  const [localCategory, setLocalCategory] = useState<string | null>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // 카테고리 목록 조회
+  const { data: categories = [] } = useCategories({ transactionType: 'expense' });
+
+  // 드롭다운 외부 클릭 시 닫기
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsCategoryDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // 현재 표시할 카테고리 (로컬 변경 또는 매핑 값)
+  const currentCategory = localCategory || categoryMapping?.category;
+
+  // 카테고리 변경 핸들러
+  const handleCategorySelect = async (newCategory: string) => {
+    if (!categoryMapping || newCategory === currentCategory) {
+      setIsCategoryDropdownOpen(false);
+      return;
+    }
+
+    setIsSavingCategory(true);
+    setLocalCategory(newCategory); // 즉시 UI 업데이트
+    setIsCategoryDropdownOpen(false);
+
+    try {
+      const res = await fetch('/api/mappings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'category',
+          id: categoryMapping.id,
+          category: newCategory,
+        }),
+      });
+
+      const data = await res.json();
+      if (!data.success) {
+        // 실패 시 롤백
+        setLocalCategory(null);
+        alert(`카테고리 변경 실패: ${data.error}`);
+        return;
+      }
+
+      // 성공 시 콜백 호출 및 쿼리 무효화
+      onCategoryChange?.(categoryMapping.id, newCategory);
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      window.dispatchEvent(new CustomEvent('mapping-changed'));
+    } catch (err) {
+      setLocalCategory(null);
+      alert('카테고리 변경 중 오류가 발생했습니다.');
+    } finally {
+      setIsSavingCategory(false);
+    }
+  };
 
   if (!categoryMapping && !merchantMapping) return null;
 
@@ -109,7 +178,7 @@ export function MappingDetailView({
             <span className="text-xs text-slate-400 w-14 shrink-0">카테고리</span>
             <div className="flex-1">
               {previousCategory && previousCategory !== '자동 분류' ? (
-                <Badge className={`${CATEGORY_COLORS[previousCategory as Category] || CATEGORY_COLORS['기타']} text-xs`}>
+                <Badge className={`${getBadgeColorClass(previousCategory as string)} text-xs`}>
                   {previousCategory}
                 </Badge>
               ) : (
@@ -117,11 +186,43 @@ export function MappingDetailView({
               )}
             </div>
             <span className="text-slate-300 shrink-0">→</span>
-            <div className="flex-1 text-right">
+            <div className="flex-1 text-right relative" ref={dropdownRef}>
               {categoryMapping ? (
-                <Badge className={`${CATEGORY_COLORS[categoryMapping.category] || CATEGORY_COLORS['기타']} text-xs`}>
-                  {categoryMapping.category}
-                </Badge>
+                <>
+                  <button
+                    onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
+                    disabled={isSavingCategory}
+                    className="inline-flex items-center gap-1 hover:opacity-80 transition-opacity disabled:opacity-50"
+                  >
+                    <Badge className={`${getBadgeColorClass(currentCategory || categoryMapping.category)} text-xs`}>
+                      {currentCategory || categoryMapping.category}
+                    </Badge>
+                    {isSavingCategory ? (
+                      <Loader2 className="w-3 h-3 animate-spin text-slate-400" />
+                    ) : (
+                      <ChevronDown className="w-3 h-3 text-slate-400" />
+                    )}
+                  </button>
+                  {/* 카테고리 드롭다운 */}
+                  {isCategoryDropdownOpen && (
+                    <div className="absolute right-0 top-full mt-1 z-50 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto min-w-[140px]">
+                      {categories.map((cat: DynamicCategory) => (
+                        <button
+                          key={cat.id}
+                          onClick={() => handleCategorySelect(cat.name)}
+                          className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50 flex items-center gap-2"
+                        >
+                          <Badge className={`${getBadgeColorClass(cat.name)} text-xs`}>
+                            {cat.name}
+                          </Badge>
+                          {cat.name === currentCategory && (
+                            <Check className="w-3.5 h-3.5 text-brand-primary ml-auto" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               ) : (
                 <span className="text-sm text-slate-400">변경 없음</span>
               )}

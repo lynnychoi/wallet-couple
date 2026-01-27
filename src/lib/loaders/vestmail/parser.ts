@@ -67,11 +67,9 @@ function parseAmount(amountStr: string): number {
 
 /**
  * 적요(summary)에서 이용처 이름 결정
+ * - 하드코딩 변환 없이 원본 데이터 유지 (사용자가 룰 엔진으로 직접 설정)
  */
 function getMerchantName(summary: string, description: string): string {
-  if (summary.toUpperCase().includes('CD')) {
-    return 'ATM 인출';
-  }
   return description || summary;
 }
 

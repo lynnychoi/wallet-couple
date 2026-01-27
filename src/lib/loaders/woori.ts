@@ -47,13 +47,9 @@ function parseDate(dateStr: string): string {
 
 /**
  * 적요(summary)에서 이용처 이름 결정
- * - CD 거래(ATM 인출)인 경우 "ATM 인출"로 표시
+ * - 하드코딩 변환 없이 원본 데이터 유지 (사용자가 룰 엔진으로 직접 설정)
  */
 function getMerchantName(summary: string, description: string): string {
-  // 적요에 "CD"가 포함되어 있으면 ATM 인출
-  if (summary.toUpperCase().includes('CD')) {
-    return 'ATM 인출';
-  }
   return description || summary;
 }
 
@@ -137,7 +133,7 @@ export class WooriParser implements Parser {
       const date = parseDate(dateTime);
       if (!date) continue;
 
-      // 이용처 결정 (CD 거래 → ATM 인출) - 기본 로직, 룰 엔진이 덮어쓸 수 있음
+      // 이용처 결정 (원본 유지, 룰 엔진으로 변환 가능)
       const merchant = getMerchantName(summary, description);
 
       // 입금 (소득)

@@ -67,6 +67,11 @@ function extractMainKeyword(merchantName: string): string {
     '주식회사', '유한회사', '한국', '대한', '코리아',
     '한국정보통신', '정보통신', '결제', '페이', '카드',
     '온라인', '오프라인', '전자', '상사',
+    // 간편결제 서비스 (실제 가맹점과 무관)
+    '네이버페이먼츠', '토스페이먼츠', '카카오페이먼츠', '페이먼츠',
+    '네이버페이', '토스페이', '카카오페이', '삼성페이', '애플페이', '페이코',
+    '네이버파이낸셜', '카카오파이낸셜', '토스파이낸셜', '파이낸셜',
+    '간편결제', '모바일결제', '스마트결제',
     // 지역명 (너무 많은 매칭 방지)
     '서울', '부산', '대전', '대구', '인천', '광주', '울산', '세종',
     '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'
@@ -89,6 +94,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const merchantName = searchParams.get('merchant');
     const excludeId = searchParams.get('exclude_id');
     const currentCategory = searchParams.get('current_category') as Category | null;
+    const transactionType = searchParams.get('transaction_type'); // 'expense' | 'income'
 
     if (!merchantName) {
       return NextResponse.json(
@@ -123,6 +129,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // 현재 카테고리와 같은 것만 (변경 대상)
     if (currentCategory) {
       query = query.eq('category', currentCategory);
+    }
+
+    // 거래 유형 필터 (지출은 지출끼리, 소득은 소득끼리)
+    if (transactionType) {
+      query = query.eq('transaction_type', transactionType);
     }
 
     const { data, error } = await query

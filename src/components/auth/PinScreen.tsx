@@ -56,68 +56,59 @@ export function PinScreen() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        {/* 로고/타이틀 영역 */}
-        <div className="text-center mb-12">
-          <div className="mb-4">
-            <div className="w-16 h-16 mx-auto bg-brand-primary rounded-2xl flex items-center justify-center">
-              <svg
-                className="w-8 h-8 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-                />
-              </svg>
-            </div>
-          </div>
-          <h1 className="text-2xl font-bold text-[#0F172A] mb-2">가계부에 접속하기</h1>
-          <p className="text-[#475569]">PIN 번호를 입력하세요</p>
-        </div>
+    <div className="min-h-screen relative overflow-hidden">
+      {/* 배경 이미지 */}
+      <div
+        className="absolute inset-0 bg-cover bg-no-repeat"
+        style={{
+          backgroundImage: 'url(/img_cover_baby.png)',
+          backgroundPosition: 'center top',
+          transform: 'translateY(-8%)'
+        }}
+      />
+      {/* 배경 오버레이 */}
+      <div className="absolute inset-0 bg-[#FDF6F0]/40" />
 
+      {/* 컨텐츠 */}
+      <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-4 pt-32">
         {/* PIN 입력 영역 */}
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E2E8F0] p-8">
-          <div
-            className={cn(
-              'flex justify-center mb-6',
-              isShaking && 'animate-shake'
+        <div className="w-full max-w-xs">
+          <div className="bg-white/50 backdrop-blur-md rounded-2xl shadow-lg border border-white/30 p-6">
+            <div
+              className={cn(
+                'flex justify-center',
+                isShaking && 'animate-shake'
+              )}
+            >
+              <PinInput
+                value={pinValue}
+                onChange={setPinValue}
+                onComplete={handlePinComplete}
+                error={!!error}
+                disabled={isLoading}
+              />
+            </div>
+
+            {/* 에러 메시지 */}
+            {error && (
+              <div className="text-center mt-4">
+                <p className="text-sm text-[#E57373] font-medium">{error}</p>
+              </div>
             )}
-          >
-            <PinInput
-              value={pinValue}
-              onChange={setPinValue}
-              onComplete={handlePinComplete}
-              error={!!error}
-              disabled={isLoading}
-            />
+
+            {/* 로딩 상태 */}
+            {isLoading && !error && (
+              <div className="text-center mt-4">
+                <p className="text-sm text-[#8B7B6B]">확인 중...</p>
+              </div>
+            )}
           </div>
 
-          {/* 에러 메시지 */}
-          {error && (
-            <div className="text-center">
-              <p className="text-sm text-[#FF5252] font-medium">{error}</p>
-            </div>
-          )}
-
-          {/* 로딩 상태 */}
-          {isLoading && !error && (
-            <div className="text-center">
-              <p className="text-sm text-[#94A3B8]">확인 중...</p>
-            </div>
-          )}
-        </div>
-
-        {/* 안내 메시지 */}
-        <div className="mt-8 text-center">
-          <p className="text-sm text-[#94A3B8]">
-            Terry & Lynn 가계부
-          </p>
+          {/* 타이틀 */}
+          <div className="mt-6 text-center">
+            <h1 className="text-xl font-bold text-[#5D4E42]">가계부</h1>
+            <p className="text-sm text-[#8B7B6B] mt-1">Terry & Lynn</p>
+          </div>
         </div>
       </div>
     </div>

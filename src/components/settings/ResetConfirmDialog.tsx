@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/dialog';
 import { useResetAllData } from '@/hooks/useFiles';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
+import { useAppContext } from '@/contexts/AppContext';
+import type { Owner } from '@/types';
 
 interface ResetConfirmDialogProps {
   open: boolean;
@@ -22,12 +24,27 @@ interface ResetConfirmDialogProps {
 }
 
 export function ResetConfirmDialog({ open, onOpenChange }: ResetConfirmDialogProps) {
+  const { currentUser, accountMode } = useAppContext();
+
   // 사용자 커스텀 설정 유지 여부 (카테고리 매핑, 이용처명 매핑 등)
   const [preserveCustomizations, setPreserveCustomizations] = useState(true);
+  // 다른 계정 데이터/설정 유지 여부 (couple 모드에서만 표시)
+  const [preserveOtherOwner, setPreserveOtherOwner] = useState(false);
+  // 에러 상태
+  const [error, setError] = useState<string | null>(null);
   const { mutate: resetAll, isPending: isResetting } = useResetAllData();
+
+  // 현재 사용자의 반대 owner 계산
+  const otherOwner: Owner | undefined =
+    accountMode === 'couple'
+      ? currentUser === 'husband'
+        ? 'wife'
+        : 'husband'
+      : undefined;
 
   const handleClose = useCallback(() => {
     onOpenChange(false);
+    setError(null);
   }, [onOpenChange]);
 
   useModalBackHandler({
@@ -37,12 +54,24 @@ export function ResetConfirmDialog({ open, onOpenChange }: ResetConfirmDialogPro
   });
 
   const handleResetConfirm = () => {
-    resetAll(preserveCustomizations, {
-      onSuccess: () => {
-        onOpenChange(false);
-        setPreserveCustomizations(true); // 초기화 후 기본값으로 복원
+    setError(null);
+    resetAll(
+      {
+        preserveCustomizations,
+        preserveOwner: preserveOtherOwner ? otherOwner : undefined,
       },
-    });
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          setPreserveCustomizations(true); // 초기화 후 기본값으로 복원
+          setPreserveOtherOwner(false);
+          setError(null);
+        },
+        onError: (err) => {
+          setError(err instanceof Error ? err.message : '초기화에 실패했습니다.');
+        },
+      }
+    );
   };
 
   return (
@@ -60,23 +89,46 @@ export function ResetConfirmDialog({ open, onOpenChange }: ResetConfirmDialogPro
             전체 초기화
           </h3>
           <p className="text-sm text-slate-500 mb-4">
-            모든 거래 내역과 업로드된 파일이
-            <span className="text-red-500 font-medium"> 영구적으로 삭제</span>됩니다.
-            <br />이 작업은 되돌릴 수 없습니다.
+            모든 거래/파일이<span className="text-red-500 font-medium"> 영구 삭제</span>되며 복구할 수 없습니다.
           </p>
 
-          {/* 사용자 설정 유지 체크박스 */}
-          <label className="flex items-center gap-2 mb-6 cursor-pointer self-start px-2">
-            <input
-              type="checkbox"
-              checked={preserveCustomizations}
-              onChange={(e) => setPreserveCustomizations(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
-            />
-            <span className="text-sm text-slate-600">
-              사용자 설정 유지 (이용처/카테고리 매핑 등)
-            </span>
-          </label>
+          {/* 옵션 체크박스들 */}
+          <div className="flex flex-col gap-3 mb-6 self-start px-2">
+            {/* 사용자 설정 유지 체크박스 */}
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={preserveCustomizations}
+                onChange={(e) => setPreserveCustomizations(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
+              />
+              <span className="text-sm text-slate-600">
+                사용자 설정 유지 (이용처/카테고리 매핑 등)
+              </span>
+            </label>
+
+            {/* 다른 계정 데이터 유지 체크박스 (couple 모드에서만) */}
+            {accountMode === 'couple' && otherOwner && (
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={preserveOtherOwner}
+                  onChange={(e) => setPreserveOtherOwner(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
+                />
+                <span className="text-sm text-slate-600">
+                  {otherOwner === 'wife' ? '아내' : '남편'} 데이터/설정 유지 ({otherOwner === 'wife' ? '남편' : '아내'} 데이터만 삭제)
+                </span>
+              </label>
+            )}
+          </div>
+
+          {/* 에러 메시지 */}
+          {error && (
+            <p className="text-sm text-red-500 mb-4 w-full text-left px-2">
+              {error}
+            </p>
+          )}
 
           <div className="flex gap-3 w-full">
             <button

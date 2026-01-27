@@ -6,11 +6,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Loader2, Check, X } from 'lucide-react';
+import { Loader2, Check, X, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useCreateCategory } from '@/hooks/useCategories';
 import { getColorPresets, type ColorPreset } from '@/constants/colors';
-import type { TransactionType } from '@/types';
+import type { TransactionType, Owner } from '@/types';
 
 interface QuickCreateCategoryPopupProps {
   /** 거래 유형 (지출/소득) */
@@ -19,15 +19,22 @@ interface QuickCreateCategoryPopupProps {
   onCreated: (categoryName: string) => void;
   /** 취소 콜백 */
   onCancel: () => void;
+  /** 소유자 (2인 계정에서 사용) */
+  owner?: Owner | null;
+  /** 이용처명 (카테고리 매핑용) */
+  merchantName?: string;
 }
 
 export function QuickCreateCategoryPopup({
   transactionType,
   onCreated,
   onCancel,
+  owner,
+  merchantName,
 }: QuickCreateCategoryPopupProps) {
   const [name, setName] = useState('');
   const [selectedPreset, setSelectedPreset] = useState<ColorPreset | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const { mutate: createCategory, isPending } = useCreateCategory();
   const colorPresets = getColorPresets(transactionType);
@@ -37,8 +44,10 @@ export function QuickCreateCategoryPopup({
     setSelectedPreset(colorPresets[0]);
   }, [colorPresets]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name.trim() || !selectedPreset) return;
+
+    setError(null);
 
     createCategory(
       {
@@ -47,10 +56,16 @@ export function QuickCreateCategoryPopup({
         chart_color: selectedPreset.color,
         badge_class: selectedPreset.badge,
         classification_type: 'manual',
+        owner: owner || undefined,
       },
       {
         onSuccess: () => {
+          // 카테고리 생성 성공 시 바로 콜백 호출
+          // 매핑 저장은 EditModal에서 "수정 완료" 시 처리됨
           onCreated(name.trim());
+        },
+        onError: (err) => {
+          setError(err.message || '카테고리 생성에 실패했습니다.');
         },
       }
     );
@@ -120,6 +135,14 @@ export function QuickCreateCategoryPopup({
             <span className={`px-2 py-0.5 text-xs rounded-full ${selectedPreset.badge}`}>
               {name}
             </span>
+          </div>
+        )}
+
+        {/* 에러 메시지 */}
+        {error && (
+          <div className="flex items-center gap-2 p-2 bg-red-50 rounded-lg text-red-600 text-sm">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 

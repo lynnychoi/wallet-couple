@@ -365,9 +365,9 @@ export const sourceColors: Record<string, string> = {
 
   // 상품권 (진한 슬레이트)
   온누리: 'bg-slate-200 text-slate-700',
-  성남사랑: 'bg-slate-200 text-slate-700',
+  성남: 'bg-slate-200 text-slate-700',
   온누리상품권: 'bg-slate-200 text-slate-700',
-  성남사랑상품권: 'bg-slate-200 text-slate-700',
+  성남상품권: 'bg-slate-200 text-slate-700',
 
   // 투자/기타 (연한 슬레이트)
   한국투자증권: 'bg-slate-50 text-slate-500',

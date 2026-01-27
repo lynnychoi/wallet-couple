@@ -56,6 +56,7 @@ const INCOME_CATEGORY_DESCRIPTIONS: Record<IncomeCategory, string> = {
   '정부/환급': '정부 지원금, 세금 환급, 연말정산 환급, 육아수당',
   '강연/자문': '강연료, 원고료, 인세, 컨설팅비, 자문료, 부업 수입',
   '금융소득': '이자, 배당금, 투자 수익, 예금 이자',
+  '부모님지원': '부모님이 주신 돈, 용돈, 가족 지원금, 부모님 송금',
   '기타소득': '중고 판매, 경품, 기타 수입',
 };
 
@@ -81,7 +82,8 @@ async function getDynamicCategories(type: 'expense' | 'income'): Promise<Categor
     if (!dynamicExpenseCategories) {
       const result = await fetchExpenseCategories(null, true);
       if (result.data) {
-        dynamicExpenseCategories = result.data.filter(c => c.classification_type === 'ai');
+        // manual 카테고리도 포함 (사용자가 추가한 카테고리)
+        dynamicExpenseCategories = result.data;
         lastCategoryFetchTime = now;
       }
     }
@@ -90,7 +92,8 @@ async function getDynamicCategories(type: 'expense' | 'income'): Promise<Categor
     if (!dynamicIncomeCategories) {
       const result = await fetchIncomeCategories(null, true);
       if (result.data) {
-        dynamicIncomeCategories = result.data.filter(c => c.classification_type === 'ai');
+        // manual 카테고리도 포함 (사용자가 추가한 카테고리)
+        dynamicIncomeCategories = result.data;
         lastCategoryFetchTime = now;
       }
     }

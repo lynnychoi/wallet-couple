@@ -237,7 +237,7 @@ describe('categories.service', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('이미 존재하는 카테고리명입니다.');
+      expect(result.error).toBe('이미 존재하는 카테고리명입니다. (소득/지출 무관)');
     });
   });
 
@@ -275,7 +275,7 @@ describe('categories.service', () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe('이미 존재하는 카테고리명입니다.');
+      expect(result.error).toBe('이미 존재하는 카테고리명입니다. (소득/지출 무관)');
     });
   });
 

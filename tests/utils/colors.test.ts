@@ -329,7 +329,7 @@ describe('colors utility', () => {
     });
 
     it('상품권 소스가 정의되어 있다', () => {
-      const voucherSources = ['온누리', '성남사랑', '온누리상품권', '성남사랑상품권'];
+      const voucherSources = ['온누리', '성남', '온누리상품권', '성남상품권'];
       voucherSources.forEach((source) => {
         expect(sourceColors[source]).toBeDefined();
       });

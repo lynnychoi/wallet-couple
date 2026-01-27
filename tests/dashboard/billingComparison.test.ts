@@ -16,9 +16,10 @@ describe('billingComparison transform', () => {
         month: '2024-08',
         usage_amount: 120000,
         billing_amount: 0,
+        income_amount: 3000000,
         cards: [
-          { source_type: '현대카드', usage_amount: 80000, billing_amount: 0 },
-          { source_type: '삼성카드', usage_amount: 40000, billing_amount: 25000 },
+          { source_type: '현대카드', usage_amount: 80000, billing_amount: 0, income_amount: 0 },
+          { source_type: '삼성카드', usage_amount: 40000, billing_amount: 25000, income_amount: 0 },
         ],
       },
     ];

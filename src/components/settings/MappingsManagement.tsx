@@ -313,7 +313,8 @@ export function MappingsManagement() {
 
   useEffect(() => {
     fetchMappings();
-  }, [fetchMappings]);
+    fetchUploadedFiles(); // 마운트 시 파일 목록도 조회
+  }, [fetchMappings, fetchUploadedFiles]);
 
   useEffect(() => {
     if (activeTab === 'upload') {
@@ -502,6 +503,18 @@ export function MappingsManagement() {
     })
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
+  // 카테고리 변경 핸들러
+  const handleCategoryChange = (mappingId: string, newCategory: string) => {
+    // 로컬 상태 업데이트
+    setCategoryMappings((prev) =>
+      prev.map((m) => (m.id === mappingId ? { ...m, category: newCategory } : m))
+    );
+    // 상세 뷰의 관련 매핑도 업데이트
+    if (relatedCategoryMapping?.id === mappingId) {
+      setRelatedCategoryMapping({ ...relatedCategoryMapping, category: newCategory });
+    }
+  };
+
   // 상세 뷰 모드일 때
   if (viewMode === 'detail') {
     return (
@@ -513,6 +526,7 @@ export function MappingsManagement() {
         isLoadingHistory={isLoadingHistory}
         onRestore={handleRestore}
         onDelete={() => selectedMapping && handleDelete(selectedMappingType, selectedMapping.id)}
+        onCategoryChange={handleCategoryChange}
       />
     );
   }
@@ -549,7 +563,7 @@ export function MappingsManagement() {
             }`}
           >
             <Ban className="w-4 h-4 shrink-0" />
-            무시패턴
+            무시패턴 ({ignorePatterns.length})
           </button>
           <button
             onClick={() => setActiveTab('upload')}

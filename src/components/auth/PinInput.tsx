@@ -150,7 +150,7 @@ export function PinInput({
           className={cn(
             // 기본 스타일
             'w-14 h-14 text-center text-2xl font-semibold rounded-lg border-2 transition-all',
-            'bg-white outline-none',
+            'bg-white/70 backdrop-blur-sm outline-none',
             // 포커스 상태
             focusedIndex === index && !error && 'border-brand-primary ring-4 ring-brand-primary/20',
             // 일반 상태

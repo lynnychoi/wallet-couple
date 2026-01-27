@@ -65,7 +65,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       source_type: sourceType,
       billing_month: billingMonth || undefined,
       transaction_count: 0,
-      billing_total: null, // 은행은 청구금액 없음
+      billing_total: undefined, // 은행은 청구금액 없음
     });
 
     if (fileResult.error || !fileResult.data) {

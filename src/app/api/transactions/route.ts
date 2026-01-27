@@ -68,10 +68,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // owner 검증
-    if (owner && owner !== 'husband' && owner !== 'wife') {
+    // owner 검증 (husband, wife, solo 허용)
+    if (owner && owner !== 'husband' && owner !== 'wife' && owner !== 'solo') {
       return NextResponse.json(
-        { success: false, error: 'owner는 husband 또는 wife여야 합니다.' },
+        { success: false, error: 'owner는 husband, wife, 또는 solo여야 합니다.' },
         { status: 400 }
       );
     }
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // 거래 내역 조회
     const params: TransactionQueryParams = {
       month,
-      sort: sort || 'date_desc',
+      sort: sort || 'date_asc',
       category: category || undefined,
       owner: owner || undefined,
       transactionType: transactionType || undefined,
@@ -151,10 +151,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // owner 검증
-    if (body.owner !== 'husband' && body.owner !== 'wife') {
+    // owner 검증 (husband, wife, solo 허용)
+    if (body.owner !== 'husband' && body.owner !== 'wife' && body.owner !== 'solo') {
       return NextResponse.json(
-        { success: false, error: 'owner는 husband 또는 wife여야 합니다.' },
+        { success: false, error: 'owner는 husband, wife, 또는 solo여야 합니다.' },
         { status: 400 }
       );
     }
@@ -167,6 +167,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       source_type: body.source_type,
       owner: body.owner,
       memo: body.memo,
+      transaction_type: body.transaction_type || 'expense',
     };
 
     // 단일 거래 생성 (ID 반환을 위해 직접 insert)

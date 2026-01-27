@@ -7,7 +7,7 @@
 
 'use client';
 
-import { useRef, useState, forwardRef, useImperativeHandle, useCallback } from 'react';
+import { useRef, useState, forwardRef, useImperativeHandle, useCallback, useEffect } from 'react';
 import { Upload, Loader2, CheckCircle2, AlertCircle, FileSpreadsheet, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Owner } from '@/types';
@@ -17,6 +17,7 @@ import { setLastUploadTimestamp } from './TransactionRow';
 import { getPasswordPattern, getSourceDisplayName } from '@/lib/upload/filePatterns';
 import { readUploadStream } from '@/lib/upload/streaming';
 import { clearTrendCache } from '@/lib/cache';
+import { isVestmail, injectCallbackScript, parseWooriHtmlTable } from '@/lib/loaders/vestmail';
 
 interface FileUploaderProps {
   owner: Owner;
@@ -113,6 +114,190 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
     setShowResultPopup(true);
   }, []);
 
+  // VestMail 브라우저 복호화 상태
+  const [isVestmailProcessing, setIsVestmailProcessing] = useState(false);
+  const [vestmailStage, setVestmailStage] = useState<'waiting' | 'parsing' | 'classifying' | 'saving'>('waiting');
+  const vestmailResolveRef = useRef<((result: { success: boolean; inserted?: number; duplicates?: number; fileId?: string; displayName?: string }) => void) | null>(null);
+  const vestmailBlobUrlRef = useRef<string | null>(null);
+
+  // VestMail 메시지 핸들러 ref (팝업 열 때 등록)
+  const vestmailMessageHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
+
+  /** VestMail 파일 브라우저 복호화 처리 */
+  const processVestmailFile = useCallback(async (file: File): Promise<{
+    success: boolean;
+    inserted?: number;
+    duplicates?: number;
+    fileId?: string;
+    displayName?: string;
+  }> => {
+    const html = await file.text();
+
+    // 콜백 스크립트 주입
+    const origin = window.location.origin;
+    console.log('[VestMail] origin:', origin);
+    const modifiedHtml = injectCallbackScript(html, origin);
+
+    // Blob URL 생성
+    const blob = new Blob([modifiedHtml], { type: 'text/html' });
+    const blobUrl = URL.createObjectURL(blob);
+    vestmailBlobUrlRef.current = blobUrl;
+
+    return new Promise((resolve) => {
+      let resolved = false;
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let checkClosedIntervalId: ReturnType<typeof setInterval> | null = null;
+
+      const cleanup = () => {
+        if (timeoutId) clearTimeout(timeoutId);
+        if (checkClosedIntervalId) clearInterval(checkClosedIntervalId);
+        if (vestmailBlobUrlRef.current) {
+          URL.revokeObjectURL(vestmailBlobUrlRef.current);
+          vestmailBlobUrlRef.current = null;
+        }
+        // 메시지 리스너 제거
+        if (vestmailMessageHandlerRef.current) {
+          window.removeEventListener('message', vestmailMessageHandlerRef.current);
+          vestmailMessageHandlerRef.current = null;
+        }
+        vestmailResolveRef.current = null;
+        setIsVestmailProcessing(false);
+        setVestmailStage('waiting');
+      };
+
+      const finishWithResult = (result: { success: boolean; inserted?: number; duplicates?: number; fileId?: string; displayName?: string }) => {
+        if (resolved) return;
+        resolved = true;
+        cleanup();
+        resolve(result);
+      };
+
+      vestmailResolveRef.current = finishWithResult;
+
+      // 메시지 핸들러 - 팝업 열기 직전에 등록
+      const handleMessage = async (event: MessageEvent) => {
+        console.log('[VestMail] 메시지 수신:', event.data?.type);
+
+        if (event.data?.type !== 'VESTMAIL_DECRYPTED') return;
+        if (resolved) return;
+
+        // 메시지를 받았으므로 팝업 닫힘 체크 중단
+        if (checkClosedIntervalId) {
+          clearInterval(checkClosedIntervalId);
+          checkClosedIntervalId = null;
+        }
+
+        console.log('[VestMail] VESTMAIL_DECRYPTED 수신됨');
+
+        const decryptedHtml = event.data.html;
+        if (!decryptedHtml || typeof decryptedHtml !== 'string') {
+          console.error('[VestMail] HTML 데이터 없음');
+          finishWithResult({ success: false });
+          return;
+        }
+
+        console.log('[VestMail] HTML 길이:', decryptedHtml.length);
+
+        try {
+          // 복호화된 HTML 파싱
+          setVestmailStage('parsing');
+          console.log('[VestMail] 파싱 시작...');
+          const { transactions, totalAmount } = parseWooriHtmlTable(decryptedHtml);
+          console.log('[VestMail] 파싱 결과: 거래', transactions.length, '건, 총액', totalAmount);
+
+          if (transactions.length === 0) {
+            console.error('[VestMail] 거래 내역 0건 - 파싱 실패');
+            finishWithResult({ success: false });
+            return;
+          }
+
+          // 서버로 전송 (AI 분류 포함)
+          setVestmailStage('classifying');
+          console.log('[VestMail] AI 분류 및 저장 시작...');
+          const response = await fetch('/api/upload-vestmail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              transactions,
+              owner,
+              fileName: file.name,
+              totalAmount,
+            }),
+          });
+
+          const result = await response.json();
+          console.log('[VestMail] 서버 응답:', result);
+
+          if (result.success) {
+            if (result.fileId) {
+              createdFileIdsRef.current.push(result.fileId);
+              fileInfoRef.current[result.fileId] = {
+                displayName: result.displayName,
+                sourceType: result.sourceType,
+              };
+            }
+            finishWithResult({
+              success: true,
+              inserted: result.inserted,
+              duplicates: result.duplicates,
+              fileId: result.fileId,
+              displayName: result.displayName,
+            });
+          } else {
+            console.error('[VestMail] 서버 오류:', result.error);
+            finishWithResult({ success: false });
+          }
+        } catch (error) {
+          console.error('[VestMail] 처리 오류:', error);
+          finishWithResult({ success: false });
+        }
+      };
+
+      // 메시지 리스너 등록
+      vestmailMessageHandlerRef.current = handleMessage;
+      window.addEventListener('message', handleMessage);
+      console.log('[VestMail] 메시지 리스너 등록됨');
+
+      // 새 창에서 열기
+      const popup = window.open(blobUrl, '_blank');
+      console.log('[VestMail] 팝업 열림:', !!popup);
+
+      if (!popup) {
+        // 팝업 차단
+        finishWithResult({ success: false });
+        return;
+      }
+
+      setIsVestmailProcessing(true);
+
+      // 팝업 창이 닫혔는지 주기적으로 확인
+      checkClosedIntervalId = setInterval(() => {
+        if (popup.closed && !resolved) {
+          console.log('[VestMail] 팝업 닫힘 감지');
+          finishWithResult({ success: false });
+        }
+      }, 1000);
+
+      // 타임아웃 (5분)
+      timeoutId = setTimeout(() => {
+        if (!resolved) {
+          console.log('[VestMail] 타임아웃');
+          finishWithResult({ success: false });
+        }
+      }, 5 * 60 * 1000);
+    });
+  }, [owner]);
+
+  /** HTML 파일이 VestMail인지 확인 */
+  const checkIsVestmail = useCallback(async (file: File): Promise<boolean> => {
+    const ext = file.name.toLowerCase();
+    if (!ext.endsWith('.html') && !ext.endsWith('.htm')) {
+      return false;
+    }
+    const text = await file.text();
+    return isVestmail(text);
+  }, []);
+
   /** 업로드 취소 및 롤백 */
   const handleCancel = async () => {
     setIsCancelling(true);
@@ -121,6 +306,16 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
+
+    // VestMail 처리 중단
+    if (vestmailResolveRef.current) {
+      vestmailResolveRef.current({ success: false });
+    }
+    if (vestmailBlobUrlRef.current) {
+      URL.revokeObjectURL(vestmailBlobUrlRef.current);
+      vestmailBlobUrlRef.current = null;
+    }
+    setIsVestmailProcessing(false);
 
     // 생성된 파일들 롤백
     if (createdFileIdsRef.current.length > 0) {
@@ -274,6 +469,18 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
               passwordErrorCode = data.error_code;
               throw new Error('password_required');
             }
+            // VestMail 브라우저 복호화 필요 에러 - 더 친절한 메시지 표시
+            if (data.error_code === 'VESTMAIL_BROWSER_REQUIRED') {
+              setFileProgresses((prev) =>
+                prev.map((p, idx) =>
+                  idx === fileIndex
+                    ? { ...p, status: 'error', error: '우리은행 보안메일은 브라우저에서 복호화가 필요합니다. HTML 파일을 다시 업로드해주세요.', error_code: data.error_code }
+                    : p
+                )
+              );
+              streamFailure = true;
+              throw new Error('stream_error');
+            }
             setFileProgresses((prev) =>
               prev.map((p, idx) =>
                 idx === fileIndex
@@ -361,6 +568,64 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       const file = fileArray[fileIndex];
       setCurrentIndex(fileIndex);
 
+      // VestMail HTML 파일인지 확인
+      const isVestmailFile = await checkIsVestmail(file);
+
+      if (isVestmailFile) {
+        // VestMail 브라우저 복호화 플로우
+        setFileProgresses((prev) =>
+          prev.map((p, idx) =>
+            idx === fileIndex
+              ? { ...p, displayName: '우리은행 보안메일', status: 'uploading' }
+              : p
+          )
+        );
+
+        const vestmailResult = await processVestmailFile(file);
+
+        if (vestmailResult.success) {
+          const inserted = vestmailResult.inserted || 0;
+          const duplicates = vestmailResult.duplicates || 0;
+          totalInserted += inserted;
+          totalDuplicates += duplicates;
+
+          if (inserted > 0) {
+            successFileCount++;
+          } else {
+            duplicateFileCount++;
+          }
+
+          setFileProgresses((prev) =>
+            prev.map((p, idx) =>
+              idx === fileIndex
+                ? {
+                    ...p,
+                    status: 'completed',
+                    displayName: vestmailResult.displayName || '우리은행 보안메일',
+                    result: {
+                      sourceType: '우리은행',
+                      inserted,
+                      duplicates,
+                      fileId: vestmailResult.fileId,
+                    },
+                  }
+                : p
+            )
+          );
+        } else {
+          hasError = true;
+          setFileProgresses((prev) =>
+            prev.map((p, idx) =>
+              idx === fileIndex
+                ? { ...p, status: 'error', error: '복호화가 취소되었거나 팝업이 차단되었습니다.' }
+                : p
+            )
+          );
+        }
+        continue; // 다음 파일로
+      }
+
+      // 일반 파일 처리
       // 저장된 비밀번호 확인
       let password = getSavedPasswordForFile(file.name);
       const filePattern = getPasswordPattern(file.name);
@@ -678,6 +943,23 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
 
   /** 상태별 텍스트 */
   const getStatusText = (file: FileProgress) => {
+    // VestMail 처리 중인 경우 단계별 메시지 표시
+    if (isVestmailProcessing && file.status === 'uploading' &&
+        file.displayName?.includes('보안메일')) {
+      switch (vestmailStage) {
+        case 'waiting':
+          return '새 탭에서 비밀번호 입력 후 "데이터 가져오기" 버튼을 클릭하세요';
+        case 'parsing':
+          return '데이터 파싱 중...';
+        case 'classifying':
+          return 'AI 카테고리 분석 중...';
+        case 'saving':
+          return '저장 중...';
+        default:
+          return '처리 중...';
+      }
+    }
+
     switch (file.status) {
       case 'uploading':
         return '업로드 중...';
@@ -712,7 +994,7 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       <input
         ref={fileInputRef}
         type="file"
-        accept=".xls,.xlsx,.csv"
+        accept=".xls,.xlsx,.csv,.html,.htm"
         multiple
         onChange={handleFileChange}
         className="hidden"

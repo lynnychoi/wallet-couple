@@ -29,7 +29,7 @@ const COLUMNS = {
 const IDENTIFY_KEYWORDS = ['거래일시', '사용처', '거래금액'];
 
 export class SeongnamParser implements Parser {
-  sourceType = '성남사랑' as const;
+  sourceType = '성남' as const;
 
   /**
    * 성남사랑상품권 파일인지 확인

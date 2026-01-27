@@ -6,6 +6,7 @@
 
 import { supabase } from '@/lib/supabase/client';
 import { CUSTOMIZATION_CONFIGS, type CustomizationConfig } from './registry';
+import type { Owner } from '@/types';
 
 /** 각 커스텀 설정의 개수 정보 */
 export interface CustomizationCounts {
@@ -108,4 +109,51 @@ export async function deleteAllCustomizations(): Promise<DeleteCustomizationsRes
 export async function hasAnyCustomizations(): Promise<boolean> {
   const total = await getTotalCustomizationCount();
   return total > 0;
+}
+
+/**
+ * 특정 Owner를 제외한 커스텀 설정 삭제
+ *
+ * preserveOwner가 아닌 owner의 매핑만 삭제합니다.
+ * owner가 null인 항목(공유 매핑)도 삭제됩니다.
+ *
+ * @param preserveOwner - 유지할 owner (이 owner의 데이터는 보존)
+ */
+export async function deleteCustomizationsByOwner(
+  preserveOwner: Owner
+): Promise<DeleteCustomizationsResult> {
+  const deleted: CustomizationCounts = {};
+  const errors: string[] = [];
+
+  for (const config of CUSTOMIZATION_CONFIGS) {
+    try {
+      // 먼저 삭제할 개수 확인 (preserveOwner가 아닌 것들)
+      const { count: beforeCount } = await supabase
+        .from(config.tableName)
+        .select('*', { count: 'exact', head: true })
+        .neq('owner', preserveOwner);
+
+      // preserveOwner가 아닌 모든 항목 삭제
+      const { error } = await supabase
+        .from(config.tableName)
+        .delete()
+        .neq('owner', preserveOwner);
+
+      if (error) {
+        errors.push(`${config.displayName} 삭제 실패: ${error.message}`);
+        deleted[config.tableName] = 0;
+      } else {
+        deleted[config.tableName] = beforeCount || 0;
+      }
+    } catch (err) {
+      errors.push(`${config.displayName} 삭제 중 오류: ${String(err)}`);
+      deleted[config.tableName] = 0;
+    }
+  }
+
+  return {
+    success: errors.length === 0,
+    deleted,
+    errors,
+  };
 }

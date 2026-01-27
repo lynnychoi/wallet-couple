@@ -60,6 +60,7 @@ export function DeleteConfirmModal({
         const params = new URLSearchParams({
           merchant: transaction.merchant_name,
           exclude_id: transaction.id,
+          transaction_type: transaction.transaction_type, // 지출은 지출끼리, 소득은 소득끼리
         });
 
         const res = await fetch(`/api/transactions/similar?${params}`);
@@ -82,36 +83,59 @@ export function DeleteConfirmModal({
   }, [open, transaction, initialAddToIgnore]);
 
   // 삭제 실행
-  const handleDelete = useCallback(() => {
+  const handleDelete = useCallback(async () => {
     if (!transaction) return;
 
     const idsToDelete = [transaction.id, ...Array.from(selectedIds)];
 
-    // 무시패턴 등록
-    if (addToIgnore && pattern) {
-      addIgnorePattern({
-        pattern: pattern,
-        pattern_type: 'merchant',
-        description: `${transaction.merchant_name} 삭제 시 등록`,
-        owner: transaction.owner,
-      });
-    }
+    const executeDelete = () => {
+      // 일괄 삭제 또는 단일 삭제
+      if (idsToDelete.length > 1) {
+        bulkDelete(idsToDelete, {
+          onSuccess: () => {
+            onDeleted?.();
+            onOpenChange(false);
+          },
+          onError: (err) => {
+            console.error('일괄 삭제 실패:', err);
+          },
+        });
+      } else {
+        deleteTransaction(transaction.id, {
+          onSuccess: () => {
+            onDeleted?.();
+            onOpenChange(false);
+          },
+          onError: (err) => {
+            console.error('삭제 실패:', err);
+          },
+        });
+      }
+    };
 
-    // 일괄 삭제 또는 단일 삭제
-    if (idsToDelete.length > 1) {
-      bulkDelete(idsToDelete, {
-        onSuccess: () => {
-          onDeleted?.();
-          onOpenChange(false);
+    // 무시패턴 등록 (완료 대기 후 삭제 실행)
+    if (addToIgnore && pattern) {
+      addIgnorePattern(
+        {
+          pattern: pattern,
+          pattern_type: 'merchant',
+          description: `${transaction.merchant_name} 삭제 시 등록`,
+          owner: transaction.owner,
         },
-      });
+        {
+          onSuccess: () => {
+            executeDelete();
+          },
+          onError: (err) => {
+            console.error('무시패턴 등록 실패:', err);
+            // 무시패턴 등록 실패해도 삭제는 진행
+            executeDelete();
+          },
+        }
+      );
     } else {
-      deleteTransaction(transaction.id, {
-        onSuccess: () => {
-          onDeleted?.();
-          onOpenChange(false);
-        },
-      });
+      // 무시패턴 등록 없이 바로 삭제
+      executeDelete();
     }
   }, [transaction, selectedIds, addToIgnore, pattern, addIgnorePattern, bulkDelete, deleteTransaction, onDeleted, onOpenChange]);
 
