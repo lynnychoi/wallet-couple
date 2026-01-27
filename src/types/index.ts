@@ -21,7 +21,7 @@ export const EXPENSE_CATEGORY_SET_A = [
 /** 지출 카테고리 Set B: 사용자 수동 변경 전용 */
 export const EXPENSE_CATEGORY_SET_B = [
   '여행',
-  '부모님',
+  '부모님지출',
   '친구/동료',
   '경조사/선물',
   '가전/가구',
@@ -35,6 +35,7 @@ export const INCOME_CATEGORIES = [
   '정부/환급',
   '강연/자문',
   '금융소득',
+  '부모님지원',
   '기타소득',
 ] as const;
 
@@ -102,7 +103,7 @@ export type SourceType =
   | 'KB국민카드'
   | '토스뱅크'
   | '온누리'
-  | '성남사랑'
+  | '성남'
   | '우리은행'
   | '한국투자증권'
   | '직접입력'
@@ -223,7 +224,7 @@ export interface MonthlyAggregate {
 export type ActionType = 'create' | 'update' | 'delete' | 'upload' | 'bulk_update' | 'bulk_delete';
 
 /** 엔티티 타입 */
-export type EntityType = 'transaction' | 'file' | 'transactions';
+export type EntityType = 'transaction' | 'file' | 'transactions' | 'mapping';
 
 /** 액션 히스토리 */
 export interface ActionHistory {
@@ -259,7 +260,7 @@ export const ALL_SOURCE_TYPES: SourceType[] = [
   'KB국민카드',
   '토스뱅크',
   '온누리',
-  '성남사랑',
+  '성남',
   '우리은행',
   '한국투자증권',
   '직접입력',

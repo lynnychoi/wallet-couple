@@ -114,29 +114,39 @@ export async function getMerchantMappingById(id: string) {
 }
 
 export async function updateCategoryMapping(id: string, category: Category) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('category_mappings')
     .update({ category, source: 'manual' })
-    .eq('id', id);
+    .eq('id', id)
+    .select()
+    .single();
 
   if (error) {
+    if (error.code === 'PGRST116') {
+      return { data: null, error: '매핑을 찾을 수 없습니다.' };
+    }
     return { data: null, error: error.message };
   }
 
-  return { data: true, error: null };
+  return { data: data as CategoryMapping, error: null };
 }
 
 export async function updateMerchantMapping(id: string, preferredName: string) {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('merchant_name_mappings')
     .update({ preferred_name: preferredName })
-    .eq('id', id);
+    .eq('id', id)
+    .select()
+    .single();
 
   if (error) {
+    if (error.code === 'PGRST116') {
+      return { data: null, error: '매핑을 찾을 수 없습니다.' };
+    }
     return { data: null, error: error.message };
   }
 
-  return { data: true, error: null };
+  return { data: data as MerchantNameMapping, error: null };
 }
 
 /**

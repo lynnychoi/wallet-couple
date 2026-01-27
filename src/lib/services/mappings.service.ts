@@ -54,19 +54,24 @@ export async function saveCategoryMapping(merchantName: string, category: Catego
 export async function updateCategoryMappingWithHistory(
   id: string,
   category: Category
-): Promise<{ error: string | null }> {
+): Promise<{ error: string | null; updated: boolean }> {
   const prev = await getCategoryMappingById(id);
   if (prev.error) {
-    return { error: prev.error };
+    return { error: prev.error, updated: false };
+  }
+
+  const prevData = prev.data;
+  // 같은 값으로 변경 시 업데이트 생략
+  if (prevData && prevData.category === category) {
+    return { error: null, updated: false };
   }
 
   const updateResult = await updateCategoryMapping(id, category);
   if (updateResult.error) {
-    return { error: updateResult.error };
+    return { error: updateResult.error, updated: false };
   }
 
-  const prevData = prev.data;
-  if (prevData && prevData.category !== category) {
+  if (prevData) {
     await createMappingHistory({
       action_type: 'update',
       entity_type: 'mapping',
@@ -77,25 +82,30 @@ export async function updateCategoryMappingWithHistory(
     });
   }
 
-  return { error: null };
+  return { error: null, updated: true };
 }
 
 export async function updateMerchantMappingWithHistory(
   id: string,
   preferredName: string
-): Promise<{ error: string | null }> {
+): Promise<{ error: string | null; updated: boolean }> {
   const prev = await getMerchantMappingById(id);
   if (prev.error) {
-    return { error: prev.error };
+    return { error: prev.error, updated: false };
+  }
+
+  const prevData = prev.data;
+  // 같은 값으로 변경 시 업데이트 생략
+  if (prevData && prevData.preferred_name === preferredName) {
+    return { error: null, updated: false };
   }
 
   const updateResult = await updateMerchantMapping(id, preferredName);
   if (updateResult.error) {
-    return { error: updateResult.error };
+    return { error: updateResult.error, updated: false };
   }
 
-  const prevData = prev.data;
-  if (prevData && prevData.preferred_name !== preferredName) {
+  if (prevData) {
     await createMappingHistory({
       action_type: 'update',
       entity_type: 'mapping',
@@ -106,7 +116,7 @@ export async function updateMerchantMappingWithHistory(
     });
   }
 
-  return { error: null };
+  return { error: null, updated: true };
 }
 
 /**
