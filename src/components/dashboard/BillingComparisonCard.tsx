@@ -68,10 +68,10 @@ export function BillingComparisonCard({ months = 12 }: BillingComparisonCardProp
       <CardContent>
         {/* 테이블 헤더 - 만원 단위 */}
         <div className="flex items-center px-3 py-2 border-b border-slate-200 text-xs text-slate-500 font-medium">
-          <span className="w-16 text-right">기간</span>
-          <span className="w-16 text-right">소득</span>
-          <span className="w-24 text-right">이용(청구)</span>
-          <span className="w-16 text-right">손익</span>
+          <span className="flex-[2] text-right">기간</span>
+          <span className="flex-[2] text-right">소득</span>
+          <span className="flex-[3] text-right">이용(청구)</span>
+          <span className="flex-[2] text-right">손익</span>
         </div>
 
         <div className="space-y-1 mt-1">
@@ -118,7 +118,7 @@ function MonthRow({ data, isExpanded, onToggle }: MonthRowProps) {
         className="w-full flex items-center px-3 py-3 hover:bg-slate-50 transition-colors"
       >
         {/* 기간 */}
-        <div className="flex items-center justify-end gap-1 w-16">
+        <div className="flex items-center justify-end gap-1 flex-[2]">
           {isExpanded ? (
             <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           ) : (
@@ -128,11 +128,11 @@ function MonthRow({ data, isExpanded, onToggle }: MonthRowProps) {
         </div>
 
         {/* 소득 (만원 단위) */}
-        <span className="text-sm text-slate-700 w-16 text-right">
+        <span className="text-sm text-slate-700 flex-[2] text-right">
           {data.income_amount > 0 ? formatManwonNumber(data.income_amount) : '-'}
         </span>
         {/* 이용(청구) 합친 칼럼 */}
-        <span className="text-sm text-slate-700 w-24 text-right">
+        <span className="text-sm text-slate-700 flex-[3] text-right">
           {formatManwonNumber(data.usage_amount)}
           <span className="text-slate-400">
             ({data.hasBilling ? formatManwonNumber(data.billing_amount) : '-'})
@@ -140,7 +140,7 @@ function MonthRow({ data, isExpanded, onToggle }: MonthRowProps) {
         </span>
         {/* 손익 (소득 - 이용) */}
         <span
-          className="text-sm w-16 text-right font-medium"
+          className="text-sm flex-[2] text-right font-medium"
           style={{ color: balanceColor }}
         >
           {balance >= 0 ? '+' : ''}{formatManwonNumber(balance)}
@@ -158,18 +158,18 @@ function MonthRow({ data, isExpanded, onToggle }: MonthRowProps) {
                 key={card.source_type}
                 className="flex items-center py-1.5 text-xs"
               >
-                <span className="text-slate-600 w-16 text-right truncate">{card.source_type}</span>
-                <span className="text-slate-600 w-16 text-right">
+                <span className="text-slate-600 flex-[2] text-right truncate">{card.source_type}</span>
+                <span className="text-slate-600 flex-[2] text-right">
                   {card.income_amount > 0 ? formatManwonNumber(card.income_amount) : '-'}
                 </span>
-                <span className="text-slate-600 w-24 text-right">
+                <span className="text-slate-600 flex-[3] text-right">
                   {formatManwonNumber(card.usage_amount)}
                   <span className="text-slate-400">
                     ({card.hasBilling ? formatManwonNumber(card.billing_amount) : '-'})
                   </span>
                 </span>
                 <span
-                  className="w-16 text-right font-medium"
+                  className="flex-[2] text-right font-medium"
                   style={{ color: cardBalanceColor }}
                 >
                   {cardBalance >= 0 ? '+' : ''}{formatManwonNumber(cardBalance)}
