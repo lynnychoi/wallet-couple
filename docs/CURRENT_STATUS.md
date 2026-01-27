@@ -1,12 +1,12 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-01-27
+마지막 업데이트: 2026-01-28
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** 서버 사이드 정렬 및 UI 개선 완료
-- **안정성:** TypeScript 타입 체크 통과, 318개 테스트 통과
+- **현재 단계:** 우리은행 PDF 로더 추가
+- **안정성:** TypeScript 타입 체크 통과, 357개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -26,6 +26,7 @@
 - ✅ 삭제/수정 모달 UI 통합
 - ✅ **서버 사이드 정렬** ✔️ 완료 (2026-01-27)
 - ✅ **월별 청구금액 카드 UI 개선** ✔️ 완료 (2026-01-27)
+- ✅ **우리은행 PDF 로더** ✔️ 완료 (2026-01-28)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
@@ -34,6 +35,30 @@
 - ✅ 클린 아키텍처 (Services → Repositories → Supabase)
 
 ## 3. What Is ACTIVE (지금 작업 중)
+
+### 최근 완료 (2026-01-28)
+
+#### 패턴 매핑 관리 재설계
+- ✅ **문제**: 카테고리 변경 매핑 0건 표시, 이용처명 변경 일부만 저장, owner 구분 실패
+- ✅ **근본 원인**:
+  - DB 스키마: `original_pattern` UNIQUE 제약에 owner 미포함
+  - API: PATCH/DELETE 요청 시 owner 미전달
+- ✅ **해결**:
+  1. `20260129_fix_mapping_unique_constraints.sql`: 복합 UNIQUE 인덱스 추가
+     - `merchant_name_mappings`: (original_pattern, COALESCE(owner, '__shared__'))
+     - `category_mappings`: (pattern, COALESCE(owner, '__shared__'))
+  2. `transactions/[id]/route.ts`: onConflict 복합키 수정
+  3. `MappingDetailView.tsx`: owner prop 추가, PATCH 요청 시 owner 전달
+  4. `MappingsManagement.tsx`: DELETE 요청 시 owner 전달, owner prop 전달
+  5. `mappings/route.ts`: UpdateMappingRequest에 owner 추가
+- ⚠️ **마이그레이션 필요**: `supabase db push` 또는 Supabase 대시보드에서 SQL 실행 필요
+
+#### 우리은행 PDF 거래내역 로더 추가
+- ✅ pdf-parse 라이브러리 추가 (pdfjs-dist 기반)
+- ✅ `woori-pdf.ts`: PDF 텍스트에서 거래 내역 파싱
+- ✅ `index.ts`: PDF 파일 감지 및 라우팅 로직 추가
+- ✅ 소득/지출 자동 구분 (입금/출금 금액 기반)
+- ✅ 테스트: 168건 파싱 성공 (35건 소득, 133건 지출)
 
 ### 최근 완료 (2026-01-27 저녁)
 
@@ -88,8 +113,8 @@
 ## 4. 테스트 현황
 
 ```
-Test Files  32 passed (32)
-Tests       318 passed (318)
+Test Files  33 passed (33)
+Tests       357 passed (357)
 Duration    ~11s
 ```
 
@@ -118,13 +143,15 @@ npm run test:run         # 테스트 실행
 npx tsc --noEmit         # 타입 체크
 ```
 
-### 주요 신규/수정 파일 (2026-01-27)
+### 주요 신규/수정 파일 (2026-01-28)
 ```
-src/hooks/useTransactions.ts                       # useInfiniteTransactions sort 옵션
-src/components/transactions/TransactionList.tsx    # 서버 사이드 정렬 적용
-src/components/transactions/TransactionPageContent.tsx # 정렬 상태 관리
-src/components/dashboard/HouseholdDashboardContent.tsx # monthCountForPeriod 증가
-src/components/dashboard/BillingComparisonCard.tsx # UI 개선 (손익, 반응형)
+supabase/migrations/20260129_fix_mapping_unique_constraints.sql  # 신규 - 복합 UNIQUE 인덱스
+src/app/api/transactions/[id]/route.ts     # onConflict 복합키 수정
+src/components/settings/MappingDetailView.tsx   # owner prop 추가
+src/components/settings/MappingsManagement.tsx  # DELETE/상세뷰에 owner 추가
+src/app/api/mappings/route.ts              # owner 지원 추가
+src/lib/loaders/woori-pdf.ts   # 신규 - 우리은행 PDF 파서
+src/lib/loaders/index.ts       # PDF 처리 로직 추가
 ```
 
 ---

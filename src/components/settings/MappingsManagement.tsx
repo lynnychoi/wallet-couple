@@ -362,7 +362,7 @@ export function MappingsManagement() {
     }
     try {
       setDeletingId(id);
-      const res = await fetch(`/api/mappings?type=${type}&id=${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/mappings?type=${type}&id=${id}&owner=${currentUser}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         if (type === 'category') {
@@ -529,6 +529,7 @@ export function MappingsManagement() {
         onRestore={handleRestore}
         onDelete={() => selectedMapping && handleDelete(selectedMappingType, selectedMapping.id)}
         onCategoryChange={handleCategoryChange}
+        owner={currentUser}
       />
     );
   }

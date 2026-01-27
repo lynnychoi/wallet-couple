@@ -13,7 +13,7 @@ import { getBadgeColorClass } from '@/constants/colors';
 import { formatDate, formatDateTime } from '@/lib/utils/format';
 import { useCategories, type DynamicCategory } from '@/hooks/useCategories';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Category } from '@/types';
+import type { Category, Owner } from '@/types';
 import type {
   CategoryMapping,
   MerchantNameMapping,
@@ -29,6 +29,7 @@ export interface MappingDetailViewProps {
   onRestore: (historyId: string) => Promise<void>;
   onDelete: () => void;
   onCategoryChange?: (mappingId: string, newCategory: string) => void;
+  owner?: Owner;
 }
 
 function formatAmount(amount: number): string {
@@ -44,6 +45,7 @@ export function MappingDetailView({
   onRestore,
   onDelete,
   onCategoryChange,
+  owner,
 }: MappingDetailViewProps) {
   const queryClient = useQueryClient();
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -89,6 +91,7 @@ export function MappingDetailView({
           type: 'category',
           id: categoryMapping.id,
           category: newCategory,
+          owner: owner,
         }),
       });
 

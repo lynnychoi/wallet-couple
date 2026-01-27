@@ -98,6 +98,8 @@ interface UpdateMappingRequest {
   category?: Category;
   // 이용처명 매핑 업데이트
   preferredName?: string;
+  // 소유자 (owner 검증용)
+  owner?: Owner;
 }
 
 /**

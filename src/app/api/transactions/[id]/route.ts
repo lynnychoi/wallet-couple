@@ -214,7 +214,7 @@ export async function PATCH(
                 owner: previousData.owner,
                 match_count: 1,
               },
-              { onConflict: 'original_pattern' }
+              { onConflict: 'original_pattern,owner' }
             );
         } catch (mappingError) {
           console.error('이용처명 매핑 저장 실패:', mappingError);
