@@ -7,6 +7,9 @@ import {
 } from '@/lib/repositories/billing.repo';
 import type { Owner } from '@/types';
 
+/** 이용금액 = 청구금액인 소스 타입 (상품권 등 선불형) */
+const VOUCHER_SOURCE_TYPES = ['온누리상품권', '성남사랑상품권'];
+
 export interface CardBilling {
   source_type: string;
   usage_amount: number;
@@ -105,8 +108,11 @@ export async function getBillingComparison(monthCount: number, owner?: Owner): P
 
     for (const cardType of allCardTypes) {
       const usage = usageByCard[cardType] || 0;
-      const billing = billingByCard[cardType] || 0;
       const income = incomeByCard[cardType] || 0;
+
+      // 상품권은 이용금액 = 청구금액 (선불형이므로)
+      const isVoucher = VOUCHER_SOURCE_TYPES.includes(cardType);
+      const billing = isVoucher ? usage : (billingByCard[cardType] || 0);
 
       cards.push({
         source_type: cardType,
