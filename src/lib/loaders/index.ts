@@ -20,6 +20,7 @@ import { ManualEntryParser } from './manual';
 import { OnnuriParser } from './onnuri';
 import { SeongnamParser } from './seongnam';
 import { WooriParser } from './woori';
+import { isVestmail } from './vestmail';
 
 /** 등록된 파서 목록 (우선순위 순) */
 const parsers: Parser[] = [
@@ -178,6 +179,172 @@ async function readPasswordProtectedFile(
 }
 
 /**
+ * HTML 파일 여부 확인
+ */
+function isHtmlFile(fileName: string, buffer: ArrayBuffer): boolean {
+  // 확장자 체크
+  if (fileName.toLowerCase().endsWith('.html') || fileName.toLowerCase().endsWith('.htm')) {
+    return true;
+  }
+  // 내용 시그니처 체크
+  const text = new TextDecoder('utf-8').decode(buffer.slice(0, 500));
+  return text.includes('<!DOCTYPE html>') || text.includes('<html') || text.includes('<!doctype html>');
+}
+
+/**
+ * HTML 테이블을 ExcelRow[][] 형식으로 파싱
+ * 카드사 HTML 파일 (.xls 확장자이지만 실제로는 HTML 테이블)을 처리
+ */
+function parseHtmlTables(htmlContent: string): ExcelRow[][] {
+  const allData: ExcelRow[][] = [];
+
+  // 모든 <table> 태그 찾기
+  const tableRegex = /<table[^>]*>([\s\S]*?)<\/table>/gi;
+  let tableMatch;
+
+  while ((tableMatch = tableRegex.exec(htmlContent)) !== null) {
+    const tableContent = tableMatch[1];
+    const rows: ExcelRow[] = [];
+
+    // <tr> 태그 찾기
+    const rowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+    let rowMatch;
+
+    while ((rowMatch = rowRegex.exec(tableContent)) !== null) {
+      const rowContent = rowMatch[1];
+      const cells: (string | number)[] = [];
+
+      // <td> 또는 <th> 태그 찾기
+      const cellRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+      let cellMatch;
+
+      while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
+        let cellValue = cellMatch[1]
+          .replace(/<[^>]*>/g, '') // HTML 태그 제거
+          .replace(/&nbsp;/g, ' ') // &nbsp; 처리
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .trim();
+
+        // 숫자 형식 변환 시도 (콤마 제거 후)
+        const numStr = cellValue.replace(/,/g, '');
+        if (/^-?\d+$/.test(numStr)) {
+          cells.push(parseInt(numStr, 10));
+        } else {
+          cells.push(cellValue);
+        }
+      }
+
+      if (cells.length > 0) {
+        rows.push(cells);
+      }
+    }
+
+    if (rows.length > 0) {
+      allData.push(rows);
+    }
+  }
+
+  return allData;
+}
+
+/**
+ * 카드사 HTML 파일인지 확인 (현대카드, 롯데카드 등)
+ */
+function isCardCompanyHtml(htmlContent: string, fileName: string): boolean {
+  const fileNameLower = fileName.toLowerCase();
+
+  // 파일명으로 확인
+  if (
+    fileNameLower.includes('hyundai') ||
+    fileNameLower.includes('현대') ||
+    fileNameLower.includes('이용대금명세서') ||
+    fileNameLower.includes('롯데') ||
+    fileNameLower.includes('lotte')
+  ) {
+    return true;
+  }
+
+  // 내용으로 확인
+  if (
+    htmlContent.includes('결제원금') ||
+    htmlContent.includes('이용가맹점') ||
+    htmlContent.includes('이용대금명세서')
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * HTML 파일 파싱 (VestMail 보안메일 및 카드사 HTML 파일)
+ *
+ * VestMail 파일은 브라우저에서 복호화가 필요하므로
+ * VESTMAIL_BROWSER_REQUIRED 에러를 던져 클라이언트에서 처리하도록 함
+ *
+ * 카드사 HTML 파일은 테이블을 파싱하여 일반 Excel 파일처럼 처리
+ */
+async function parseHtmlFile(
+  buffer: ArrayBuffer,
+  options: ParseOptions
+): Promise<ParseResult> {
+  const { fileName } = options;
+  const htmlContent = new TextDecoder('utf-8').decode(buffer);
+
+  // VestMail 감지 - 브라우저 복호화 필요
+  if (isVestmail(htmlContent)) {
+    throw new ParseError(
+      '우리은행 보안메일은 브라우저에서 복호화가 필요합니다.',
+      'VESTMAIL_BROWSER_REQUIRED',
+      { fileName }
+    );
+  }
+
+  // 카드사 HTML 파일 처리 (현대카드, 롯데카드 등)
+  if (isCardCompanyHtml(htmlContent, fileName)) {
+    const allData = parseHtmlTables(htmlContent);
+
+    if (allData.length === 0) {
+      return {
+        success: false,
+        data: [],
+        source_type: '기타',
+        total_amount: 0,
+        error: 'HTML 파일에서 테이블을 찾을 수 없습니다.',
+      };
+    }
+
+    // 파서 선택
+    const parser = selectParser(fileName, allData);
+
+    if (!parser) {
+      return {
+        success: false,
+        data: [],
+        source_type: '기타',
+        total_amount: 0,
+        error: '지원하지 않는 카드사 형식입니다.',
+      };
+    }
+
+    // 파싱 실행
+    return parser.parse(allData, fileName);
+  }
+
+  return {
+    success: false,
+    data: [],
+    source_type: '기타',
+    total_amount: 0,
+    error: '지원하지 않는 HTML 형식입니다.',
+  };
+}
+
+/**
  * 파일을 파싱하여 표준 형식으로 변환
  */
 export async function parseFile(
@@ -188,6 +355,11 @@ export async function parseFile(
   const nodeBuffer = Buffer.from(buffer);
 
   try {
+    // HTML 파일 처리 (VestMail 등)
+    if (isHtmlFile(fileName, buffer)) {
+      return await parseHtmlFile(buffer, options);
+    }
+
     let allData: ExcelRow[][];
 
     // 1. officecrypto-tool로 암호화 여부 먼저 확인

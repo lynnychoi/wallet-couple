@@ -5,7 +5,7 @@
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** 카드사 로더 버그 수정 완료
+- **현재 단계:** HTML 기반 카드 명세서 파싱 지원 완료
 - **안정성:** TypeScript 타입 체크 통과, 318개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
@@ -38,6 +38,13 @@
 ## 3. What Is ACTIVE (지금 작업 중)
 
 ### 최근 완료 (2026-01-27)
+
+#### HTML 기반 카드 명세서 파싱 지원
+- ✅ **근본 원인 발견**: 현대카드/롯데카드 `.xls` 파일이 실제로는 HTML 테이블
+- ✅ **loaders/index.ts**: HTML 테이블 파싱 기능 추가
+  - `parseHtmlTables()`: `<table>` 태그에서 데이터 추출
+  - `isCardCompanyHtml()`: 파일명/내용으로 카드사 HTML 감지
+  - 파싱된 데이터를 기존 파서(HyundaiParser, LotteParser)로 전달
 
 #### 카드사 로더 버그 수정
 - ✅ **현대카드 로더**: `defval: ''` XLSX 옵션 사용 시 컬럼 인덱스 오류 수정
@@ -73,10 +80,6 @@ Duration    ~11s
 
 ## 5. Next Steps
 
-### 브라우저 UI 테스트
-- [ ] 현대카드/롯데카드 파일 업로드 테스트
-- [ ] 업로드 팝업에서 항목 수정 후 변경사항 반영 확인
-
 ### 후속 (개선)
 - 카테고리 분할/병합 UI 추가
 - AI 재분류 API 및 UI 구현
@@ -102,6 +105,7 @@ npx tsc --noEmit     # 타입 체크
 
 ### 주요 신규/수정 파일
 ```
+src/lib/loaders/index.ts                       # HTML 테이블 파싱 (parseHtmlTables, isCardCompanyHtml)
 src/lib/loaders/hyundai.ts                     # findColumnIndices, extractAmountWithSign 수정
 src/lib/loaders/lotte.ts                       # parseLotteDate YYYY.MM.DD 형식 추가
 src/components/transactions/UploadResultPopup.tsx # onEditClose 경쟁 조건 수정
