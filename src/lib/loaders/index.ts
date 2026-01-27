@@ -2,6 +2,7 @@
  * Parser Factory - 카드사별 파서 선택 및 실행
  * Strategy Pattern을 사용하여 다양한 카드사 명세서를 처리
  * 비밀번호 보호 파일 지원 (officecrypto-tool + xlsx-populate)
+ * PDF 파일 지원 (pdfjs-dist)
  */
 
 import * as XLSX from 'xlsx';
@@ -22,6 +23,7 @@ import { SeongnamParser } from './seongnam';
 import { WooriParser } from './woori';
 import { TossBankParser } from './tossbank';
 import { isVestmail } from './vestmail';
+import { isWooriPdf, parseWooriPdf } from './woori-pdf';
 
 /** 등록된 파서 목록 (우선순위 순) */
 const parsers: Parser[] = [
@@ -191,6 +193,95 @@ function isHtmlFile(fileName: string, buffer: ArrayBuffer): boolean {
   // 내용 시그니처 체크
   const text = new TextDecoder('utf-8').decode(buffer.slice(0, 500));
   return text.includes('<!DOCTYPE html>') || text.includes('<html') || text.includes('<!doctype html>');
+}
+
+/**
+ * PDF 파일 여부 확인
+ */
+function isPdfFile(fileName: string, buffer: ArrayBuffer): boolean {
+  // 확장자 체크
+  if (fileName.toLowerCase().endsWith('.pdf')) {
+    return true;
+  }
+  // PDF 시그니처 체크 (%PDF-)
+  const header = new Uint8Array(buffer.slice(0, 5));
+  const signature = String.fromCharCode(...header);
+  return signature === '%PDF-';
+}
+
+/**
+ * PDF 파일에서 텍스트 추출 (pdfjs-dist 사용)
+ */
+async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
+  const path = await import('path');
+  const { pathToFileURL } = await import('url');
+  const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+
+  // Worker 경로 설정 (Node.js 환경에서 file:// URL 필요)
+  const workerPath = path.resolve('./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pathToFileURL(workerPath).href;
+
+  const uint8Array = new Uint8Array(buffer);
+  const cmapUrl = path.resolve('./node_modules/pdfjs-dist/cmaps/') + '/';
+  const standardFontDataUrl = path.resolve('./node_modules/pdfjs-dist/standard_fonts/') + '/';
+
+  const loadingTask = pdfjsLib.getDocument({
+    data: uint8Array,
+    cMapUrl: cmapUrl,
+    cMapPacked: true,
+    standardFontDataUrl,
+  });
+
+  const pdf = await loadingTask.promise;
+  let allText = '';
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const pageText = textContent.items
+      .map((item) => ('str' in item ? item.str : ''))
+      .join(' ');
+    allText += pageText + '\n';
+  }
+
+  return allText;
+}
+
+/**
+ * PDF 파일 파싱
+ */
+async function parsePdfFile(
+  buffer: ArrayBuffer,
+  options: ParseOptions
+): Promise<ParseResult> {
+  const { fileName } = options;
+
+  try {
+    // PDF에서 텍스트 추출
+    const pdfText = await extractPdfText(buffer);
+
+    // 우리은행 PDF 확인 및 파싱
+    if (isWooriPdf(pdfText)) {
+      return parseWooriPdf(pdfText);
+    }
+
+    // 지원하지 않는 PDF 형식
+    return {
+      success: false,
+      data: [],
+      source_type: '기타',
+      total_amount: 0,
+      error: '지원하지 않는 PDF 형식입니다. (현재 우리은행 PDF만 지원)',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: [],
+      source_type: '기타',
+      total_amount: 0,
+      error: `PDF 파싱 중 오류 발생: ${String(error)}`,
+    };
+  }
 }
 
 /**
@@ -370,6 +461,11 @@ export async function parseFile(
   const nodeBuffer = Buffer.from(buffer);
 
   try {
+    // PDF 파일 처리 (우리은행 PDF 등)
+    if (isPdfFile(fileName, buffer)) {
+      return await parsePdfFile(buffer, options);
+    }
+
     // HTML 파일 처리 (VestMail 등)
     if (isHtmlFile(fileName, buffer)) {
       return await parseHtmlFile(buffer, options);
