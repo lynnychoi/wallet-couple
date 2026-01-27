@@ -5,7 +5,7 @@
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** HTML 기반 카드 명세서 파싱 지원 완료
+- **현재 단계:** 서버 사이드 정렬 및 UI 개선 완료
 - **안정성:** TypeScript 타입 체크 통과, 318개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
@@ -24,10 +24,8 @@
 - ✅ 내 계좌 관리 (이체 자동 탐지용)
 - ✅ 동적 카테고리 관리 시스템
 - ✅ 삭제/수정 모달 UI 통합
-- ✅ **Owner 분리 시스템** ✔️ 완료 (2026-01-25)
-- ✅ **업로드 하이라이트 개선** ✔️ 완료 (2026-01-25)
-- ✅ **계정별 선택적 초기화** ✔️ 완료 (2026-01-26)
-- ✅ **카드사 로더 버그 수정** ✔️ 완료 (2026-01-27)
+- ✅ **서버 사이드 정렬** ✔️ 완료 (2026-01-27)
+- ✅ **월별 청구금액 카드 UI 개선** ✔️ 완료 (2026-01-27)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
@@ -37,38 +35,41 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-01-27)
+### 최근 완료 (2026-01-27 오후)
+
+#### 서버 사이드 정렬 구현
+- ✅ **문제**: 거래 내역 정렬 시 로드된 30건만 정렬 (전체 152건 중)
+- ✅ **해결**: 서버에서 전체 데이터 정렬 후 반환
+  - `useTransactions.ts`: `useInfiniteTransactions` 훅에 `sort` 옵션 추가
+  - `TransactionPageContent.tsx`: 정렬 상태 관리, API 정렬 포맷 변환
+  - `TransactionList.tsx`: 클라이언트 사이드 정렬 제거, 서버 데이터 사용
+- ✅ 지원 정렬: 날짜(date), 금액(amount) / 오름차순, 내림차순
+
+#### 소득/지출 추세 그래프 과거 월 탐색 버그 수정
+- ✅ **문제**: 10월 선택 + 3개월 보기 → 9월, 10월만 표시 (8월 누락)
+- ✅ **원인**: `monthCountForPeriod` 값 부족 (5개월로는 과거 월 커버 불가)
+- ✅ **해결**: `HouseholdDashboardContent.tsx`에서 데이터 로드량 증가
+  - 3개월: 5 → 8개월
+  - 6개월: 8 → 14개월
+  - 12개월: 14 → 26개월
+
+#### 월별 청구금액 카드 UI 개선
+- ✅ 청구/이용 칼럼 → "이용(청구)" 형식으로 통합
+- ✅ 손익 칼럼 추가 (소득 - 이용, +초록/-파랑)
+- ✅ 소득 칼럼 색상: 초록 → 회색 통일
+- ✅ 반응형 레이아웃: 고정 너비 → flex 비례 너비 (PC/모바일 균등 표시)
+
+### 이전 완료 (2026-01-27 오전)
 
 #### HTML 기반 카드 명세서 파싱 지원
 - ✅ **근본 원인 발견**: 현대카드/롯데카드 `.xls` 파일이 실제로는 HTML 테이블
 - ✅ **loaders/index.ts**: HTML 테이블 파싱 기능 추가
   - `parseHtmlTables()`: `<table>` 태그에서 데이터 추출
   - `isCardCompanyHtml()`: 파일명/내용으로 카드사 HTML 감지
-  - 파싱된 데이터를 기존 파서(HyundaiParser, LotteParser)로 전달
 
 #### 카드사 로더 버그 수정
-- ✅ **현대카드 로더**: `defval: ''` XLSX 옵션 사용 시 컬럼 인덱스 오류 수정
-  - `findColumnIndices()`: 헤더에서 "예상적립/할인", "결제원금" 컬럼 동적 탐지
-  - 데이터 행: "예상적립/할인" 우선, 0이면 "결제원금" 사용
-- ✅ **롯데카드 로더**: "YYYY.MM.DD" 날짜 형식 파싱 지원 추가
-
-#### 업로드 팝업 상태 동기화 수정
-- ✅ `UploadResultPopup.tsx`: `onEditClose`에서 `fetchTransactions()` 제거
-  - 경쟁 조건(Race Condition) 해결: API 응답이 Optimistic Update를 덮어쓰는 문제 수정
-  - `onFieldsChanged`의 로컬 상태 업데이트에만 의존
-
-### 이전 완료 (2026-01-26)
-
-#### 계정별 선택적 초기화 기능
-- ✅ `service.ts`: `deleteCustomizationsByOwner(preserveOwner)` 함수 추가
-- ✅ `queries.ts`: `resetAllData`에 `preserveOwner` 파라미터 추가
-- ✅ `/api/reset`: `preserveOwner` 쿼리 파라미터 지원
-
-### 이전 완료 (2026-01-25)
-
-#### Owner 분리 시스템 구현
-- ✅ `classifier/index.ts`: 매핑 조회/저장 시 owner 필터링
-- ✅ `mappings.repo.ts`: owner 필터 쿼리 추가
+- ✅ **현대카드 로더**: `findColumnIndices()` 컬럼 동적 탐지
+- ✅ **롯데카드 로더**: "YYYY.MM.DD" 날짜 형식 파싱 지원
 
 ## 4. 테스트 현황
 
@@ -83,7 +84,7 @@ Duration    ~11s
 ### 후속 (개선)
 - 카테고리 분할/병합 UI 추가
 - AI 재분류 API 및 UI 구현
-- Vercel 배포 및 프로덕션 테스트
+- 투자 탭 구현
 
 ## 6. 빠른 참조
 
@@ -98,19 +99,20 @@ Duration    ~11s
 
 ### 명령어
 ```bash
-npm run dev          # 개발 서버
-npm run test:run     # 테스트 실행
-npx tsc --noEmit     # 타입 체크
+npm run dev -- -p 3010   # 개발 서버 (포트 3010)
+npm run test:run         # 테스트 실행
+npx tsc --noEmit         # 타입 체크
 ```
 
-### 주요 신규/수정 파일
+### 주요 신규/수정 파일 (2026-01-27)
 ```
-src/lib/loaders/index.ts                       # HTML 테이블 파싱 (parseHtmlTables, isCardCompanyHtml)
-src/lib/loaders/hyundai.ts                     # findColumnIndices, extractAmountWithSign 수정
-src/lib/loaders/lotte.ts                       # parseLotteDate YYYY.MM.DD 형식 추가
-src/components/transactions/UploadResultPopup.tsx # onEditClose 경쟁 조건 수정
+src/hooks/useTransactions.ts                       # useInfiniteTransactions sort 옵션
+src/components/transactions/TransactionList.tsx    # 서버 사이드 정렬 적용
+src/components/transactions/TransactionPageContent.tsx # 정렬 상태 관리
+src/components/dashboard/HouseholdDashboardContent.tsx # monthCountForPeriod 증가
+src/components/dashboard/BillingComparisonCard.tsx # UI 개선 (손익, 반응형)
 ```
 
 ---
 
-> **세션 재개 시:** Next Steps의 "브라우저 UI 테스트" 항목부터 진행하거나, 사용자 요청에 따라 "후속" 작업 수행
+> **세션 재개 시:** Next Steps의 "후속" 작업 수행 또는 사용자 요청에 따라 진행
