@@ -117,12 +117,13 @@ export function HouseholdDashboardContent() {
   }, [isLoadingMonthly, selectedMonth]);
 
   // 추세 데이터 - 기간에 따라 필요한 데이터만 로드
+  // period * 2 + 2: 과거 월 탐색 지원 (현재 월에서 period개월 전까지 탐색 가능)
   const monthCountForPeriod = {
-    '3': 5,   // 3개월 + 확장 2개월
-    '6': 8,   // 6개월 + 확장 2개월
-    '12': 14, // 12개월 + 확장 2개월
-    '24': 26, // 24개월 + 확장 2개월
-  }[period] || 5;
+    '3': 8,   // 3개월 * 2 + 2 = 8개월 (3개월 전 월에서도 3개월 표시 가능)
+    '6': 14,  // 6개월 * 2 + 2 = 14개월
+    '12': 26, // 12개월 * 2 + 2 = 26개월
+    '24': 26, // 최대 26개월
+  }[period] || 8;
 
   const { data: trendData, isLoading: isLoadingTrend } =
     useMultiMonthBothAggregation(
