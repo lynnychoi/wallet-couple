@@ -260,7 +260,12 @@ export class HyundaiParser implements Parser {
       const row = data[i];
       if (!row || row.length < 4) continue;
 
-      const rowStr = row.map((c) => String(c || '')).join(' ');
+      // 공백 정규화: 다양한 공백 문자를 하나의 공백으로, 연속 공백 제거
+      const rowStr = row
+        .map((c) => String(c || ''))
+        .join(' ')
+        .replace(/[\s\u00A0]+/g, ' '); // 모든 공백 문자 정규화
+
       // "총 합계" 또는 "총합계" 패턴 찾기
       if (rowStr.includes('총 합계') || rowStr.includes('총합계')) {
         // 헤더에서 찾은 결제원금 컬럼 인덱스 사용

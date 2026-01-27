@@ -194,9 +194,11 @@ function isHtmlFile(fileName: string, buffer: ArrayBuffer): boolean {
 /**
  * HTML 테이블을 ExcelRow[][] 형식으로 파싱
  * 카드사 HTML 파일 (.xls 확장자이지만 실제로는 HTML 테이블)을 처리
+ * @param mergeAllTables true면 모든 테이블을 하나로 합침 (카드사 파일용)
  */
-function parseHtmlTables(htmlContent: string): ExcelRow[][] {
+function parseHtmlTables(htmlContent: string, mergeAllTables = false): ExcelRow[][] {
   const allData: ExcelRow[][] = [];
+  const mergedRows: ExcelRow[] = [];
 
   // 모든 <table> 태그 찾기
   const tableRegex = /<table[^>]*>([\s\S]*?)<\/table>/gi;
@@ -221,7 +223,9 @@ function parseHtmlTables(htmlContent: string): ExcelRow[][] {
       while ((cellMatch = cellRegex.exec(rowContent)) !== null) {
         let cellValue = cellMatch[1]
           .replace(/<[^>]*>/g, '') // HTML 태그 제거
-          .replace(/&nbsp;/g, ' ') // &nbsp; 처리
+          .replace(/&nbsp;/gi, ' ') // &nbsp; 처리 (대소문자 무시)
+          .replace(/&#160;/gi, ' ') // &#160; 처리
+          .replace(/\u00A0/g, ' ') // 실제 non-breaking space 처리
           .replace(/&amp;/g, '&')
           .replace(/&lt;/g, '<')
           .replace(/&gt;/g, '>')
@@ -240,12 +244,20 @@ function parseHtmlTables(htmlContent: string): ExcelRow[][] {
 
       if (cells.length > 0) {
         rows.push(cells);
+        if (mergeAllTables) {
+          mergedRows.push(cells);
+        }
       }
     }
 
-    if (rows.length > 0) {
+    if (rows.length > 0 && !mergeAllTables) {
       allData.push(rows);
     }
+  }
+
+  // 카드사 파일의 경우 모든 테이블을 하나로 합쳐서 반환
+  if (mergeAllTables && mergedRows.length > 0) {
+    return [mergedRows];
   }
 
   return allData;
@@ -306,7 +318,8 @@ async function parseHtmlFile(
 
   // 카드사 HTML 파일 처리 (현대카드, 롯데카드 등)
   if (isCardCompanyHtml(htmlContent, fileName)) {
-    const allData = parseHtmlTables(htmlContent);
+    // 카드사 파일은 모든 테이블을 하나로 합쳐서 처리 (총합계 행이 다른 테이블에 있을 수 있음)
+    const allData = parseHtmlTables(htmlContent, true);
 
     if (allData.length === 0) {
       return {

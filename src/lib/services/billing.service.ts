@@ -1,20 +1,24 @@
 import {
   fetchUsageByDateRange,
   fetchBillingFilesByMonth,
+  fetchIncomeByDateRange,
   type BillingFileRow,
   type TransactionAmountRow,
 } from '@/lib/repositories/billing.repo';
+import type { Owner } from '@/types';
 
 export interface CardBilling {
   source_type: string;
   usage_amount: number;
   billing_amount: number;
+  income_amount: number;
 }
 
 export interface MonthlyBilling {
   month: string;
   usage_amount: number;
   billing_amount: number;
+  income_amount: number;
   cards: CardBilling[];
 }
 
@@ -48,7 +52,16 @@ function aggregateBilling(rows: BillingFileRow[]): Record<string, number> {
   return billingByCard;
 }
 
-export async function getBillingComparison(monthCount: number): Promise<{ data: MonthlyBilling[]; error: string | null }> {
+function aggregateIncome(rows: TransactionAmountRow[]): Record<string, number> {
+  const incomeByCard: Record<string, number> = {};
+  rows.forEach((t) => {
+    incomeByCard[t.source_type] = (incomeByCard[t.source_type] || 0) + t.amount;
+  });
+  return incomeByCard;
+}
+
+export async function getBillingComparison(monthCount: number, owner?: Owner): Promise<{ data: MonthlyBilling[]; error: string | null }> {
+  console.log('[billing.service] getBillingComparison called with owner:', owner);
   const months = buildMonths(monthCount);
 
   // 모든 월의 데이터를 병렬로 조회 (성능 최적화: 순차 → 병렬)
@@ -58,10 +71,11 @@ export async function getBillingComparison(monthCount: number): Promise<{ data: 
     const lastDay = new Date(year, monthNum, 0).getDate();
     const endDate = `${month}-${String(lastDay).padStart(2, '0')}`;
 
-    // 월별 usage와 billing을 병렬로 조회
-    const [usageResult, billingResult] = await Promise.all([
-      fetchUsageByDateRange(startDate, endDate),
-      fetchBillingFilesByMonth(month),
+    // 월별 usage, billing, income을 병렬로 조회
+    const [usageResult, billingResult, incomeResult] = await Promise.all([
+      fetchUsageByDateRange(startDate, endDate, owner),
+      fetchBillingFilesByMonth(month, owner),
+      fetchIncomeByDateRange(startDate, endDate, owner),
     ]);
 
     if (usageResult.error) {
@@ -70,41 +84,57 @@ export async function getBillingComparison(monthCount: number): Promise<{ data: 
     if (billingResult.error) {
       return { month, error: billingResult.error };
     }
+    if (incomeResult.error) {
+      return { month, error: incomeResult.error };
+    }
 
     const usageByCard = aggregateUsage(usageResult.data || []);
     const billingByCard = aggregateBilling(billingResult.data || []);
+    const incomeByCard = aggregateIncome(incomeResult.data || []);
 
     const allCardTypes = new Set([
       ...Object.keys(usageByCard),
       ...Object.keys(billingByCard),
+      ...Object.keys(incomeByCard),
     ]);
 
     const cards: CardBilling[] = [];
     let totalUsage = 0;
     let totalBilling = 0;
+    let totalIncome = 0;
 
     for (const cardType of allCardTypes) {
       const usage = usageByCard[cardType] || 0;
       const billing = billingByCard[cardType] || 0;
+      const income = incomeByCard[cardType] || 0;
 
       cards.push({
         source_type: cardType,
         usage_amount: usage,
         billing_amount: billing,
+        income_amount: income,
       });
 
       totalUsage += usage;
       totalBilling += billing;
+      totalIncome += income;
     }
 
-    if (totalUsage > 0 || totalBilling > 0) {
+    if (totalUsage > 0 || totalBilling > 0 || totalIncome > 0) {
       return {
         month,
         data: {
           month,
           usage_amount: totalUsage,
           billing_amount: totalBilling,
-          cards: cards.sort((a, b) => b.usage_amount - a.usage_amount),
+          income_amount: totalIncome,
+          cards: cards.sort((a, b) => {
+            // 우리은행을 항상 맨 앞에
+            if (a.source_type === '우리은행') return -1;
+            if (b.source_type === '우리은행') return 1;
+            // 나머지는 이용금액 내림차순
+            return b.usage_amount - a.usage_amount;
+          }),
         },
       };
     }

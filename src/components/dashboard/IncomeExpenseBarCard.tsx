@@ -130,12 +130,8 @@ export function IncomeExpenseBarCard({
     return buildCategoryChartData(filteredData, categorySelection);
   }, [filteredData, categorySelection]);
 
-  // Y축 범위 계산 (메인 차트) - safeYAxisDomain으로 NaN/빈 배열 방어
-  const mainYAxisDomain = useMemo(() => {
-    const allValues = filteredData.flatMap((d) => [d.income, d.expense, Math.abs(d.balance)]);
-    const [, maxValue] = safeYAxisDomain(allValues, 1.1, 1000000);
-    return [-maxValue, maxValue] as [number, number];
-  }, [filteredData]);
+  // Y축 범위 고정 (±1500만원)
+  const mainYAxisDomain: [number, number] = [-15000000, 15000000];
 
   // Y축 범위 계산 (카테고리 차트) - safeYAxisDomain으로 NaN/빈 배열 방어
   const categoryYAxisDomain = useMemo(() => {
