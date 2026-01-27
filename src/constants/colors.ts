@@ -84,7 +84,7 @@ export const expenseChartColors = {
   관리비: '#3B82F6',        // blue-500 (브랜드 블루)
   대출이자: '#2563EB',      // blue-600 (진한 블루)
   기존할부: '#1D4ED8',      // blue-700 (더 진한 블루)
-  세금: '#4F46E5',          // indigo-600 (인디고)
+  '세금/기부': '#4F46E5',          // indigo-600 (인디고)
   양육비: '#6366F1',        // indigo-500 (밝은 인디고)
 
   // 생활필수 (스카이블루/시안 계열)
@@ -153,7 +153,7 @@ export const badgeColors: Record<string, string> = {
   관리비: 'bg-blue-50 text-blue-700',
   대출이자: 'bg-blue-100 text-blue-700',
   기존할부: 'bg-blue-100 text-blue-800',
-  세금: 'bg-indigo-50 text-indigo-700',
+  '세금/기부': 'bg-indigo-50 text-indigo-700',
   양육비: 'bg-indigo-50 text-indigo-600',
   식료품: 'bg-sky-50 text-sky-700',
   '외식/커피': 'bg-sky-50 text-sky-600',
