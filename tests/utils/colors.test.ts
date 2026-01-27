@@ -315,7 +315,7 @@ describe('colors utility', () => {
     });
 
     it('주요 카드사 소스가 정의되어 있다', () => {
-      const cardSources = ['현대카드', '롯데카드', '삼성카드', 'KB국민카드'];
+      const cardSources = ['현대카드', '롯데카드', '삼성카드', 'KB카드'];
       cardSources.forEach((source) => {
         expect(sourceColors[source]).toBeDefined();
       });

@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase/client';
-import type { Transaction, Category } from '@/types';
+import type { Transaction, Category, Owner } from '@/types';
 
 interface SimilarResponse {
   success: boolean;
@@ -95,6 +95,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const excludeId = searchParams.get('exclude_id');
     const currentCategory = searchParams.get('current_category') as Category | null;
     const transactionType = searchParams.get('transaction_type'); // 'expense' | 'income'
+    const owner = searchParams.get('owner') as Owner | null;
 
     if (!merchantName) {
       return NextResponse.json(
@@ -134,6 +135,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // 거래 유형 필터 (지출은 지출끼리, 소득은 소득끼리)
     if (transactionType) {
       query = query.eq('transaction_type', transactionType);
+    }
+
+    // Owner 필터 (남편/아내 데이터 분리)
+    if (owner) {
+      query = query.eq('owner', owner);
     }
 
     const { data, error } = await query

@@ -59,7 +59,7 @@ describe('KBParser', () => {
       const result = parser.parse(sampleData, '202509_usage.xlsx');
 
       expect(result.success).toBe(true);
-      expect(result.source_type).toBe('KB국민카드');
+      expect(result.source_type).toBe('KB카드');
       expect(result.data.length).toBeGreaterThan(0);
     });
 

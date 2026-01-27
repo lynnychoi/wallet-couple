@@ -224,7 +224,7 @@ describe('matchIgnorePattern - 우리은행 기존 패턴들', () => {
 
     const tx1 = { ...sampleTransaction, merchant: '삼성카드' };
     const tx2 = { ...sampleTransaction, merchant: '현대카드결제' };
-    const tx3 = { ...sampleTransaction, merchant: 'KB국민카드이용' };
+    const tx3 = { ...sampleTransaction, merchant: 'KB카드이용' };
 
     expect(matchIgnorePattern(tx1, pattern)).toBe(true);
     expect(matchIgnorePattern(tx2, pattern)).toBe(true);

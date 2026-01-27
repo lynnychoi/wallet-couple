@@ -357,7 +357,7 @@ export const sourceColors: Record<string, string> = {
   현대카드: 'bg-slate-100 text-slate-600',
   롯데카드: 'bg-slate-100 text-slate-600',
   삼성카드: 'bg-slate-100 text-slate-600',
-  KB국민카드: 'bg-slate-100 text-slate-600',
+  KB카드: 'bg-slate-100 text-slate-600',
 
   // 은행 (그레이 계열)
   토스뱅크: 'bg-gray-100 text-gray-600',

@@ -20,6 +20,7 @@ import { MappingDetailView } from './MappingDetailView';
 import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
 import { useIgnorePatterns } from '@/hooks/useIgnorePatterns';
+import { useAppContext } from '@/contexts/AppContext';
 import {
   useAmountThreshold,
   useUpdateAmountThreshold,
@@ -42,6 +43,7 @@ interface UploadedFile {
 
 export function MappingsManagement() {
   const queryClient = useQueryClient();
+  const { currentUser } = useAppContext();
   const [activeTab, setActiveTab] = useState<TabType>('category');
   const [categoryMappings, setCategoryMappings] = useState<CategoryMapping[]>([]);
   const [merchantMappings, setMerchantMappings] = useState<MerchantNameMapping[]>([]);
@@ -209,12 +211,12 @@ export function MappingsManagement() {
     }
   };
 
-  // 매핑 조회
+  // 매핑 조회 (currentUser 기반 필터링)
   const fetchMappings = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await fetch('/api/mappings');
+      const res = await fetch(`/api/mappings?owner=${currentUser}`);
       const data = await res.json();
       if (data.success) {
         setCategoryMappings(data.data.categoryMappings || []);
@@ -227,7 +229,7 @@ export function MappingsManagement() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentUser]);
 
   // 업로드된 파일 조회
   const fetchUploadedFiles = useCallback(async () => {

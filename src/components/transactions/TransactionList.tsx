@@ -189,18 +189,18 @@ export function TransactionList({
   return (
     <div className="bg-white rounded-2xl overflow-hidden shadow-sm">
       {/* 정렬 헤더 */}
-      <div className="flex items-center gap-2 px-5 py-3 bg-slate-50 border-b border-slate-100">
+      <div className="flex items-center gap-1.5 px-3 py-3 bg-slate-50 border-b border-slate-100">
         <SortHeader
           label="날짜"
           column="date"
           currentColumn={sortColumn}
           direction={sortDirection}
           onSort={handleSort}
-          className="w-12 justify-center"
+          className="w-10 justify-start"
         />
         {/* 이용처, 카테고리, 소스는 서버 정렬 미지원 - 라벨만 표시 */}
-        <span className="flex-1 text-center text-xs font-medium text-slate-500">이용처</span>
-        <span className="w-16 text-left text-xs font-medium text-slate-500">카테고리</span>
+        <span className="flex-1 text-left text-xs font-medium text-slate-500">이용처</span>
+        <span className="w-16 text-right text-xs font-medium text-slate-500">카테고리</span>
         <span className="w-12 text-right text-xs font-medium text-slate-500">소스</span>
         <SortHeader
           label="금액"
@@ -208,7 +208,7 @@ export function TransactionList({
           currentColumn={sortColumn}
           direction={sortDirection}
           onSort={handleSort}
-          className="w-20 justify-center"
+          className="w-20 justify-end"
         />
       </div>
 

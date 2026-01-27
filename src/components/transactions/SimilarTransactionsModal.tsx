@@ -80,6 +80,7 @@ export function SimilarTransactionsModal({
           merchant: originalTransaction.merchant_name,
           exclude_id: originalTransaction.id,
           transaction_type: originalTransaction.transaction_type, // 지출은 지출끼리, 소득은 소득끼리
+          owner: originalTransaction.owner, // 남편/아내 데이터 분리
         });
 
         const res = await fetch(`/api/transactions/similar?${params}`);
@@ -132,6 +133,7 @@ export function SimilarTransactionsModal({
     try {
       const body: Record<string, unknown> = {
         ids: Array.from(selectedIds),
+        owner: originalTransaction?.owner, // 매핑 저장 시 owner 포함
       };
 
       // 카테고리 변경

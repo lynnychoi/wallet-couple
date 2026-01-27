@@ -12,7 +12,7 @@ export function getSourceDisplayName(fileName: string): string {
   } else if (name.includes('lotte') || name.includes('롯데') || name.includes('이용대금명세서')) {
     return '롯데카드 명세서';
   } else if (name.includes('kb') || name.includes('국민') || name.includes('usage')) {
-    return 'KB국민카드 명세서';
+    return 'KB카드 명세서';
   }
   // 은행
   else if (name.includes('거래내역') || name.includes('woori') || name.includes('우리')) {

@@ -5,6 +5,7 @@ import * as repo from '@/lib/repositories/billing.repo';
 vi.mock('@/lib/repositories/billing.repo', () => ({
   fetchUsageByDateRange: vi.fn(),
   fetchBillingFilesByMonth: vi.fn(),
+  fetchIncomeByDateRange: vi.fn(),
 }));
 
 const mockedRepo = vi.mocked(repo);
@@ -13,6 +14,7 @@ describe('billing.service', () => {
   beforeEach(() => {
     mockedRepo.fetchUsageByDateRange.mockReset();
     mockedRepo.fetchBillingFilesByMonth.mockReset();
+    mockedRepo.fetchIncomeByDateRange.mockReset();
   });
 
   it('aggregates usage and billing per month', async () => {
@@ -25,6 +27,10 @@ describe('billing.service', () => {
     });
     mockedRepo.fetchBillingFilesByMonth.mockResolvedValue({
       data: [{ source_type: '현대카드', billing_total: 3500 }],
+      error: null,
+    });
+    mockedRepo.fetchIncomeByDateRange.mockResolvedValue({
+      data: [],
       error: null,
     });
 

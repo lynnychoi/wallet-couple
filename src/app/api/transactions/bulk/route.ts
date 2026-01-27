@@ -6,13 +6,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase/client';
 import { extractPattern } from '@/lib/classifier';
-import type { Category } from '@/types';
+import type { Category, Owner } from '@/types';
 
 interface BulkUpdateRequest {
   ids: string[];
   category?: Category;
   merchant_name?: string;
   is_deleted?: boolean;
+  owner?: Owner; // 매핑 저장 시 owner 포함
   // 이용처명 매핑 저장 관련
   save_mapping?: boolean;
   save_category_mapping?: boolean;
@@ -34,6 +35,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       category,
       merchant_name,
       is_deleted,
+      owner,
       save_mapping,
       save_category_mapping,
       original_merchant,
@@ -102,16 +104,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
               preferred_name: merchant_name,
               example_original: original_merchant,
               match_count: 1,
+              owner: owner || null, // owner 포함
             },
             {
-              onConflict: 'original_pattern',
+              onConflict: 'original_pattern,owner', // owner별로 다른 매핑 가능
             }
           )
           .select('id')
           .single();
 
         mappingId = mappingData?.id;
-        console.log(`[이용처 매핑 저장] ${original_merchant} → ${pattern} → ${merchant_name}`);
+        console.log(`[이용처 매핑 저장] ${original_merchant} → ${pattern} → ${merchant_name} (owner: ${owner})`);
       } catch (mappingError) {
         console.error('이용처명 매핑 저장 실패:', mappingError);
       }
@@ -121,10 +124,10 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     if (save_category_mapping && category && original_merchant) {
       try {
         const { saveManualMapping } = await import('@/lib/classifier');
-        const result = await saveManualMapping(original_merchant, category);
+        const result = await saveManualMapping(original_merchant, category, owner);
         if (result.id) {
           mappingId = result.id;
-          console.log(`[카테고리 매핑 저장] ${original_merchant} → ${category}, ID: ${result.id}`);
+          console.log(`[카테고리 매핑 저장] ${original_merchant} → ${category} (owner: ${owner}), ID: ${result.id}`);
         } else if (result.error) {
           console.error('[카테고리 매핑 저장 실패]', result.error);
         }

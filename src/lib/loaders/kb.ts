@@ -25,7 +25,7 @@ const COLUMNS = {
 } as const;
 
 export class KBParser implements Parser {
-  sourceType = 'KB국민카드' as const;
+  sourceType = 'KB카드' as const;
 
   /**
    * KB국민카드 파일인지 확인

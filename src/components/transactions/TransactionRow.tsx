@@ -15,7 +15,7 @@ const SOURCE_SHORT_NAMES: Record<string, string> = {
   현대카드: '현대',
   롯데카드: '롯데',
   삼성카드: '삼성',
-  KB국민카드: 'KB',
+  KB카드: 'KB',
   토스뱅크: '토스',
   우리은행: '우리',
   온누리상품권: '온누리',
@@ -140,19 +140,21 @@ export function TransactionRow({
         {transaction.merchant_name}
       </span>
 
-      {/* 카테고리 뱃지 - 컴팩트 (더블클릭으로 카테고리 편집) */}
-      <Badge
-        variant="secondary"
-        className={`shrink-0 text-[10px] px-1 py-0 rounded font-medium ${categoryColor} ${
-          onCategoryDoubleClick ? 'cursor-pointer' : ''
-        }`}
-        onDoubleClick={(e) => {
-          e.stopPropagation();
-          onCategoryDoubleClick?.(transaction.category, transaction.transaction_type);
-        }}
-      >
-        {transaction.category}
-      </Badge>
+      {/* 카테고리 뱃지 - 오른쪽 정렬 (더블클릭으로 카테고리 편집) */}
+      <div className="shrink-0 w-16 flex justify-end">
+        <Badge
+          variant="secondary"
+          className={`text-[10px] px-1 py-0 rounded font-medium ${categoryColor} ${
+            onCategoryDoubleClick ? 'cursor-pointer' : ''
+          }`}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            onCategoryDoubleClick?.(transaction.category, transaction.transaction_type);
+          }}
+        >
+          {transaction.category}
+        </Badge>
+      </div>
 
       {/* 소스 뱃지 - 우측 정렬 */}
       <div className="shrink-0 w-12 flex justify-end">
