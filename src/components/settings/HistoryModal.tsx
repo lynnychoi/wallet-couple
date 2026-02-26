@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useActionHistory, useUndoHistory } from '@/hooks/useHistory';
+import { useAppContext } from '@/contexts/AppContext';
 import { ui } from '@/constants/colors';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { UploadResultPopup } from '@/components/transactions/UploadResultPopup';
@@ -84,8 +85,9 @@ function formatTime(dateString: string): string {
 }
 
 export function HistoryModal({ open, onOpenChange }: HistoryModalProps) {
-  const { data: historyData, isLoading } = useActionHistory(10);
-  const { mutate: undoHistory, isPending: isUndoing } = useUndoHistory();
+  const { currentUser } = useAppContext();
+  const { data: historyData, isLoading } = useActionHistory(10, currentUser);
+  const { mutate: undoHistory, isPending: isUndoing } = useUndoHistory(currentUser);
 
   const [confirmUndoId, setConfirmUndoId] = useState<string | null>(null);
   const [confirmUndoDesc, setConfirmUndoDesc] = useState<string>('');

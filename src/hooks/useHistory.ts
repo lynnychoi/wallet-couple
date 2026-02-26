@@ -5,7 +5,7 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { ActionHistory } from '@/types';
+import type { ActionHistory, Owner } from '@/types';
 
 /** 히스토리 조회 응답 타입 */
 interface HistoryResponse {
@@ -16,8 +16,12 @@ interface HistoryResponse {
 }
 
 /** 히스토리 조회 */
-async function fetchHistory(limit: number = 10): Promise<HistoryResponse> {
-  const res = await fetch(`/api/history?limit=${limit}`);
+async function fetchHistory(limit: number = 10, owner?: Owner): Promise<HistoryResponse> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (owner) {
+    params.set('owner', owner);
+  }
+  const res = await fetch(`/api/history?${params}`);
   if (!res.ok) {
     throw new Error('히스토리를 불러오는데 실패했습니다.');
   }
@@ -26,10 +30,13 @@ async function fetchHistory(limit: number = 10): Promise<HistoryResponse> {
 
 /** 히스토리 되돌리기 */
 async function undoHistory(
-  historyId: string
+  historyId: string,
+  owner?: Owner
 ): Promise<{ success: boolean; undone?: number; error?: string }> {
   const res = await fetch(`/api/history/${historyId}`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ owner }),
   });
   const json = await res.json();
 
@@ -41,20 +48,20 @@ async function undoHistory(
 }
 
 /** 히스토리 조회 훅 */
-export function useActionHistory(limit: number = 10) {
+export function useActionHistory(limit: number = 10, owner?: Owner) {
   return useQuery({
-    queryKey: ['action-history', limit],
-    queryFn: () => fetchHistory(limit),
+    queryKey: ['action-history', limit, owner],
+    queryFn: () => fetchHistory(limit, owner),
     staleTime: 1000 * 30, // 30초
   });
 }
 
 /** 히스토리 되돌리기 훅 */
-export function useUndoHistory() {
+export function useUndoHistory(owner?: Owner) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (historyId: string) => undoHistory(historyId),
+    mutationFn: (historyId: string) => undoHistory(historyId, owner),
     onSuccess: () => {
       // 모든 관련 쿼리 무효화
       queryClient.invalidateQueries({ queryKey: ['action-history'] });

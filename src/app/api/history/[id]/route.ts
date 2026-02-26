@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { undoActionsFromHistory } from '@/lib/repositories/action-history.repo';
+import type { Owner } from '@/types';
 
 /**
  * POST /api/history/[id]
@@ -25,7 +26,18 @@ export async function POST(
       );
     }
 
-    const result = await undoActionsFromHistory(id);
+    // request body에서 owner 추출
+    let owner: Owner | undefined;
+    try {
+      const body = await request.json();
+      if (body.owner) {
+        owner = body.owner as Owner;
+      }
+    } catch {
+      // body가 없는 경우 무시
+    }
+
+    const result = await undoActionsFromHistory(id, owner);
 
     if (result.error) {
       return NextResponse.json(

@@ -231,10 +231,10 @@ export function MappingsManagement() {
     }
   }, [currentUser]);
 
-  // 업로드된 파일 조회
+  // 업로드된 파일 조회 (currentUser 기반 필터링)
   const fetchUploadedFiles = useCallback(async () => {
     try {
-      const res = await fetch('/api/files');
+      const res = await fetch(`/api/files?owner=${currentUser}`);
       const data = await res.json();
       if (data.success) {
         setUploadedFiles(data.data || []);
@@ -242,7 +242,7 @@ export function MappingsManagement() {
     } catch (err) {
       console.error('파일 목록 조회 실패:', err);
     }
-  }, []);
+  }, [currentUser]);
 
   // 개별 매핑의 히스토리 조회
   const fetchMappingHistory = useCallback(async (mappingId: string, mappingType: TabType): Promise<MappingHistoryData | null> => {
@@ -294,7 +294,7 @@ export function MappingsManagement() {
   const handleDeleteFile = async (file: UploadedFile) => {
     try {
       setDeletingId(file.id);
-      const res = await fetch(`/api/files/${file.id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/files/${file.id}?owner=${currentUser}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         setConfirmDeleteFile(null);

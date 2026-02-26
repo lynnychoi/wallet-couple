@@ -121,16 +121,23 @@ export async function getTransactions(
 
 /**
  * 단일 거래 내역 조회
+ * @param owner - 지정 시 해당 owner의 거래만 조회 (owner 격리)
  */
 export async function getTransactionById(
-  id: string
+  id: string,
+  owner?: Owner
 ): Promise<QueryResult<Transaction>> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('transactions')
       .select('*')
-      .eq('id', id)
-      .single();
+      .eq('id', id);
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { data, error } = await query.single();
 
     if (error) {
       return { data: null, error: error.message };
@@ -185,18 +192,24 @@ export async function createTransactions(
 
 /**
  * 거래 내역 수정
+ * @param owner - 지정 시 해당 owner의 거래만 수정 (owner 격리)
  */
 export async function updateTransaction(
   id: string,
-  updates: UpdateTransactionDto
+  updates: UpdateTransactionDto,
+  owner?: Owner
 ): Promise<QueryResult<Transaction>> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('transactions')
       .update(updates)
-      .eq('id', id)
-      .select()
-      .single();
+      .eq('id', id);
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { data, error } = await query.select().single();
 
     if (error) {
       return { data: null, error: error.message };
@@ -211,15 +224,23 @@ export async function updateTransaction(
 /**
  * 거래 내역 삭제 (Soft Delete)
  * deleted_reason='manual'로 설정하여 임계값 삭제와 구분
+ * @param owner - 지정 시 해당 owner의 거래만 삭제 (owner 격리)
  */
 export async function deleteTransaction(
-  id: string
+  id: string,
+  owner?: Owner
 ): Promise<QueryResult<boolean>> {
   try {
-    const { error } = await supabase
+    let query = supabase
       .from('transactions')
       .update({ is_deleted: true, deleted_reason: 'manual' })
       .eq('id', id);
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { error } = await query;
 
     if (error) {
       return { data: null, error: error.message };
@@ -401,13 +422,20 @@ export async function createUploadedFile(
 
 /**
  * 업로드된 파일 목록 조회
+ * @param owner - 지정 시 해당 owner의 파일만 조회 (owner 격리)
  */
-export async function getUploadedFiles(): Promise<QueryResult<UploadedFile[]>> {
+export async function getUploadedFiles(owner?: Owner): Promise<QueryResult<UploadedFile[]>> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('uploaded_files')
       .select('*')
       .order('created_at', { ascending: false });
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return { data: null, error: error.message };
@@ -447,11 +475,26 @@ export async function getUploadedFileById(
  */
 /**
  * 특정 파일에 속한 거래 내역 모두 삭제
+ * @param owner - 지정 시 파일의 owner를 확인하여 다른 owner의 파일은 삭제 차단
  */
 export async function deleteTransactionsByFileId(
-  fileId: string
+  fileId: string,
+  owner?: Owner
 ): Promise<QueryResult<number>> {
   try {
+    // owner 지정 시 파일 owner 확인
+    if (owner) {
+      const { data: file } = await supabase
+        .from('uploaded_files')
+        .select('owner')
+        .eq('id', fileId)
+        .single();
+
+      if (file && file.owner !== owner) {
+        return { data: null, error: '다른 owner의 파일 거래를 삭제할 수 없습니다.' };
+      }
+    }
+
     // 먼저 해당 파일의 거래 수 확인
     const { data: transactions } = await supabase
       .from('transactions')
@@ -478,17 +521,25 @@ export async function deleteTransactionsByFileId(
 
 /**
  * 특정 파일에 속한 거래 내역 조회
+ * @param owner - 지정 시 해당 owner의 거래만 조회 (owner 격리)
  */
 export async function getTransactionsByFileId(
-  fileId: string
+  fileId: string,
+  owner?: Owner
 ): Promise<QueryResult<Transaction[]>> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('transactions')
       .select('*')
       .eq('file_id', fileId)
       .eq('is_deleted', false)
       .order('transaction_date', { ascending: false });
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return { data: null, error: error.message };
@@ -500,14 +551,25 @@ export async function getTransactionsByFileId(
   }
 }
 
+/**
+ * 파일 삭제
+ * @param owner - 지정 시 해당 owner의 파일만 삭제 (owner 격리)
+ */
 export async function deleteUploadedFile(
-  fileId: string
+  fileId: string,
+  owner?: Owner
 ): Promise<QueryResult<boolean>> {
   try {
-    const { error } = await supabase
+    let query = supabase
       .from('uploaded_files')
       .delete()
       .eq('id', fileId);
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { error } = await query;
 
     if (error) {
       return { data: null, error: error.message };
@@ -807,16 +869,24 @@ export async function createActionHistory(
 
 /**
  * 액션 히스토리 조회 (최근 N개)
+ * @param owner - 지정 시 해당 owner의 히스토리만 조회
  */
 export async function getActionHistory(
-  limit: number = 10
+  limit: number = 10,
+  owner?: Owner
 ): Promise<QueryResult<ActionHistory[]>> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('action_history')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(limit);
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return { data: null, error: error.message };
@@ -831,9 +901,11 @@ export async function getActionHistory(
 /**
  * 특정 시점 이후의 액션 되돌리기
  * - 해당 히스토리부터 그 이후 모든 액션을 역순으로 되돌림
+ * @param owner - 지정 시 다른 owner의 히스토리는 되돌리기 차단
  */
 export async function undoActionsFromHistory(
-  historyId: string
+  historyId: string,
+  owner?: Owner
 ): Promise<QueryResult<{ undone: number }>> {
   try {
     // 1. 해당 히스토리 조회
@@ -847,12 +919,23 @@ export async function undoActionsFromHistory(
       return { data: null, error: '히스토리를 찾을 수 없습니다.' };
     }
 
-    // 2. 해당 시점부터 최신까지의 모든 히스토리 조회 (최신순)
-    const { data: histories, error: historyError } = await supabase
+    // owner 검증: 다른 owner의 히스토리 되돌리기 차단
+    if (owner && targetHistory.owner && targetHistory.owner !== owner) {
+      return { data: null, error: '다른 사용자의 히스토리를 되돌릴 수 없습니다.' };
+    }
+
+    // 2. 해당 시점부터 최신까지의 모든 히스토리 조회 (최신순, 같은 owner만)
+    let historyQuery = supabase
       .from('action_history')
       .select('*')
       .gte('created_at', targetHistory.created_at)
       .order('created_at', { ascending: false });
+
+    if (owner) {
+      historyQuery = historyQuery.eq('owner', owner);
+    }
+
+    const { data: histories, error: historyError } = await historyQuery;
 
     if (historyError || !histories) {
       return { data: null, error: '히스토리 조회 실패' };
@@ -866,11 +949,17 @@ export async function undoActionsFromHistory(
       if (success) undone++;
     }
 
-    // 4. 되돌린 히스토리들 삭제
-    await supabase
+    // 4. 되돌린 히스토리들 삭제 (같은 owner만)
+    let deleteQuery = supabase
       .from('action_history')
       .delete()
       .gte('created_at', targetHistory.created_at);
+
+    if (owner) {
+      deleteQuery = deleteQuery.eq('owner', owner);
+    }
+
+    await deleteQuery;
 
     return { data: { undone }, error: null };
   } catch (err) {

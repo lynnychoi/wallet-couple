@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { removeUploadedFile } from '@/lib/services/files.service';
+import type { Owner } from '@/types';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -14,7 +15,7 @@ interface RouteContext {
  * 특정 파일 삭제 (관련 거래 내역도 함께 삭제)
  */
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: RouteContext
 ): Promise<NextResponse> {
   try {
@@ -27,7 +28,10 @@ export async function DELETE(
       );
     }
 
-    const result = await removeUploadedFile(id);
+    const { searchParams } = new URL(request.url);
+    const owner = searchParams.get('owner') as Owner | null;
+
+    const result = await removeUploadedFile(id, owner || undefined);
 
     if (result.error) {
       return NextResponse.json(

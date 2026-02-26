@@ -1,12 +1,12 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-01-28
+마지막 업데이트: 2026-02-26
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** 우리은행 PDF 로더 추가
-- **안정성:** TypeScript 타입 체크 통과, 357개 테스트 통과
+- **현재 단계:** Owner 분리 리팩토링 및 변경이력 누락 해결
+- **안정성:** TypeScript 타입 체크 통과, 383개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 
 ## 2. What Is DONE
@@ -24,9 +24,11 @@
 - ✅ 내 계좌 관리 (이체 자동 탐지용)
 - ✅ 동적 카테고리 관리 시스템
 - ✅ 삭제/수정 모달 UI 통합
-- ✅ **서버 사이드 정렬** ✔️ 완료 (2026-01-27)
-- ✅ **월별 청구금액 카드 UI 개선** ✔️ 완료 (2026-01-27)
-- ✅ **우리은행 PDF 로더** ✔️ 완료 (2026-01-28)
+- ✅ 서버 사이드 정렬
+- ✅ 월별 청구금액 카드 UI 개선
+- ✅ 우리은행 PDF 로더
+- ✅ **Owner 분리 리팩토링** ✔️ 완료 (2026-02-26)
+- ✅ **변경이력 누락 해결** ✔️ 완료 (2026-02-26)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
@@ -36,86 +38,48 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-01-28)
+### 최근 완료 (2026-02-26)
 
-#### 패턴 매핑 관리 재설계
-- ✅ **문제**: 카테고리 변경 매핑 0건 표시, 이용처명 변경 일부만 저장, owner 구분 실패
-- ✅ **근본 원인**:
-  - DB 스키마: `original_pattern` UNIQUE 제약에 owner 미포함
-  - API: PATCH/DELETE 요청 시 owner 미전달
-- ✅ **해결**:
-  1. `20260129_fix_mapping_unique_constraints.sql`: 복합 UNIQUE 인덱스 추가
-     - `merchant_name_mappings`: (original_pattern, COALESCE(owner, '__shared__'))
-     - `category_mappings`: (pattern, COALESCE(owner, '__shared__'))
-  2. `transactions/[id]/route.ts`: onConflict 복합키 수정
-  3. `MappingDetailView.tsx`: owner prop 추가, PATCH 요청 시 owner 전달
-  4. `MappingsManagement.tsx`: DELETE 요청 시 owner 전달, owner prop 전달
-  5. `mappings/route.ts`: UpdateMappingRequest에 owner 추가
-- ⚠️ **마이그레이션 필요**: `supabase db push` 또는 Supabase 대시보드에서 SQL 실행 필요
+#### Owner 분리 리팩토링 및 변경이력 누락 해결
+- ✅ **문제**: husband/wife 2인 계정이 별도 DB처럼 동작해야 하나, 여러 쿼리에서 owner 필터 누락으로 데이터 혼재
+  - 파일 목록, 단건 조회/수정/삭제, 변경이력에서 owner 검증 없음
+  - 매핑 생성/삭제 시 변경이력 누락 또는 삭제됨
+- ✅ **해결 (5 Phase)**:
+  1. **타입 & Query 계층**: `ActionHistory`에 `mapping_id` 추가, 7개 쿼리 함수에 `owner?` 파라미터 추가
+  2. **API Route 계층**: files/transactions/history API에 owner 필터 적용
+  3. **변경이력 보존**: 매핑 삭제 시 히스토리 보존 (삭제→기록), 매핑 생성 시 히스토리 기록, 이용처명 매핑 upsert 히스토리, bulk 변경(매핑 없음) 히스토리 추가
+  4. **프론트엔드 훅**: `useFiles`, `useHistory` 훅에 owner 전달, HistoryModal/MappingsManagement 컴포넌트 수정
+  5. **테스트 26개 추가**: owner-separation 3개 파일 (queries, action-history, change-history)
+- ✅ **원칙**: "전체" 뷰에서만 husband+wife 합산, 그 외 모든 조작은 owner별 완전 격리
 
-#### 우리은행 PDF 거래내역 로더 추가
-- ✅ pdf-parse 라이브러리 추가 (pdfjs-dist 기반)
-- ✅ `woori-pdf.ts`: PDF 텍스트에서 거래 내역 파싱
-- ✅ `index.ts`: PDF 파일 감지 및 라우팅 로직 추가
-- ✅ 소득/지출 자동 구분 (입금/출금 금액 기반)
-- ✅ 테스트: 168건 파싱 성공 (35건 소득, 133건 지출)
-
-### 최근 완료 (2026-01-27 저녁)
-
-#### 패턴 매핑 저장 문제 수정
-- ✅ **문제**: 매핑 카테고리/이용처명 변경이 DB에 저장되지 않음
-- ✅ **원인**: Supabase `.update()`가 0행 영향받아도 에러 반환 안 함
-- ✅ **해결**: `mappings.repo.ts`에서 `.select().single()` 추가
-  - 존재하지 않는 ID 업데이트 시 명확한 에러 반환 (PGRST116)
-  - Service에 `updated` 플래그 추가 (같은 값 변경 시 생략)
-  - `EntityType`에 `'mapping'` 추가
-- ✅ 테스트 7개 추가 (성공/실패/엣지 케이스)
-
-#### 카테고리 변경
-- ✅ "세금" → "세금/기부"로 변경 (기부/후원/성금 포함)
-
-### 최근 완료 (2026-01-27 오후)
-
-#### 서버 사이드 정렬 구현
-- ✅ **문제**: 거래 내역 정렬 시 로드된 30건만 정렬 (전체 152건 중)
-- ✅ **해결**: 서버에서 전체 데이터 정렬 후 반환
-  - `useTransactions.ts`: `useInfiniteTransactions` 훅에 `sort` 옵션 추가
-  - `TransactionPageContent.tsx`: 정렬 상태 관리, API 정렬 포맷 변환
-  - `TransactionList.tsx`: 클라이언트 사이드 정렬 제거, 서버 데이터 사용
-- ✅ 지원 정렬: 날짜(date), 금액(amount) / 오름차순, 내림차순
-
-#### 소득/지출 추세 그래프 과거 월 탐색 버그 수정
-- ✅ **문제**: 10월 선택 + 3개월 보기 → 9월, 10월만 표시 (8월 누락)
-- ✅ **원인**: `monthCountForPeriod` 값 부족 (5개월로는 과거 월 커버 불가)
-- ✅ **해결**: `HouseholdDashboardContent.tsx`에서 데이터 로드량 증가
-  - 3개월: 5 → 8개월
-  - 6개월: 8 → 14개월
-  - 12개월: 14 → 26개월
-
-#### 월별 청구금액 카드 UI 개선
-- ✅ 청구/이용 칼럼 → "이용(청구)" 형식으로 통합
-- ✅ 손익 칼럼 추가 (소득 - 이용, +초록/-파랑)
-- ✅ 소득 칼럼 색상: 초록 → 회색 통일
-- ✅ 반응형 레이아웃: 고정 너비 → flex 비례 너비 (PC/모바일 균등 표시)
-
-### 이전 완료 (2026-01-27 오전)
-
-#### HTML 기반 카드 명세서 파싱 지원
-- ✅ **근본 원인 발견**: 현대카드/롯데카드 `.xls` 파일이 실제로는 HTML 테이블
-- ✅ **loaders/index.ts**: HTML 테이블 파싱 기능 추가
-  - `parseHtmlTables()`: `<table>` 태그에서 데이터 추출
-  - `isCardCompanyHtml()`: 파일명/내용으로 카드사 HTML 감지
-
-#### 카드사 로더 버그 수정
-- ✅ **현대카드 로더**: `findColumnIndices()` 컬럼 동적 탐지
-- ✅ **롯데카드 로더**: "YYYY.MM.DD" 날짜 형식 파싱 지원
+### 수정 파일 목록 (13개 + 테스트 3개)
+```
+src/types/index.ts                             # mapping_id 추가
+src/lib/supabase/queries.ts                    # 7개 함수 owner 파라미터
+src/lib/repositories/action-history.repo.ts    # owner 필터 + 되돌리기 차단
+src/lib/services/files.service.ts              # owner 전파
+src/lib/services/mappings.service.ts           # 히스토리 보존/기록
+src/app/api/files/route.ts                     # GET owner 필터
+src/app/api/files/[id]/route.ts                # DELETE owner 검증
+src/app/api/transactions/[id]/route.ts         # PATCH/DELETE owner 격리
+src/app/api/transactions/bulk/route.ts         # owner 필터 + 히스토리
+src/app/api/history/route.ts                   # GET owner 필터
+src/app/api/history/[id]/route.ts              # POST owner 검증
+src/hooks/useFiles.ts                          # owner 파라미터
+src/hooks/useHistory.ts                        # owner 파라미터
+src/components/settings/HistoryModal.tsx        # currentUser 전달
+src/components/settings/MappingsManagement.tsx  # owner 전달
+tests/owner-separation/queries.test.ts          # 신규 7개
+tests/owner-separation/action-history.test.ts   # 신규 9개
+tests/owner-separation/change-history.test.ts   # 신규 10개
+```
 
 ## 4. 테스트 현황
 
 ```
-Test Files  33 passed (33)
-Tests       357 passed (357)
-Duration    ~11s
+Test Files  36 passed (36)
+Tests       383 passed (383)
+Duration    ~13s
 ```
 
 ## 5. Next Steps
@@ -141,17 +105,6 @@ Duration    ~11s
 npm run dev -- -p 3010   # 개발 서버 (포트 3010)
 npm run test:run         # 테스트 실행
 npx tsc --noEmit         # 타입 체크
-```
-
-### 주요 신규/수정 파일 (2026-01-28)
-```
-supabase/migrations/20260129_fix_mapping_unique_constraints.sql  # 신규 - 복합 UNIQUE 인덱스
-src/app/api/transactions/[id]/route.ts     # onConflict 복합키 수정
-src/components/settings/MappingDetailView.tsx   # owner prop 추가
-src/components/settings/MappingsManagement.tsx  # DELETE/상세뷰에 owner 추가
-src/app/api/mappings/route.ts              # owner 지원 추가
-src/lib/loaders/woori-pdf.ts   # 신규 - 우리은행 PDF 파서
-src/lib/loaders/index.ts       # PDF 처리 로직 추가
 ```
 
 ---

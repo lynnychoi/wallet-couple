@@ -28,12 +28,14 @@ interface DeleteResponse {
 
 /**
  * 업로드된 파일 목록 조회
+ * @param owner - 지정 시 해당 owner의 파일만 조회
  */
-export function useUploadedFiles() {
+export function useUploadedFiles(owner?: Owner) {
   return useQuery<UploadedFile[]>({
-    queryKey: ['uploadedFiles'],
+    queryKey: ['uploadedFiles', owner],
     queryFn: async () => {
-      const res = await fetch('/api/files');
+      const url = owner ? `/api/files?owner=${owner}` : '/api/files';
+      const res = await fetch(url);
       const data: FilesResponse = await res.json();
       if (!data.success) {
         throw new Error(data.error || '파일 목록 조회 실패');
@@ -45,13 +47,17 @@ export function useUploadedFiles() {
 
 /**
  * 개별 파일 삭제
+ * @param owner - 지정 시 해당 owner의 파일만 삭제 가능
  */
-export function useDeleteFile() {
+export function useDeleteFile(owner?: Owner) {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (fileId: string) => {
-      const res = await fetch(`/api/files/${fileId}`, {
+      const url = owner
+        ? `/api/files/${fileId}?owner=${owner}`
+        : `/api/files/${fileId}`;
+      const res = await fetch(url, {
         method: 'DELETE',
       });
       const data: DeleteResponse = await res.json();

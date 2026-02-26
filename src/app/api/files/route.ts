@@ -6,13 +6,17 @@
 
 import { NextResponse } from 'next/server';
 import { fetchUploadedFiles, removeAllFiles } from '@/lib/services/files.service';
+import type { Owner } from '@/types';
 
 /**
  * 업로드된 파일 목록 조회
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: Request): Promise<NextResponse> {
   try {
-    const result = await fetchUploadedFiles();
+    const { searchParams } = new URL(request.url);
+    const owner = searchParams.get('owner') as Owner | null;
+
+    const result = await fetchUploadedFiles(owner || undefined);
 
     if (result.error) {
       return NextResponse.json(

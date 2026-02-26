@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getActionHistory } from '@/lib/repositories/action-history.repo';
+import type { Owner } from '@/types';
 
 /**
  * GET /api/history
@@ -15,8 +16,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const owner = searchParams.get('owner') as Owner | null;
 
-    const result = await getActionHistory(limit);
+    const result = await getActionHistory(limit, owner || undefined);
 
     if (result.error) {
       return NextResponse.json(

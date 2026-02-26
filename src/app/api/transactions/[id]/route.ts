@@ -188,7 +188,8 @@ export async function PATCH(
     const beforeResult = await getTransactionById(id);
     const previousData = beforeResult.data;
 
-    const result = await updateTransaction(id, updates);
+    // owner를 이용해 격리된 업데이트
+    const result = await updateTransaction(id, updates, previousData?.owner);
 
     if (result.error) {
       return NextResponse.json(
@@ -205,7 +206,7 @@ export async function PATCH(
         try {
           // 원본 이용처명을 그대로 저장 (괄호 등 특수문자 보존)
           // 매칭 시에는 extractPattern()으로 비교
-          await supabase
+          const { data: mappingData } = await supabase
             .from('merchant_name_mappings')
             .upsert(
               {
@@ -215,7 +216,23 @@ export async function PATCH(
                 match_count: 1,
               },
               { onConflict: 'original_pattern,owner' }
-            );
+            )
+            .select('id')
+            .single();
+
+          // 이용처명 매핑 변경 히스토리 기록
+          if (mappingData?.id) {
+            await createActionHistory({
+              action_type: 'update',
+              entity_type: 'mapping',
+              entity_id: mappingData.id,
+              description: `이용처명 매핑: ${previousData.merchant_name} → ${updates.merchant_name}`,
+              previous_data: { merchant_name: previousData.merchant_name },
+              new_data: { merchant_name: updates.merchant_name },
+              owner: previousData.owner,
+              mapping_id: mappingData.id,
+            });
+          }
         } catch (mappingError) {
           console.error('이용처명 매핑 저장 실패:', mappingError);
         }
@@ -282,7 +299,8 @@ export async function DELETE(
     const beforeResult = await getTransactionById(id);
     const previousData = beforeResult.data;
 
-    const result = await deleteTransaction(id);
+    // owner를 이용해 격리된 삭제
+    const result = await deleteTransaction(id, previousData?.owner);
 
     if (result.error) {
       return NextResponse.json(

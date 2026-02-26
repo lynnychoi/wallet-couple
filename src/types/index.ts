@@ -237,6 +237,7 @@ export interface ActionHistory {
   new_data: Record<string, unknown> | null;
   affected_ids: string[];
   owner: Owner | null;
+  mapping_id: string | null;
   created_at: string;
 }
 
@@ -250,6 +251,7 @@ export interface CreateActionHistoryDto {
   new_data?: Record<string, unknown> | null;
   affected_ids?: string[];
   owner?: Owner;
+  mapping_id?: string | null;
 }
 
 /** 모든 SourceType 목록 */

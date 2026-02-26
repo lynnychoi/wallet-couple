@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase/client';
-import type { ActionHistory, CreateActionHistoryDto } from '@/types';
+import type { ActionHistory, CreateActionHistoryDto, Owner } from '@/types';
 import type { QueryResult } from '@/lib/supabase/queries';
 
 export async function createActionHistory(
@@ -22,15 +22,26 @@ export async function createActionHistory(
   }
 }
 
+/**
+ * 액션 히스토리 조회
+ * @param owner - 지정 시 해당 owner의 히스토리만 조회
+ */
 export async function getActionHistory(
-  limit: number = 10
+  limit: number = 10,
+  owner?: Owner
 ): Promise<QueryResult<ActionHistory[]>> {
   try {
-    const { data, error } = await supabase
+    let query = supabase
       .from('action_history')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(limit);
+
+    if (owner) {
+      query = query.eq('owner', owner);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return { data: null, error: error.message };
@@ -42,8 +53,13 @@ export async function getActionHistory(
   }
 }
 
+/**
+ * 특정 시점 이후의 액션 되돌리기
+ * @param owner - 지정 시 다른 owner의 히스토리는 되돌리기 차단
+ */
 export async function undoActionsFromHistory(
-  historyId: string
+  historyId: string,
+  owner?: Owner
 ): Promise<QueryResult<{ undone: number }>> {
   try {
     const { data: targetHistory, error: targetError } = await supabase
@@ -56,11 +72,23 @@ export async function undoActionsFromHistory(
       return { data: null, error: '히스토리를 찾을 수 없습니다.' };
     }
 
-    const { data: histories, error: historyError } = await supabase
+    // owner 검증: 다른 owner의 히스토리 되돌리기 차단
+    if (owner && targetHistory.owner && targetHistory.owner !== owner) {
+      return { data: null, error: '다른 사용자의 히스토리를 되돌릴 수 없습니다.' };
+    }
+
+    // 해당 시점부터 최신까지의 모든 히스토리 조회 (최신순, 같은 owner만)
+    let historyQuery = supabase
       .from('action_history')
       .select('*')
       .gte('created_at', targetHistory.created_at)
       .order('created_at', { ascending: false });
+
+    if (owner) {
+      historyQuery = historyQuery.eq('owner', owner);
+    }
+
+    const { data: histories, error: historyError } = await historyQuery;
 
     if (historyError || !histories) {
       return { data: null, error: '히스토리 조회 실패' };
@@ -73,10 +101,17 @@ export async function undoActionsFromHistory(
       if (success) undone++;
     }
 
-    await supabase
+    // 되돌린 히스토리들 삭제 (같은 owner만)
+    let deleteQuery = supabase
       .from('action_history')
       .delete()
       .gte('created_at', targetHistory.created_at);
+
+    if (owner) {
+      deleteQuery = deleteQuery.eq('owner', owner);
+    }
+
+    await deleteQuery;
 
     return { data: { undone }, error: null };
   } catch (err) {

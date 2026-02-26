@@ -48,7 +48,21 @@ export async function fetchAllMappings(owner?: Owner | null): Promise<{ data: Ma
 
 export async function saveCategoryMapping(merchantName: string, category: Category, owner?: string | null) {
   const { saveManualMapping } = await import('@/lib/classifier');
-  return saveManualMapping(merchantName, category, owner);
+  const result = await saveManualMapping(merchantName, category, owner);
+
+  // 매핑 생성/업데이트 히스토리 기록
+  if (result.id) {
+    await createMappingHistory({
+      action_type: 'create',
+      entity_type: 'mapping',
+      entity_id: result.id,
+      description: `카테고리 매핑 생성: ${merchantName} → ${category}`,
+      previous_data: null,
+      new_data: { pattern: merchantName, category, owner },
+    });
+  }
+
+  return result;
 }
 
 export async function updateCategoryMappingWithHistory(
@@ -149,9 +163,15 @@ export async function deleteMappingByType(
     return { error: result.error, restored: restoredCount };
   }
 
-  // 3. 관련 히스토리 삭제
-  const { supabase } = await import('@/lib/supabase/client');
-  await supabase.from('action_history').delete().eq('mapping_id', id);
+  // 3. 매핑 삭제 히스토리 기록 (기존 히스토리는 보존)
+  await createMappingHistory({
+    action_type: 'delete',
+    entity_type: 'mapping',
+    entity_id: id,
+    description: `${type === 'category' ? '카테고리' : '이용처명'} 매핑 삭제${restoredCount > 0 ? ` (${restoredCount}건 복구)` : ''}`,
+    previous_data: null,
+    new_data: null,
+  });
 
   return { error: null, restored: restoredCount };
 }

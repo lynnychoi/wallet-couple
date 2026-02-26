@@ -55,11 +55,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // 1. 업데이트 전 이전 값 조회 (히스토리용)
-    const { data: previousData } = await supabase
+    // 1. 업데이트 전 이전 값 조회 (히스토리용) — owner 필터 추가
+    let previousQuery = supabase
       .from('transactions')
-      .select('id, category, merchant_name')
+      .select('id, category, merchant_name, owner')
       .in('id', ids);
+
+    if (owner) {
+      previousQuery = previousQuery.eq('owner', owner);
+    }
+
+    const { data: previousData } = await previousQuery;
 
     // 업데이트할 필드 구성
     const updateData: Record<string, string | boolean | null> = {};
@@ -75,12 +81,17 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       updateData.deleted_reason = is_deleted ? 'manual' : null;
     }
 
-    // 2. 일괄 업데이트
-    const { data, error } = await supabase
+    // 2. 일괄 업데이트 — owner 필터 추가
+    let updateQuery = supabase
       .from('transactions')
       .update(updateData)
-      .in('id', ids)
-      .select('id');
+      .in('id', ids);
+
+    if (owner) {
+      updateQuery = updateQuery.eq('owner', owner);
+    }
+
+    const { data, error } = await updateQuery.select('id');
 
     if (error) {
       return NextResponse.json(
@@ -155,6 +166,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
             merchant_name: merchant_name || prev.merchant_name,
           },
           mapping_id: mappingId,
+          owner: prev.owner || owner || null,
         }));
 
         const { error: historyError } = await supabase.from('action_history').insert(historyRecords);
@@ -165,6 +177,32 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         }
       } catch (historyError) {
         console.error('히스토리 저장 예외:', historyError);
+      }
+    }
+
+    // 6. mappingId 없는 일반 bulk 변경 시에도 히스토리 기록
+    if (!mappingId && previousData && previousData.length > 0) {
+      try {
+        const actionType = is_deleted === true ? 'bulk_delete' : 'bulk_update';
+        const description = is_deleted === true
+          ? `${previousData.length}건 일괄 삭제`
+          : category
+            ? `${previousData.length}건 카테고리 → ${category}`
+            : merchant_name
+              ? `${previousData.length}건 이용처명 → ${merchant_name}`
+              : `${previousData.length}건 일괄 수정`;
+
+        await supabase.from('action_history').insert({
+          action_type: actionType,
+          entity_type: 'transactions',
+          description,
+          previous_data: previousData,
+          new_data: updateData,
+          affected_ids: previousData.map((p) => p.id),
+          owner: owner || previousData[0]?.owner || null,
+        });
+      } catch (historyError) {
+        console.error('일반 bulk 히스토리 저장 예외:', historyError);
       }
     }
 
