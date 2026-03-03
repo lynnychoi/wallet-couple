@@ -36,8 +36,6 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       merchant_name,
       is_deleted,
       owner,
-      save_mapping,
-      save_category_mapping,
       original_merchant,
     } = body;
 
@@ -100,88 +98,120 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    let mappingId: string | undefined;
+    // 3. 기존 매핑 조회 + 영향받은 거래 히스토리 연결
+    // (매핑 저장은 단건 수정 API에서 이미 처리됨, 여기서는 히스토리만 기록)
+    let categoryMappingId: string | undefined;
+    let merchantMappingId: string | undefined;
 
-    // 3. 이용처명 매핑 저장
-    if (save_mapping && merchant_name && original_merchant) {
-      try {
-        const pattern = extractPattern(original_merchant);
+    if (original_merchant) {
+      const pattern = extractPattern(original_merchant);
 
-        const { data: mappingData } = await supabase
-          .from('merchant_name_mappings')
-          .upsert(
-            {
-              original_pattern: pattern,
-              preferred_name: merchant_name,
-              example_original: original_merchant,
-              match_count: 1,
-              owner: owner || null, // owner 포함
-            },
-            {
-              onConflict: 'original_pattern,owner', // owner별로 다른 매핑 가능
-            }
-          )
-          .select('id')
-          .single();
-
-        mappingId = mappingData?.id;
-        console.log(`[이용처 매핑 저장] ${original_merchant} → ${pattern} → ${merchant_name} (owner: ${owner})`);
-      } catch (mappingError) {
-        console.error('이용처명 매핑 저장 실패:', mappingError);
-      }
-    }
-
-    // 4. 카테고리 매핑 저장 (save_category_mapping 플래그가 있을 때)
-    if (save_category_mapping && category && original_merchant) {
-      try {
-        const { saveManualMapping } = await import('@/lib/classifier');
-        const result = await saveManualMapping(original_merchant, category, owner);
-        if (result.id) {
-          mappingId = result.id;
-          console.log(`[카테고리 매핑 저장] ${original_merchant} → ${category} (owner: ${owner}), ID: ${result.id}`);
-        } else if (result.error) {
-          console.error('[카테고리 매핑 저장 실패]', result.error);
+      // 기존 카테고리 매핑 조회 (source_category별 그룹핑)
+      if (category && previousData && previousData.length > 0) {
+        // 원래 카테고리별로 그룹핑하여 각 매핑의 match_count 증가
+        const categoryGroups = new Map<string, number>();
+        for (const prev of previousData) {
+          const prevCat = prev.category as string;
+          categoryGroups.set(prevCat, (categoryGroups.get(prevCat) || 0) + 1);
         }
-      } catch (mappingError) {
-        console.error('카테고리 매핑 저장 예외:', mappingError);
+
+        for (const [sourceCat, count] of categoryGroups) {
+          try {
+            let catQuery = supabase
+              .from('category_mappings')
+              .select('id, match_count')
+              .eq('pattern', pattern)
+              .eq('source_category', sourceCat);
+            catQuery = owner ? catQuery.eq('owner', owner) : catQuery.is('owner', null);
+
+            const { data: existingCat } = await catQuery.maybeSingle();
+            if (existingCat) {
+              if (!categoryMappingId) categoryMappingId = existingCat.id;
+              await supabase
+                .from('category_mappings')
+                .update({ match_count: existingCat.match_count + count })
+                .eq('id', existingCat.id);
+            }
+          } catch {
+            // 매핑 미존재 시 무시
+          }
+        }
+      }
+
+      // 기존 이용처명 매핑 조회
+      if (merchant_name) {
+        try {
+          let merchQuery = supabase
+            .from('merchant_name_mappings')
+            .select('id, match_count')
+            .eq('original_pattern', pattern);
+          merchQuery = owner ? merchQuery.eq('owner', owner) : merchQuery.is('owner', null);
+
+          const { data: existingMerch } = await merchQuery.single();
+          if (existingMerch) {
+            merchantMappingId = existingMerch.id;
+            // match_count 증가
+            await supabase
+              .from('merchant_name_mappings')
+              .update({ match_count: existingMerch.match_count + (data?.length || 0) })
+              .eq('id', existingMerch.id);
+          }
+        } catch {
+          // 매핑 미존재 시 무시
+        }
       }
     }
 
-    // 5. 히스토리에 영향받은 트랜잭션 기록 (매핑 ID와 연결)
-    if (mappingId && previousData && previousData.length > 0) {
+    // 4. 히스토리에 영향받은 트랜잭션 기록 (매핑별로 mapping_apply)
+    const hasMappingLink = categoryMappingId || merchantMappingId;
+    if (hasMappingLink && previousData && previousData.length > 0) {
       try {
-        const historyRecords = previousData.map((prev) => ({
-          action_type: 'mapping_apply',
-          entity_type: 'transaction',
-          entity_id: prev.id,
-          description: merchant_name
-            ? `이용처명 변경: ${prev.merchant_name} → ${merchant_name}`
-            : `카테고리 변경: ${prev.category} → ${category}`,
-          previous_data: {
-            category: prev.category,
-            merchant_name: prev.merchant_name,
-          },
-          new_data: {
-            category: category || prev.category,
-            merchant_name: merchant_name || prev.merchant_name,
-          },
-          mapping_id: mappingId,
-          owner: prev.owner || owner || null,
-        }));
+        const historyRecords: Record<string, unknown>[] = [];
 
-        const { error: historyError } = await supabase.from('action_history').insert(historyRecords);
-        if (historyError) {
-          console.error('[히스토리 저장 실패]', historyError.message, historyError.details);
-        } else {
-          console.log(`[히스토리 저장] ${historyRecords.length}건의 변경 기록 저장`);
+        for (const prev of previousData) {
+          // 카테고리 매핑 히스토리
+          if (categoryMappingId) {
+            historyRecords.push({
+              action_type: 'mapping_apply',
+              entity_type: 'transaction',
+              entity_id: prev.id,
+              description: `카테고리 변경: ${prev.category} → ${category}`,
+              previous_data: { category: prev.category, merchant_name: prev.merchant_name },
+              new_data: { category: category || prev.category, merchant_name: merchant_name || prev.merchant_name },
+              mapping_id: categoryMappingId,
+              owner: prev.owner || owner || null,
+            });
+          }
+          // 이용처명 매핑 히스토리
+          if (merchantMappingId) {
+            historyRecords.push({
+              action_type: 'mapping_apply',
+              entity_type: 'transaction',
+              entity_id: prev.id,
+              description: `이용처명 변경: ${prev.merchant_name} → ${merchant_name}`,
+              previous_data: { category: prev.category, merchant_name: prev.merchant_name },
+              new_data: { category: category || prev.category, merchant_name: merchant_name || prev.merchant_name },
+              mapping_id: merchantMappingId,
+              owner: prev.owner || owner || null,
+            });
+          }
+        }
+
+        if (historyRecords.length > 0) {
+          const { error: historyError } = await supabase.from('action_history').insert(historyRecords);
+          if (historyError) {
+            console.error('[히스토리 저장 실패]', historyError.message, historyError.details);
+          } else {
+            console.log(`[히스토리 저장] ${historyRecords.length}건의 변경 기록 저장`);
+          }
         }
       } catch (historyError) {
         console.error('히스토리 저장 예외:', historyError);
       }
     }
 
-    // 6. mappingId 없는 일반 bulk 변경 시에도 히스토리 기록
-    if (!mappingId && previousData && previousData.length > 0) {
+    // 5. mappingId 없는 일반 bulk 변경 시에도 히스토리 기록
+    if (!hasMappingLink && previousData && previousData.length > 0) {
       try {
         const actionType = is_deleted === true ? 'bulk_delete' : 'bulk_update';
         const description = is_deleted === true
@@ -209,7 +239,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     const response: BulkUpdateResponse = {
       success: true,
       updated: data?.length || 0,
-      mappingId,
+      mappingId: categoryMappingId || merchantMappingId,
     };
 
     return NextResponse.json(response);

@@ -7,6 +7,15 @@
 
 import { useEffect, useCallback, useRef } from 'react';
 
+/**
+ * 프로그래밍 방식 history.back() 호출 시 부모 모달의 popstate 핸들러가
+ * 잘못 반응하는 것을 방지하기 위한 타임스탬프.
+ * 자식 모달이 닫히면서 cleanup back()을 호출할 때 설정되며,
+ * 유예 기간 동안 다른 모달의 popstate 핸들러가 무시함.
+ */
+let lastCleanupBackTime = 0;
+const CLEANUP_GRACE_MS = 150;
+
 interface UseModalBackHandlerOptions {
   /** 모달 열림 상태 */
   isOpen: boolean;
@@ -39,6 +48,9 @@ export function useModalBackHandler({
     (event: PopStateEvent) => {
       // disabled 상태면 아무것도 하지 않음 (자식 모달이 처리)
       if (disabled) return;
+
+      // 자식 모달의 cleanup back()에 의한 popstate는 무시
+      if (Date.now() - lastCleanupBackTime < CLEANUP_GRACE_MS) return;
 
       // 이 모달의 state인지 확인
       const state = event.state as { modalId?: string } | null;
@@ -76,7 +88,8 @@ export function useModalBackHandler({
       // 모달이 닫힐 때
       if (historyPushed.current && !isHandlingBack.current) {
         // 뒤로가기가 아닌 다른 방법으로 닫힌 경우 (X 버튼, 배경 클릭 등)
-        // history를 정리
+        // history를 정리 — 타임스탬프 기록으로 부모 모달 보호
+        lastCleanupBackTime = Date.now();
         window.history.back();
       }
       historyPushed.current = false;

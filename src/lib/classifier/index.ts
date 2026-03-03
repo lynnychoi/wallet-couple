@@ -29,13 +29,14 @@ interface CategoryMapping {
   category: Category;
   source: 'ai' | 'manual';
   match_count: number;
+  source_category: string | null;
 }
 
 /** 배치 크기 (한 번에 분류할 거래 수) */
 const BATCH_SIZE = 50;
 
-/** 지출 카테고리 설명 */
-const CATEGORY_DESCRIPTIONS: Record<CategoryA, string> = {
+/** 지출 카테고리 설명 (AI 분류용 - '기존할부'는 카드 로더 전용이므로 제외) */
+const CATEGORY_DESCRIPTIONS: Partial<Record<CategoryA, string>> = {
   '식료품': '마트, 슈퍼, 편의점에서 구매한 식재료, 생필품',
   '외식/커피': '음식점, 카페, 배달음식, 커피, 음료',
   '쇼핑': '의류, 잡화, 온라인쇼핑, 백화점',
@@ -43,7 +44,6 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryA, string> = {
   '통신/교통': '휴대폰요금, 인터넷, 교통비, 주유, 주차, 택시, 기차, SRT, KTX',
   '육아': '어린이집, 유치원, 학원, 아이용품, 장난감, 아이 병원비',
   '병원/미용': '병원, 약국, 의료비, 미용실, 피부관리, 네일, 화장품',
-  '기존할부': '할부 결제 (자동차, 가전제품 등)',
   '대출이자': '대출이자, 카드이자, 금융비용, 토스뱅크 이자',
   '양육비': '양육비 이체, 양육 관련 고정 지출',
   '세금/기부': '국세, 지방세, 자동차세, 재산세, 주민세, 경찰청, 교통범칙금, 기부, 후원, 성금, 적십자, 유니세프, 굿네이버스',
@@ -176,11 +176,12 @@ async function lookupCachedMappings(
   // 각 패턴에 대해 유사도 검색
   for (const pattern of patterns) {
     try {
-      // 1. 정확히 일치하는 패턴 찾기 (owner 필터 적용)
+      // 1. 정확히 일치하는 패턴 찾기 (owner 필터 적용, AI 매핑만)
       let exactQuery = supabase
         .from('category_mappings')
         .select('*')
-        .eq('pattern', pattern);
+        .eq('pattern', pattern)
+        .is('source_category', null);
 
       // owner 필터 적용
       if (owner) {
@@ -198,11 +199,12 @@ async function lookupCachedMappings(
         continue;
       }
 
-      // 2. 패턴이 포함된 매핑 찾기 (예: "택시" 패턴이 있으면 "택시 부산바" 매칭)
+      // 2. 패턴이 포함된 매핑 찾기 (예: "택시" 패턴이 있으면 "택시 부산바" 매칭, AI 매핑만)
       let containsQuery = supabase
         .from('category_mappings')
         .select('*')
-        .or(`pattern.ilike.%${pattern}%,pattern.ilike.${pattern}%`);
+        .or(`pattern.ilike.%${pattern}%,pattern.ilike.${pattern}%`)
+        .is('source_category', null);
 
       if (owner) {
         containsQuery = containsQuery.or(ownerFilter);
@@ -220,11 +222,12 @@ async function lookupCachedMappings(
         continue;
       }
 
-      // 3. 이 패턴을 포함하는 기존 매핑 찾기 (예: 기존 "스타벅스 강남" 매핑이 있을 때 "스타벅스" 검색)
+      // 3. 이 패턴을 포함하는 기존 매핑 찾기 (예: 기존 "스타벅스 강남" 매핑이 있을 때 "스타벅스" 검색, AI 매핑만)
       let partialQuery = supabase
         .from('category_mappings')
         .select('*')
-        .ilike('pattern', `${pattern.split(' ')[0]}%`);
+        .ilike('pattern', `${pattern.split(' ')[0]}%`)
+        .is('source_category', null);
 
       if (owner) {
         partialQuery = partialQuery.or(ownerFilter);
@@ -249,6 +252,54 @@ async function lookupCachedMappings(
 }
 
 /**
+ * 수동 오버라이드 매핑 조회 (source_category IS NOT NULL)
+ * 정확 패턴 매치만 사용 (fuzzy 매칭은 위험)
+ * @param patterns 검색할 패턴 목록
+ * @param owner 소유자 필터
+ * @returns Map<pattern, Array<{ source_category, category }>>
+ */
+async function lookupManualOverrides(
+  patterns: string[],
+  owner?: Owner | null
+): Promise<Map<string, Array<{ source_category: string; category: Category }>>> {
+  const overrideMap = new Map<string, Array<{ source_category: string; category: Category }>>();
+
+  if (patterns.length === 0) return overrideMap;
+
+  try {
+    let query = supabase
+      .from('category_mappings')
+      .select('pattern, source_category, category')
+      .in('pattern', patterns)
+      .not('source_category', 'is', null);
+
+    // owner 필터 적용
+    if (owner) {
+      query = query.or(`owner.is.null,owner.eq.${owner}`);
+    } else {
+      query = query.is('owner', null);
+    }
+
+    const { data } = await query;
+
+    if (data) {
+      for (const row of data) {
+        const existing = overrideMap.get(row.pattern) || [];
+        existing.push({
+          source_category: row.source_category as string,
+          category: row.category as Category,
+        });
+        overrideMap.set(row.pattern, existing);
+      }
+    }
+  } catch (error) {
+    console.error('수동 오버라이드 조회 실패:', error);
+  }
+
+  return overrideMap;
+}
+
+/**
  * 새로운 카테고리 매핑 저장
  * @param mappings 저장할 매핑 목록
  * @param owner 소유자 (남편/아내)
@@ -261,22 +312,43 @@ async function saveMappings(
 
   for (const mapping of mappings) {
     try {
-      // UPSERT: 있으면 업데이트, 없으면 삽입
-      // pattern + owner 복합 키로 충돌 체크
-      await supabase
+      // source_category=null (AI 매핑) 기존 존재 여부 확인
+      let checkQuery = supabase
         .from('category_mappings')
-        .upsert(
-          {
+        .select('id')
+        .eq('pattern', mapping.pattern)
+        .is('source_category', null);
+
+      if (owner) {
+        checkQuery = checkQuery.eq('owner', owner);
+      } else {
+        checkQuery = checkQuery.is('owner', null);
+      }
+
+      const { data: existing } = await checkQuery.maybeSingle();
+
+      if (existing) {
+        // 기존 매핑 업데이트
+        await supabase
+          .from('category_mappings')
+          .update({
+            category: mapping.category,
+            source: mapping.source,
+          })
+          .eq('id', existing.id);
+      } else {
+        // 새 매핑 삽입
+        await supabase
+          .from('category_mappings')
+          .insert({
             pattern: mapping.pattern,
             category: mapping.category,
             source: mapping.source,
             match_count: 1,
             owner: owner || null,
-          },
-          {
-            onConflict: 'pattern,owner',
-          }
-        );
+            source_category: null,
+          });
+      }
     } catch (error) {
       console.error(`매핑 저장 실패: ${mapping.pattern}`, error);
     }
@@ -344,6 +416,7 @@ ${categoryList}
 2. 확실하지 않은 경우 '기타'로 분류합니다.
 3. 응답은 반드시 JSON 배열 형식으로만 해주세요.
 4. 각 항목은 {index: number, category: string} 형식입니다.
+5. '기존할부' 카테고리는 절대 사용하지 마세요. 이 카테고리는 카드 명세서에서만 자동 할당됩니다.
 
 예시 응답:
 [{"index":0,"category":"외식/커피"},{"index":1,"category":"식료품"}]`;
@@ -409,6 +482,10 @@ async function classifyBatchWithAI(
     const validCategoryNames = dynamicCategories && dynamicCategories.length > 0
       ? new Set(dynamicCategories.map(c => c.name))
       : new Set(CATEGORY_SET_A as readonly string[]);
+
+    // AI가 할당해서는 안 되는 카테고리 제거 (카드 로더 전용)
+    const AI_EXCLUDED_CATEGORIES = ['기존할부'];
+    AI_EXCLUDED_CATEGORIES.forEach(c => validCategoryNames.delete(c));
 
     // 유효한 카테고리인지 검증
     return parsed.map((item) => ({
@@ -552,6 +629,25 @@ export async function classifyTransactions(
     if (newMappings.length > 0) {
       console.log(`[매핑 저장] ${newMappings.length}개 새 패턴 저장 (owner: ${owner})`);
       saveMappings(newMappings, owner).catch(console.error);
+    }
+  }
+
+  // Phase 2: 수동 오버라이드 적용
+  const PROTECTED_CATEGORIES = ['기존할부'];
+  const manualOverrides = await lookupManualOverrides(patterns, owner);
+
+  if (manualOverrides.size > 0) {
+    for (const item of items) {
+      const currentCategory = results.get(item.index);
+      if (!currentCategory || PROTECTED_CATEGORIES.includes(currentCategory)) continue;
+
+      const pattern = patternMap.get(item.index)!;
+      const overrides = manualOverrides.get(pattern);
+      const match = overrides?.find(o => o.source_category === currentCategory);
+      if (match) {
+        console.log(`[수동 오버라이드] ${item.merchant} (${currentCategory} → ${match.category})`);
+        results.set(item.index, match.category);
+      }
     }
   }
 
@@ -752,43 +848,80 @@ export interface SaveMappingResult {
 /**
  * 수동 카테고리 변경 시 매핑 저장/업데이트
  * 사용자가 직접 수정한 카테고리는 우선순위가 높음
+ * @param sourceCategory 원래 카테고리 (수동 매핑 시 조건부 적용용)
  * @returns 저장된 매핑의 ID와 에러 정보
  */
 export async function saveManualMapping(
   merchantName: string,
   category: Category,
-  owner?: string | null
+  owner?: string | null,
+  sourceCategory?: string | null
 ): Promise<SaveMappingResult> {
   const pattern = extractPattern(merchantName);
+  const srcCat = sourceCategory || null;
 
-  console.log(`[수동 매핑] ${merchantName} → ${pattern} → ${category} (owner: ${owner})`);
+  console.log(`[수동 매핑] ${merchantName} → ${pattern} → ${category} (owner: ${owner}, source_category: ${srcCat})`);
 
   try {
-    // manual 소스로 저장 (AI보다 우선) + ID 반환
-    // pattern + owner 복합 키로 충돌 체크
-    const { data, error } = await supabase
+    // source_category 포함하여 기존 매핑 존재 여부 확인
+    let checkQuery = supabase
       .from('category_mappings')
-      .upsert(
-        {
+      .select('id, match_count')
+      .eq('pattern', pattern);
+
+    if (srcCat) {
+      checkQuery = checkQuery.eq('source_category', srcCat);
+    } else {
+      checkQuery = checkQuery.is('source_category', null);
+    }
+
+    if (owner) {
+      checkQuery = checkQuery.eq('owner', owner);
+    } else {
+      checkQuery = checkQuery.is('owner', null);
+    }
+
+    const { data: existing } = await checkQuery.maybeSingle();
+
+    if (existing) {
+      // 기존 매핑 업데이트
+      const { data, error } = await supabase
+        .from('category_mappings')
+        .update({
+          category,
+          source: 'manual',
+          match_count: existing.match_count + 1,
+        })
+        .eq('id', existing.id)
+        .select('id')
+        .single();
+
+      if (error) {
+        console.error('수동 매핑 업데이트 실패:', error);
+        return { id: null, error: error.message };
+      }
+      return { id: data?.id || null, error: null };
+    } else {
+      // 새 매핑 삽입
+      const { data, error } = await supabase
+        .from('category_mappings')
+        .insert({
           pattern,
           category,
           source: 'manual',
           match_count: 1,
           owner: owner || null,
-        },
-        {
-          onConflict: 'pattern,owner',
-        }
-      )
-      .select('id')
-      .single();
+          source_category: srcCat,
+        })
+        .select('id')
+        .single();
 
-    if (error) {
-      console.error('수동 매핑 저장 실패:', error);
-      return { id: null, error: error.message };
+      if (error) {
+        console.error('수동 매핑 삽입 실패:', error);
+        return { id: null, error: error.message };
+      }
+      return { id: data?.id || null, error: null };
     }
-
-    return { id: data?.id || null, error: null };
   } catch (error) {
     console.error('수동 매핑 저장 실패:', error);
     return { id: null, error: String(error) };

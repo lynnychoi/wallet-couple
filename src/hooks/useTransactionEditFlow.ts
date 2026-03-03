@@ -79,7 +79,8 @@ export function useTransactionEditFlow({
       setNewCategory(changes.category?.new || null);
       setInitialSaveMapping(saveMapping);
 
-      if (!enableSimilarModal) return;
+      // saveMapping이 꺼져 있으면 비슷한 거래 모달을 띄우지 않음
+      if (!enableSimilarModal || !saveMapping) return;
 
       if (openSimilarDelayMs > 0) {
         setTimeout(() => {

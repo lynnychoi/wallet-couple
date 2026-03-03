@@ -170,6 +170,28 @@ export class HyundaiParser implements Parser {
   }
 
   /**
+   * 카드 식별자 추출 (CARD 컬럼에서 고유 값)
+   */
+  extractIdentifiers(allSheetData: unknown[][], _fileName: string): string[] {
+    const data = allSheetData[0] as ExcelRow[];
+    if (!data) return [];
+
+    const headerRowIndex = this.findHeaderRow(data);
+    if (headerRowIndex === -1) return [];
+
+    const identifiers = new Set<string>();
+    for (let i = headerRowIndex + 1; i < data.length; i++) {
+      const row = data[i];
+      if (!row) continue;
+      const cardCell = String(row[COLUMNS.CARD] || '').trim();
+      if (cardCell && !cardCell.includes('합계') && !cardCell.includes('소계')) {
+        identifiers.add(cardCell);
+      }
+    }
+    return Array.from(identifiers);
+  }
+
+  /**
    * 기존할부 섹션 범위 찾기
    * "해외이용소계" 행 다음부터 "할부소계" 행 전까지
    * 주의: 키워드에 공백이 포함될 수 있음 (예: "해 외 이 용 소계")

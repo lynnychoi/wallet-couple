@@ -12,6 +12,8 @@ import { X, Lock, Eye, EyeOff } from 'lucide-react';
 const PASSWORD_HINTS: Record<string, string> = {
   chak: '생년월일 8자리',
   attach: '생년월일 6자리',
+  '토스뱅크': '생년월일 6자리',
+  tossbank: '생년월일 6자리',
 };
 
 /** 파일명에서 힌트 패턴 찾기 */

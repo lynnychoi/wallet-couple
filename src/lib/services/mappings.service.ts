@@ -46,9 +46,9 @@ export async function fetchAllMappings(owner?: Owner | null): Promise<{ data: Ma
   };
 }
 
-export async function saveCategoryMapping(merchantName: string, category: Category, owner?: string | null) {
+export async function saveCategoryMapping(merchantName: string, category: Category, owner?: string | null, sourceCategory?: string | null) {
   const { saveManualMapping } = await import('@/lib/classifier');
-  const result = await saveManualMapping(merchantName, category, owner);
+  const result = await saveManualMapping(merchantName, category, owner, sourceCategory);
 
   // 매핑 생성/업데이트 히스토리 기록
   if (result.id) {
@@ -59,6 +59,7 @@ export async function saveCategoryMapping(merchantName: string, category: Catego
       description: `카테고리 매핑 생성: ${merchantName} → ${category}`,
       previous_data: null,
       new_data: { pattern: merchantName, category, owner },
+      owner: owner || null,
     });
   }
 
@@ -93,6 +94,7 @@ export async function updateCategoryMappingWithHistory(
       description: `카테고리 매핑 변경: ${prevData.pattern} (${prevData.category} → ${category})`,
       previous_data: { category: prevData.category, source: prevData.source },
       new_data: { category, source: 'manual' },
+      owner: prevData.owner || null,
     });
   }
 
@@ -127,10 +129,21 @@ export async function updateMerchantMappingWithHistory(
       description: `이용처명 매핑 변경: ${prevData.original_pattern} (${prevData.preferred_name} → ${preferredName})`,
       previous_data: { preferred_name: prevData.preferred_name },
       new_data: { preferred_name: preferredName },
+      owner: prevData.owner || null,
     });
   }
 
   return { error: null, updated: true };
+}
+
+async function getMappingOwner(
+  type: 'category' | 'merchant',
+  id: string
+): Promise<string | null> {
+  const result = type === 'category'
+    ? await getCategoryMappingById(id)
+    : await getMerchantMappingById(id);
+  return result.data?.owner || null;
 }
 
 /**
@@ -146,6 +159,9 @@ export async function deleteMappingByType(
   restoreTransactions: boolean = true,
   requiredOwner?: Owner | null
 ): Promise<{ error: string | null; restored: number }> {
+  // 0. 삭제 전에 매핑 조회 (owner 정보 확보)
+  const mappingOwner = await getMappingOwner(type, id);
+
   // 1. 삭제 전에 이 매핑으로 인해 영향받은 트랜잭션들을 복구
   let restoredCount = 0;
   if (restoreTransactions) {
@@ -171,6 +187,7 @@ export async function deleteMappingByType(
     description: `${type === 'category' ? '카테고리' : '이용처명'} 매핑 삭제${restoredCount > 0 ? ` (${restoredCount}건 복구)` : ''}`,
     previous_data: null,
     new_data: null,
+    owner: mappingOwner,
   });
 
   return { error: null, restored: restoredCount };
@@ -263,6 +280,7 @@ export async function restoreMappingFromHistory(
       description: `카테고리 매핑 복구: ${previousData.category}`,
       previous_data: history.new_data,
       new_data: previousData,
+      owner: history.owner || null,
     });
     return { error: null };
   }
@@ -280,6 +298,7 @@ export async function restoreMappingFromHistory(
       description: `이용처명 매핑 복구: ${previousData.preferred_name}`,
       previous_data: history.new_data,
       new_data: previousData,
+      owner: history.owner || null,
     });
     return { error: null };
   }

@@ -39,6 +39,7 @@ describe('mappings.service', () => {
       source: 'ai' as const,
       match_count: 1,
       owner: null,
+      source_category: null,
       created_at: '2025-01-01',
     };
     mockedRepo.getCategoryMappingById.mockResolvedValue({
@@ -79,6 +80,7 @@ describe('mappings.service', () => {
         source: 'manual' as const,
         match_count: 1,
         owner: null,
+        source_category: null,
         created_at: '2025-01-01',
       },
       error: null,
@@ -159,6 +161,7 @@ describe('mappings.service', () => {
         description: 'test',
         previous_data: { category: '기타', source: 'manual' },
         new_data: { category: '쇼핑', source: 'manual' },
+        owner: null,
         created_at: '2025-01-01',
       },
       error: null,
@@ -171,6 +174,7 @@ describe('mappings.service', () => {
         source: 'manual' as const,
         match_count: 1,
         owner: null,
+        source_category: null,
         created_at: '2025-01-01',
       },
       error: null,

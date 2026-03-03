@@ -132,6 +132,25 @@ export class KBParser implements Parser {
   }
 
   /**
+   * 카드 식별자 추출 (CARD 컬럼에서 고유 값)
+   */
+  extractIdentifiers(allSheetData: unknown[][], _fileName: string): string[] {
+    const data = allSheetData[0] as ExcelRow[];
+    if (!data) return [];
+
+    const identifiers = new Set<string>();
+    for (let i = 2; i < data.length; i++) {
+      const row = data[i];
+      if (!row) continue;
+      const cardCell = String(row[COLUMNS.CARD] || '').trim();
+      if (cardCell && !cardCell.includes('합계') && !cardCell.includes('소계')) {
+        identifiers.add(cardCell);
+      }
+    }
+    return Array.from(identifiers);
+  }
+
+  /**
    * 청구 총액 추출 (마지막 "합계" 행)
    * KB카드는 "합 계 23 건" 형식으로 공백이 포함됨
    */

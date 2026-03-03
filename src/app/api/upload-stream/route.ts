@@ -14,6 +14,7 @@ import {
   deleteUploadedFile,
 } from '@/lib/supabase/queries';
 import { createActionHistory } from '@/lib/repositories/action-history.repo';
+import { storeOwnerFingerprints } from '@/lib/repositories/fingerprints.repo';
 import { createManualEntries } from '@/lib/repositories/manual-entries.repo';
 import { classifyTransactions, classifyIncomeTransactions, applyMerchantNameMappings } from '@/lib/classifier';
 import type { CreateTransactionDto, Owner, Category } from '@/types';
@@ -299,6 +300,15 @@ export async function POST(request: NextRequest): Promise<Response> {
               },
               owner,
             });
+
+            // Owner fingerprint 저장 (식별자 있는 경우)
+            if (parseResult.identifiers && parseResult.identifiers.length > 0) {
+              await storeOwnerFingerprints(
+                parseResult.identifiers,
+                parseResult.source_type,
+                owner
+              ).catch(err => console.error('Fingerprint 저장 실패:', err));
+            }
 
             sendEvent(controller, 'file_complete', {
               fileIndex,

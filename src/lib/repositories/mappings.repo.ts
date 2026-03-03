@@ -8,6 +8,7 @@ export interface CategoryMapping {
   source: 'ai' | 'manual';
   match_count: number;
   owner: 'husband' | 'wife' | null;
+  source_category: string | null;
   created_at: string;
 }
 
@@ -28,6 +29,7 @@ export interface MappingHistory {
   description: string;
   previous_data: Record<string, unknown> | null;
   new_data: Record<string, unknown> | null;
+  owner: string | null;
   created_at: string;
 }
 

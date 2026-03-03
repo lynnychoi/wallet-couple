@@ -22,7 +22,8 @@ import type { Category, Owner } from '@/types';
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(request.url);
-    const owner = searchParams.get('owner') as Owner | null;
+    const ownerParam = searchParams.get('owner');
+    const owner: Owner | undefined = ownerParam ? ownerParam as Owner : undefined;
 
     const result = await fetchAllMappings(owner);
 

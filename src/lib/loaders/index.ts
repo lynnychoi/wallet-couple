@@ -21,6 +21,7 @@ import { ManualEntryParser } from './manual';
 import { OnnuriParser } from './onnuri';
 import { SeongnamParser } from './seongnam';
 import { WooriParser } from './woori';
+import { WooriExcelParser } from './woori-excel';
 import { TossBankParser } from './tossbank';
 import { isVestmail } from './vestmail';
 import { isWooriPdf, parseWooriPdf } from './woori-pdf';
@@ -35,7 +36,8 @@ const parsers: Parser[] = [
   new OnnuriParser(),
   new SeongnamParser(),
   new TossBankParser(),    // 토스뱅크 (소득/지출 모두 처리) - 우리은행보다 먼저 체크
-  new WooriParser(),       // 우리은행 (소득/지출 모두 처리)
+  new WooriExcelParser(),  // 우리은행 엑셀(.xlsx) 형식 - 기존 WooriParser보다 먼저 체크
+  new WooriParser(),       // 우리은행 HTML 테이블(.xls) 형식
 ];
 
 /**
@@ -438,7 +440,14 @@ async function parseHtmlFile(
     }
 
     // 파싱 실행
-    return parser.parse(allData, fileName);
+    const htmlResult = parser.parse(allData, fileName);
+
+    // 식별자 추출 (owner 불일치 감지용)
+    if (htmlResult.success && parser.extractIdentifiers) {
+      htmlResult.identifiers = parser.extractIdentifiers(allData, fileName);
+    }
+
+    return htmlResult;
   }
 
   return {
@@ -543,6 +552,11 @@ export async function parseFile(
     // 파싱 실행 (일부 파서는 여러 시트 필요)
     const result = parser.parse(allData, fileName);
 
+    // 식별자 추출 (owner 불일치 감지용)
+    if (result.success && parser.extractIdentifiers) {
+      result.identifiers = parser.extractIdentifiers(allData, fileName);
+    }
+
     return result;
   } catch (error) {
     if (error instanceof ParseError) {
@@ -573,4 +587,4 @@ export function getSupportedSources(): SourceType[] {
   return parsers.map((p) => p.sourceType);
 }
 
-export { HyundaiParser, SamsungParser, LotteParser, KBParser, ManualEntryParser, OnnuriParser, SeongnamParser, WooriParser, TossBankParser };
+export { HyundaiParser, SamsungParser, LotteParser, KBParser, ManualEntryParser, OnnuriParser, SeongnamParser, WooriParser, WooriExcelParser, TossBankParser };

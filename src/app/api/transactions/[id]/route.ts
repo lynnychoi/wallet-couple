@@ -201,16 +201,18 @@ export async function PATCH(
     if (previousData) {
       const merchantChanged = updates.merchant_name && updates.merchant_name !== previousData.merchant_name;
       const categoryChanged = updates.category && updates.category !== previousData.category;
+      let merchantMappingId: string | undefined;
+      let categoryMappingId: string | undefined;
 
       if (merchantChanged) {
         try {
-          // 원본 이용처명을 그대로 저장 (괄호 등 특수문자 보존)
-          // 매칭 시에는 extractPattern()으로 비교
+          // extractPattern으로 정규화하여 저장 (카테고리 매핑과 패턴 일치)
+          const merchantPattern = extractPattern(previousData.merchant_name);
           const { data: mappingData } = await supabase
             .from('merchant_name_mappings')
             .upsert(
               {
-                original_pattern: previousData.merchant_name,
+                original_pattern: merchantPattern,
                 preferred_name: updates.merchant_name,
                 owner: previousData.owner,
                 match_count: 1,
@@ -219,6 +221,8 @@ export async function PATCH(
             )
             .select('id')
             .single();
+
+          merchantMappingId = mappingData?.id;
 
           // 이용처명 매핑 변경 히스토리 기록
           if (mappingData?.id) {
@@ -239,11 +243,47 @@ export async function PATCH(
       }
 
       if (categoryChanged) {
-        const targetMerchant = (updates.merchant_name as string | undefined) || previousData.merchant_name;
+        // 항상 원본(수정 전) 이용처명 기준으로 패턴 생성
+        const targetMerchant = previousData.merchant_name;
         try {
-          await saveCategoryMapping(targetMerchant, updates.category as Category, previousData.owner);
+          const result2 = await saveCategoryMapping(targetMerchant, updates.category as Category, previousData.owner, previousData.category);
+          categoryMappingId = result2.id || undefined;
         } catch (mappingError) {
           console.error('카테고리 매핑 저장 실패:', mappingError);
+        }
+      }
+
+      // 원본 거래를 매핑의 영향받은 거래(mapping_apply)로 기록
+      const mappingApplyRecords: Record<string, unknown>[] = [];
+      if (categoryMappingId) {
+        mappingApplyRecords.push({
+          action_type: 'mapping_apply',
+          entity_type: 'transaction',
+          entity_id: id,
+          description: `카테고리 변경: ${previousData.category} → ${updates.category}`,
+          previous_data: { category: previousData.category, merchant_name: previousData.merchant_name },
+          new_data: { category: updates.category, merchant_name: (updates.merchant_name as string) || previousData.merchant_name },
+          owner: previousData.owner,
+          mapping_id: categoryMappingId,
+        });
+      }
+      if (merchantMappingId) {
+        mappingApplyRecords.push({
+          action_type: 'mapping_apply',
+          entity_type: 'transaction',
+          entity_id: id,
+          description: `이용처명 변경: ${previousData.merchant_name} → ${updates.merchant_name}`,
+          previous_data: { category: previousData.category, merchant_name: previousData.merchant_name },
+          new_data: { category: (updates.category as string) || previousData.category, merchant_name: updates.merchant_name },
+          owner: previousData.owner,
+          mapping_id: merchantMappingId,
+        });
+      }
+      if (mappingApplyRecords.length > 0) {
+        try {
+          await supabase.from('action_history').insert(mappingApplyRecords);
+        } catch (err) {
+          console.error('mapping_apply 히스토리 기록 실패:', err);
         }
       }
     }

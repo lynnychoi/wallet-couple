@@ -78,6 +78,9 @@ function findHeaderRowIndex(data: ExcelRow[]): number {
   return -1;
 }
 
+/** ExcelRow 타입 alias */
+type TossExcelRow = (string | number | null | undefined)[];
+
 export class TossBankParser implements Parser {
   sourceType = '토스뱅크' as const;
 
@@ -105,6 +108,28 @@ export class TossBankParser implements Parser {
     }
 
     return false;
+  }
+
+  /**
+   * 계좌번호 식별자 추출 (ACCOUNT_NO 컬럼에서 고유 값)
+   */
+  extractIdentifiers(allSheetData: unknown[][], _fileName: string): string[] {
+    const data = allSheetData[0] as TossExcelRow[];
+    if (!data) return [];
+
+    const headerRowIndex = findHeaderRowIndex(data as ExcelRow[]);
+    if (headerRowIndex === -1) return [];
+
+    const identifiers = new Set<string>();
+    for (let i = headerRowIndex + 1; i < data.length; i++) {
+      const row = data[i];
+      if (!row || row.length < 6) continue;
+      const accountCell = String(row[COLUMNS.ACCOUNT_NO] || '').trim();
+      if (accountCell) {
+        identifiers.add(accountCell);
+      }
+    }
+    return Array.from(identifiers);
   }
 
   /**

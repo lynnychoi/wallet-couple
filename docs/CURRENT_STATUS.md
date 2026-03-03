@@ -1,13 +1,14 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-02-26
+마지막 업데이트: 2026-03-03
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** Owner 분리 리팩토링 및 변경이력 누락 해결
-- **안정성:** TypeScript 타입 체크 통과, 383개 테스트 통과
+- **현재 단계:** Owner 불일치 감지 & 방지 시스템 구현 완료
+- **안정성:** TypeScript 타입 체크 통과, 419개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
+- **데이터:** 전체 초기화 완료 (2026-03-03)
 
 ## 2. What Is DONE
 
@@ -26,9 +27,10 @@
 - ✅ 삭제/수정 모달 UI 통합
 - ✅ 서버 사이드 정렬
 - ✅ 월별 청구금액 카드 UI 개선
-- ✅ 우리은행 PDF 로더
-- ✅ **Owner 분리 리팩토링** ✔️ 완료 (2026-02-26)
-- ✅ **변경이력 누락 해결** ✔️ 완료 (2026-02-26)
+- ✅ 우리은행 PDF/엑셀 로더
+- ✅ Owner 분리 리팩토링 (2026-02-26)
+- ✅ 변경이력 누락 해결 (2026-02-26)
+- ✅ **Owner 불일치 감지 & 방지 시스템** ✔️ 완료 (2026-03-03)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
@@ -38,48 +40,55 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-02-26)
+### 최근 완료 (2026-03-03)
 
-#### Owner 분리 리팩토링 및 변경이력 누락 해결
-- ✅ **문제**: husband/wife 2인 계정이 별도 DB처럼 동작해야 하나, 여러 쿼리에서 owner 필터 누락으로 데이터 혼재
-  - 파일 목록, 단건 조회/수정/삭제, 변경이력에서 owner 검증 없음
-  - 매핑 생성/삭제 시 변경이력 누락 또는 삭제됨
-- ✅ **해결 (5 Phase)**:
-  1. **타입 & Query 계층**: `ActionHistory`에 `mapping_id` 추가, 7개 쿼리 함수에 `owner?` 파라미터 추가
-  2. **API Route 계층**: files/transactions/history API에 owner 필터 적용
-  3. **변경이력 보존**: 매핑 삭제 시 히스토리 보존 (삭제→기록), 매핑 생성 시 히스토리 기록, 이용처명 매핑 upsert 히스토리, bulk 변경(매핑 없음) 히스토리 추가
-  4. **프론트엔드 훅**: `useFiles`, `useHistory` 훅에 owner 전달, HistoryModal/MappingsManagement 컴포넌트 수정
-  5. **테스트 26개 추가**: owner-separation 3개 파일 (queries, action-history, change-history)
-- ✅ **원칙**: "전체" 뷰에서만 husband+wife 합산, 그 외 모든 조작은 owner별 완전 격리
+#### Owner 불일치 감지 & 방지 시스템
+- ✅ **문제**: 남편 파일을 아내 계정으로 업로드하거나, 다른 계정의 거래를 모르고 수정하는 실수 발생
+- ✅ **해결 (3계층 방어)**:
+  1. **업로드 시**: 카드번호/계좌번호 기반 owner fingerprint 감지 → 불일치 경고 다이얼로그
+  2. **수정 시**: 다른 owner의 거래 수정 시 amber 경고 배너 표시
+  3. **삭제 시**: DeleteConfirmModal 유사 거래 검색에 owner 필터 추가 (버그 수정)
+- ✅ **구현 상세**:
+  - `owner_source_fingerprints` 테이블 (identifier_hash → owner 매핑)
+  - 4개 파서에 `extractIdentifiers()` 추가 (현대/롯데/KB/토스뱅크)
+  - `/api/upload/check-owner` 경량 체크 API
+  - `OwnerMismatchDialog` ("전환"/"이대로"/"취소")
+  - 업로드 성공 시 fingerprint 자동 저장
+  - 식별자 없는 소스(삼성카드 등)는 uploaded_files 이력 기반 fallback
 
-### 수정 파일 목록 (13개 + 테스트 3개)
+### 수정 파일 목록
+
+**신규 (6개)**
 ```
-src/types/index.ts                             # mapping_id 추가
-src/lib/supabase/queries.ts                    # 7개 함수 owner 파라미터
-src/lib/repositories/action-history.repo.ts    # owner 필터 + 되돌리기 차단
-src/lib/services/files.service.ts              # owner 전파
-src/lib/services/mappings.service.ts           # 히스토리 보존/기록
-src/app/api/files/route.ts                     # GET owner 필터
-src/app/api/files/[id]/route.ts                # DELETE owner 검증
-src/app/api/transactions/[id]/route.ts         # PATCH/DELETE owner 격리
-src/app/api/transactions/bulk/route.ts         # owner 필터 + 히스토리
-src/app/api/history/route.ts                   # GET owner 필터
-src/app/api/history/[id]/route.ts              # POST owner 검증
-src/hooks/useFiles.ts                          # owner 파라미터
-src/hooks/useHistory.ts                        # owner 파라미터
-src/components/settings/HistoryModal.tsx        # currentUser 전달
-src/components/settings/MappingsManagement.tsx  # owner 전달
-tests/owner-separation/queries.test.ts          # 신규 7개
-tests/owner-separation/action-history.test.ts   # 신규 9개
-tests/owner-separation/change-history.test.ts   # 신규 10개
+supabase/migrations/20260303_create_owner_source_fingerprints.sql
+src/lib/repositories/fingerprints.repo.ts
+src/app/api/upload/check-owner/route.ts
+src/components/transactions/OwnerMismatchDialog.tsx
+tests/loaders/identifier-extraction.test.ts
+tests/repositories/fingerprints.repo.test.ts
+```
+
+**수정 (10개)**
+```
+src/types/index.ts                              # ParseResult.identifiers, OwnerMismatchWarning
+src/lib/loaders/types.ts                        # Parser.extractIdentifiers
+src/lib/loaders/hyundai.ts                      # extractIdentifiers 구현
+src/lib/loaders/lotte.ts                        # extractIdentifiers 구현
+src/lib/loaders/kb.ts                           # extractIdentifiers 구현
+src/lib/loaders/tossbank.ts                     # extractIdentifiers 구현
+src/lib/loaders/index.ts                        # parseFile에서 identifier 통합
+src/app/api/upload-stream/route.ts              # fingerprint 저장
+src/components/transactions/FileUploader.tsx     # owner 체크 통합
+src/components/transactions/EditModal.tsx        # 경고 배너
+src/components/transactions/DeleteConfirmModal.tsx  # owner 필터 버그 수정
 ```
 
 ## 4. 테스트 현황
 
 ```
-Test Files  36 passed (36)
-Tests       383 passed (383)
-Duration    ~13s
+Test Files  39 passed (39)
+Tests       419 passed (419)
+Duration    ~15s
 ```
 
 ## 5. Next Steps

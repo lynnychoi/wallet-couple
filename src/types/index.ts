@@ -186,6 +186,16 @@ export interface ParseResult {
   billing_total?: number; // 이용대금명세서상의 청구 총액
   error?: string;
   error_code?: 'PASSWORD_REQUIRED' | 'WRONG_PASSWORD' | string;
+  /** 카드번호/계좌번호 등 소유자 식별용 (owner 불일치 감지) */
+  identifiers?: string[];
+}
+
+/** Owner 불일치 경고 */
+export interface OwnerMismatchWarning {
+  detectedOwner: Owner;
+  currentOwner: Owner;
+  sourceType: SourceType;
+  identifierDisplay: string;
 }
 
 /** API 응답 공통 타입 */
@@ -338,6 +348,8 @@ export interface CreateIgnorePatternDto {
   description?: string;
   pattern_type: IgnorePatternType;
   owner?: Owner | null;
+  /** 이 패턴 등록 시 함께 삭제되는 거래 ID 목록 (match_count + 히스토리 기록용) */
+  affected_transaction_ids?: string[];
 }
 
 // ============================================

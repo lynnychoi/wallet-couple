@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as CreateIgnorePatternDto;
-    const { pattern, description, pattern_type, owner } = body;
+    const { pattern, description, pattern_type, owner, affected_transaction_ids } = body;
 
     if (!pattern || !pattern_type) {
       return NextResponse.json(
@@ -57,7 +57,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-
     const { data, error } = await supabase
       .from('ignore_patterns')
       .insert({
@@ -65,6 +64,7 @@ export async function POST(req: NextRequest) {
         description: description || null,
         pattern_type,
         owner: owner || null,
+        match_count: affected_transaction_ids?.length || 0,
       })
       .select()
       .single();
@@ -72,6 +72,35 @@ export async function POST(req: NextRequest) {
     if (error) {
       console.error('Failed to create ignore pattern:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    // 영향받은 거래들의 action_history 기록
+    if (affected_transaction_ids && affected_transaction_ids.length > 0 && data) {
+      try {
+        const { data: txData } = await supabase
+          .from('transactions')
+          .select('id, transaction_date, merchant_name, category, amount, owner')
+          .in('id', affected_transaction_ids);
+
+        if (txData && txData.length > 0) {
+          const historyRecords = txData.map(tx => ({
+            action_type: 'mapping_apply',
+            entity_type: 'transaction',
+            entity_id: tx.id,
+            description: `무시패턴으로 삭제: "${pattern}"`,
+            previous_data: { merchant_name: tx.merchant_name, category: tx.category, amount: tx.amount },
+            new_data: { is_deleted: true },
+            mapping_id: data.id,
+            owner: tx.owner || owner || null,
+          }));
+          const { error: historyError } = await supabase.from('action_history').insert(historyRecords);
+          if (historyError) {
+            console.error('무시패턴 히스토리 저장 실패:', historyError.message);
+          }
+        }
+      } catch (historyErr) {
+        console.error('무시패턴 히스토리 기록 예외:', historyErr);
+      }
     }
 
     // 캐시 무효화

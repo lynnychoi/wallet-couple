@@ -125,33 +125,31 @@ export function SimilarTransactionsModal({
     });
   }, [similarTransactions]);
 
-  // 일괄 수정
+  // 일괄 수정 (0건이면 건너뛰기와 동일)
   const handleBulkUpdate = useCallback(async () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0) {
+      onOpenChange(false);
+      return;
+    }
 
     setIsUpdating(true);
     try {
+      // 매핑 저장은 단건 수정 API(PATCH /api/transactions/[id])에서 이미 처리됨
+      // 여기서는 비슷한 거래들의 데이터를 일괄 변경 + 기존 매핑에 히스토리 연결
       const body: Record<string, unknown> = {
         ids: Array.from(selectedIds),
-        owner: originalTransaction?.owner, // 매핑 저장 시 owner 포함
+        owner: originalTransaction?.owner,
+        original_merchant: originalTransaction?.merchant_name,
       };
 
       // 카테고리 변경
       if (hasCategoryChange && newCategory) {
         body.category = newCategory;
-        if (saveMapping) {
-          body.save_category_mapping = true;
-          body.original_merchant = originalTransaction?.merchant_name;
-        }
       }
 
       // 이용처명 변경
       if (hasMerchantChange && newMerchantName) {
         body.merchant_name = newMerchantName;
-        if (saveMapping) {
-          body.save_mapping = true;
-          body.original_merchant = originalTransaction?.merchant_name;
-        }
       }
 
       const res = await fetch('/api/transactions/bulk', {
@@ -181,7 +179,7 @@ export function SimilarTransactionsModal({
     } finally {
       setIsUpdating(false);
     }
-  }, [selectedIds, hasCategoryChange, newCategory, hasMerchantChange, newMerchantName, saveMapping, originalTransaction?.merchant_name, queryClient, onBulkUpdated, onOpenChange]);
+  }, [selectedIds, hasCategoryChange, newCategory, hasMerchantChange, newMerchantName, originalTransaction?.owner, originalTransaction?.merchant_name, queryClient, onBulkUpdated, onOpenChange]);
 
   if (!originalTransaction || !hasValidChange) return null;
 

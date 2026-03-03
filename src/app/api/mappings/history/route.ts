@@ -34,7 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(request.url);
     const mappingId = searchParams.get('mappingId');
-    const type = searchParams.get('type') as 'category' | 'merchant' | null;
+    const type = searchParams.get('type') as 'category' | 'merchant' | 'ignore' | null;
 
     if (!mappingId || !type) {
       return NextResponse.json(
@@ -76,6 +76,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
 
     // 3. 영향받은 트랜잭션 목록 구성
+    // DB에 없는 거래(임계값 건너뛰기 등)는 previous_data에서 정보 추출
     const affectedTransactions: AffectedTransaction[] = (transactionHistory || []).map(history => {
       const prevData = history.previous_data as Record<string, unknown> | null;
       const newData = history.new_data as Record<string, unknown> | null;
@@ -84,12 +85,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return {
         historyId: history.id,
         transactionId: history.entity_id || '',
-        transactionDate: txDetail?.transaction_date || '',
+        transactionDate: txDetail?.transaction_date
+          || (prevData?.transaction_date as string) || '',
         originalMerchantName: (prevData?.merchant_name as string) || '',
         originalCategory: (prevData?.category as string) || '',
         newMerchantName: (newData?.merchant_name as string) || txDetail?.merchant_name || '',
         newCategory: (newData?.category as string) || txDetail?.category || '',
-        amount: txDetail?.amount || 0,
+        amount: txDetail?.amount || (prevData?.amount as number) || 0,
         createdAt: history.created_at,
       };
     });

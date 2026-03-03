@@ -6,10 +6,10 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle, Ban } from 'lucide-react';
+import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle, Ban, ArrowLeft, Clock } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
-import { formatDateTime, formatNumber } from '@/lib/utils/format';
+import { formatDate, formatDateTime, formatNumber } from '@/lib/utils/format';
 import {
   type CategoryMapping,
   type MerchantNameMapping,
@@ -19,7 +19,7 @@ import {
 import { MappingDetailView } from './MappingDetailView';
 import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
-import { useIgnorePatterns } from '@/hooks/useIgnorePatterns';
+import { useIgnorePatterns, useDeleteIgnorePattern } from '@/hooks/useIgnorePatterns';
 import { useAppContext } from '@/contexts/AppContext';
 import {
   useAmountThreshold,
@@ -28,7 +28,7 @@ import {
   useThresholdAction,
 } from '@/hooks/useAmountThresholds';
 import { ThresholdConfirmDialog } from './ThresholdConfirmDialog';
-import type { Owner, ThresholdActionPreview } from '@/types';
+import type { Owner, ThresholdActionPreview, IgnorePattern } from '@/types';
 
 /** 업로드된 파일 타입 */
 interface UploadedFile {
@@ -57,6 +57,7 @@ export function MappingsManagement() {
 
   // 무시패턴 훅
   const { data: ignorePatterns = [], isLoading: isLoadingIgnorePatterns } = useIgnorePatterns();
+  const { mutate: deleteIgnorePatternMutation } = useDeleteIgnorePattern();
 
   // 필터 상태
   const [ownerFilter, setOwnerFilter] = useState<OwnerFilter>('all');
@@ -75,6 +76,7 @@ export function MappingsManagement() {
   const [relatedMerchantMapping, setRelatedMerchantMapping] = useState<MerchantNameMapping | null>(null);
   const [selectedHistoryData, setSelectedHistoryData] = useState<MappingHistoryData | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [selectedIgnorePattern, setSelectedIgnorePattern] = useState<IgnorePattern | null>(null);
 
   // 삭제 확인 팝업 상태
   const [confirmDeleteFile, setConfirmDeleteFile] = useState<UploadedFile | null>(null);
@@ -216,7 +218,7 @@ export function MappingsManagement() {
     try {
       setIsLoading(true);
       setError(null);
-      const res = await fetch(`/api/mappings?owner=${currentUser}`);
+      const res = await fetch('/api/mappings');
       const data = await res.json();
       if (data.success) {
         setCategoryMappings(data.data.categoryMappings || []);
@@ -229,12 +231,12 @@ export function MappingsManagement() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentUser]);
+  }, []);
 
-  // 업로드된 파일 조회 (currentUser 기반 필터링)
+  // 업로드된 파일 조회 (전체)
   const fetchUploadedFiles = useCallback(async () => {
     try {
-      const res = await fetch(`/api/files?owner=${currentUser}`);
+      const res = await fetch('/api/files');
       const data = await res.json();
       if (data.success) {
         setUploadedFiles(data.data || []);
@@ -242,7 +244,7 @@ export function MappingsManagement() {
     } catch (err) {
       console.error('파일 목록 조회 실패:', err);
     }
-  }, [currentUser]);
+  }, []);
 
   // 개별 매핑의 히스토리 조회
   const fetchMappingHistory = useCallback(async (mappingId: string, mappingType: TabType): Promise<MappingHistoryData | null> => {
@@ -456,6 +458,36 @@ export function MappingsManagement() {
     setRelatedCategoryMapping(null);
     setRelatedMerchantMapping(null);
     setSelectedHistoryData(null);
+    setSelectedIgnorePattern(null);
+  };
+
+  // 무시패턴 클릭 → 상세 뷰
+  const handleIgnorePatternClick = async (pattern: IgnorePattern) => {
+    setSelectedIgnorePattern(pattern);
+    setSelectedMappingType('ignore');
+    setViewMode('detail');
+    setIsLoadingHistory(true);
+    setRelatedCategoryMapping(null);
+    setRelatedMerchantMapping(null);
+
+    const historyData = await fetchMappingHistory(pattern.id, 'ignore');
+    setSelectedHistoryData(historyData);
+    setIsLoadingHistory(false);
+  };
+
+  // 무시패턴 삭제
+  const handleDeleteIgnorePattern = (id: string) => {
+    if (!confirm('무시패턴을 삭제하시겠습니까?')) return;
+    deleteIgnorePatternMutation(id, {
+      onSuccess: () => {
+        handleBackToList();
+        setHistoryDataCache(prev => {
+          const newCache = { ...prev };
+          delete newCache[id];
+          return newCache;
+        });
+      },
+    });
   };
 
   // 로딩 상태
@@ -505,6 +537,22 @@ export function MappingsManagement() {
     })
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
+  // 무시패턴 필터링
+  const filteredIgnorePatterns = ignorePatterns
+    .filter((p) => {
+      if (ownerFilter !== 'all' && p.owner !== ownerFilter) return false;
+      if (!searchQuery) return true;
+      return p.pattern.toLowerCase().includes(searchQuery.toLowerCase());
+    });
+
+  // 업로드 파일 필터링
+  const filteredUploadedFiles = uploadedFiles
+    .filter((f) => {
+      if (ownerFilter !== 'all' && f.owner !== ownerFilter) return false;
+      if (!searchQuery) return true;
+      return f.display_name.toLowerCase().includes(searchQuery.toLowerCase());
+    });
+
   // 카테고리 변경 핸들러
   const handleCategoryChange = (mappingId: string, newCategory: string) => {
     // 로컬 상태 업데이트
@@ -519,6 +567,67 @@ export function MappingsManagement() {
 
   // 상세 뷰 모드일 때
   if (viewMode === 'detail') {
+    // 무시패턴 상세 뷰
+    if (selectedMappingType === 'ignore' && selectedIgnorePattern) {
+      const affectedTxs = selectedHistoryData?.affectedTransactions || [];
+      return (
+        <div className="flex flex-col h-full">
+          <div className="flex-shrink-0 px-4 py-3 flex items-center gap-2 border-b border-slate-100">
+            <button onClick={handleBackToList} className="p-1.5 -ml-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h3 className="text-base font-bold text-slate-900">무시패턴 상세</h3>
+          </div>
+          <div className="flex-shrink-0 p-4 border-b border-slate-100">
+            <div className="p-3 bg-slate-50 rounded-xl space-y-2">
+              <div className="flex items-center gap-2">
+                <Ban className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="text-sm font-medium text-slate-900">{selectedIgnorePattern.pattern}</span>
+              </div>
+              {selectedIgnorePattern.description && (
+                <p className="text-xs text-slate-500 pl-6">{selectedIgnorePattern.description}</p>
+              )}
+            </div>
+            <div className="flex items-center justify-between text-xs text-slate-500 mt-2">
+              <span>{selectedIgnorePattern.match_count}건 삭제됨</span>
+              <div className="flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                <span>{formatDateTime(selectedIgnorePattern.created_at)}</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto min-h-0">
+            {isLoadingHistory ? (
+              <div className="p-4 space-y-2">
+                {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 rounded-lg" />)}
+              </div>
+            ) : affectedTxs.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-6">삭제된 거래 내역이 없습니다</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {affectedTxs.map((tx) => (
+                  <div key={tx.historyId} className="flex items-center gap-2 px-4 py-2.5">
+                    <span className="text-xs text-slate-400 shrink-0 w-[72px]">{formatDate(tx.transactionDate)}</span>
+                    <span className="flex-1 text-sm text-slate-700 truncate">{tx.originalMerchantName}</span>
+                    <span className="text-sm text-slate-600 shrink-0 tabular-nums">{formatNumber(tx.amount)}원</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex-shrink-0 p-4 border-t border-slate-100">
+            <button
+              onClick={() => handleDeleteIgnorePattern(selectedIgnorePattern.id)}
+              className="w-full py-2.5 text-sm font-medium text-red-500 bg-red-50 rounded-xl hover:bg-red-100"
+            >
+              무시패턴 삭제
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // 카테고리/이용처 매핑 상세 뷰
     return (
       <MappingDetailView
         onBack={handleBackToList}
@@ -566,7 +675,7 @@ export function MappingsManagement() {
             }`}
           >
             <Ban className="w-4 h-4 shrink-0" />
-            무시패턴 ({ignorePatterns.length})
+            무시패턴 ({filteredIgnorePatterns.length})
           </button>
           <button
             onClick={() => setActiveTab('upload')}
@@ -575,38 +684,44 @@ export function MappingsManagement() {
             }`}
           >
             <FileUp className="w-4 h-4 shrink-0" />
-            업로드 ({uploadedFiles.length})
+            업로드 ({filteredUploadedFiles.length})
           </button>
         </div>
 
-        {/* 필터 + 검색 (카테고리/이용처명 탭 모두) */}
-        {activeTab !== 'upload' && (
-          <MappingFilters
-            ownerFilter={ownerFilter}
-            onOwnerFilterChange={setOwnerFilter}
-            searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
-          />
-        )}
+        {/* 필터 + 검색 (모든 탭) */}
+        <MappingFilters
+          ownerFilter={ownerFilter}
+          onOwnerFilterChange={setOwnerFilter}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+        />
       </div>
 
       {/* 탭 콘텐츠 - 스크롤 영역 */}
       <div className="flex-1 overflow-y-auto min-h-0 -mx-6 px-6">
       {activeTab === 'upload' ? (
-        uploadedFiles.length === 0 ? (
+        filteredUploadedFiles.length === 0 ? (
           <div className="py-12 text-center text-slate-400">
             <FileUp className="w-10 h-10 mx-auto mb-2 opacity-50" />
             <p className="text-sm">업로드된 파일이 없습니다</p>
           </div>
         ) : (
           <div className="space-y-2">
-            {uploadedFiles.map((file) => (
+            {filteredUploadedFiles.map((file) => (
               <div key={file.id} className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl">
                 <FileUp className="w-5 h-5 text-slate-400 shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-slate-900 truncate">{file.display_name}</p>
-                  <p className="text-xs text-slate-400">
-                    {file.source_type} · {file.owner === 'husband' ? '남편' : '아내'} · {file.transaction_count}건 · {formatDateTime(file.created_at)}
+                  <p className="text-xs text-slate-400 flex items-center gap-1 flex-wrap">
+                    <span>{file.source_type}</span>
+                    {ownerFilter === 'all' && (
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                        file.owner === 'husband' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'
+                      }`}>
+                        {file.owner === 'husband' ? '남편' : '아내'}
+                      </span>
+                    )}
+                    <span>· {file.transaction_count}건 · {formatDateTime(file.created_at)}</span>
                   </p>
                 </div>
                 <button
@@ -672,23 +787,33 @@ export function MappingsManagement() {
                 <Skeleton key={i} className="h-16 w-full rounded-xl" />
               ))}
             </div>
-          ) : ignorePatterns.length === 0 ? (
+          ) : filteredIgnorePatterns.length === 0 ? (
             <div className="py-8 text-center text-slate-400">
               <Ban className="w-10 h-10 mx-auto mb-2 opacity-50" />
               <p className="text-sm">저장된 무시패턴이 없습니다</p>
             </div>
           ) : (
             <div className="space-y-2">
-              {ignorePatterns.map((pattern) => (
-                <div key={pattern.id} className="flex items-center gap-2 p-3 bg-white border border-slate-100 rounded-xl">
+              {filteredIgnorePatterns.map((pattern) => (
+                <div
+                  key={pattern.id}
+                  className="flex items-center gap-2 p-3 bg-white border border-slate-100 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors"
+                  onClick={() => handleIgnorePatternClick(pattern)}
+                >
                   <Ban className="w-5 h-5 text-slate-400 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-900">{pattern.pattern}</p>
-                    <p className="text-xs text-slate-400">
-                      {pattern.pattern_type === 'text' ? '텍스트' : pattern.pattern_type === 'amount' ? '금액' : '이용처'}
-                      {pattern.description && ` · ${pattern.description}`}
-                      {pattern.owner && ` · ${pattern.owner === 'husband' ? '남편' : '아내'}`}
-                      {` · ${pattern.match_count}회 적용`}
+                    <p className="text-xs text-slate-400 flex items-center gap-1 flex-wrap">
+                      <span>{pattern.pattern_type === 'text' ? '텍스트' : pattern.pattern_type === 'amount' ? '금액' : '이용처'}</span>
+                      {ownerFilter === 'all' && pattern.owner && (
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                          pattern.owner === 'husband' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'
+                        }`}>
+                          {pattern.owner === 'husband' ? '남편' : '아내'}
+                        </span>
+                      )}
+                      {pattern.description && <span>· {pattern.description}</span>}
+                      <span>· {pattern.match_count}건 삭제</span>
                     </p>
                   </div>
                 </div>
@@ -708,8 +833,10 @@ export function MappingsManagement() {
         <div className="space-y-2">
           {activeTab === 'category'
             ? manualCategoryMappings.map((mapping) => {
+                // 같은 owner의 관련 이용처 매핑 찾기
                 const relatedMerchant = merchantMappings.find(
-                  m => m.original_pattern === mapping.pattern || m.preferred_name === mapping.pattern
+                  m => (m.original_pattern === mapping.pattern || m.preferred_name === mapping.pattern)
+                    && m.owner === mapping.owner
                 );
                 const historyData = historyDataCache[mapping.id];
                 return (
@@ -721,12 +848,16 @@ export function MappingsManagement() {
                     isDeleting={deletingId === mapping.id}
                     onClick={() => handleMappingClick(mapping, 'category')}
                     onDelete={() => handleDelete('category', mapping.id)}
+                    showOwnerBadge={ownerFilter === 'all'}
+                    tabType="category"
                   />
                 );
               })
             : filteredMerchantMappings.map((mapping) => {
+                // 같은 owner의 관련 카테고리 매핑 찾기
                 const relatedCategory = categoryMappings.find(
-                  m => m.pattern === mapping.original_pattern || m.pattern === mapping.preferred_name
+                  m => (m.pattern === mapping.original_pattern || m.pattern === mapping.preferred_name)
+                    && m.owner === mapping.owner
                 );
                 const historyData = historyDataCache[mapping.id];
                 return (
@@ -738,6 +869,8 @@ export function MappingsManagement() {
                     isDeleting={deletingId === mapping.id}
                     onClick={() => handleMappingClick(mapping, 'merchant')}
                     onDelete={() => handleDelete('merchant', mapping.id)}
+                    showOwnerBadge={ownerFilter === 'all'}
+                    tabType="merchant"
                   />
                 );
               })}

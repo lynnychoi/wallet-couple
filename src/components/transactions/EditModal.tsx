@@ -23,6 +23,8 @@ import {
   useCreateTransaction,
 } from '@/hooks/useTransactions';
 import { useCreateRule } from '@/hooks/useRules';
+import { useAppContext } from '@/contexts/AppContext';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { useCategories } from '@/hooks/useCategories';
 import { QuickCreateCategoryPopup } from './QuickCreateCategoryPopup';
@@ -101,6 +103,10 @@ export function EditModal({
 
   const isPending = isUpdating || isDeleting || isCreating || isCreatingRule;
 
+  // 다른 owner의 거래인지 확인
+  const { currentUser, accountMode } = useAppContext();
+  const isOtherOwnerTx = accountMode === 'couple' && transaction && transaction.owner !== currentUser;
+
   // 은행 거래 여부
   const isBankTransaction = transaction && BANK_SOURCE_TYPES.includes(transaction.source_type);
 
@@ -120,6 +126,17 @@ export function EditModal({
       ? [...INCOME_CATEGORIES]
       : [...ALL_EXPENSE_CATEGORIES];
   }, [dynamicCategories, transactionType]);
+
+  // iOS tap-through 방지: 모달 열릴 때 잠시 폼 비활성화
+  const [isInteractive, setIsInteractive] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setIsInteractive(false);
+      const timer = setTimeout(() => setIsInteractive(true), 300);
+      return () => clearTimeout(timer);
+    }
+    setIsInteractive(false);
+  }, [open]);
 
   // transaction이 변경될 때 폼 데이터 초기화
   useEffect(() => {
@@ -304,7 +321,18 @@ export function EditModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" style={isInteractive ? undefined : { pointerEvents: 'none' }}>
+          {/* 다른 owner 거래 경고 배너 */}
+          {isOtherOwnerTx && (
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">
+              <span className="shrink-0 mt-0.5">&#9888;</span>
+              <span>
+                이 거래는 <b>{OWNER_NAMES[transaction.owner]}</b>의 거래입니다.
+                현재 <b>{OWNER_NAMES[currentUser]}</b> 계정으로 수정합니다.
+              </span>
+            </div>
+          )}
+
           {/* 날짜 */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">

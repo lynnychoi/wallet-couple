@@ -61,6 +61,7 @@ export function DeleteConfirmModal({
           merchant: transaction.merchant_name,
           exclude_id: transaction.id,
           transaction_type: transaction.transaction_type, // 지출은 지출끼리, 소득은 소득끼리
+          owner: transaction.owner, // 같은 owner의 거래만
         });
 
         const res = await fetch(`/api/transactions/similar?${params}`);
@@ -121,6 +122,7 @@ export function DeleteConfirmModal({
           pattern_type: 'merchant',
           description: `${transaction.merchant_name} 삭제 시 등록`,
           owner: transaction.owner,
+          affected_transaction_ids: idsToDelete,
         },
         {
           onSuccess: () => {

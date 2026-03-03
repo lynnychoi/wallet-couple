@@ -10,9 +10,11 @@
 import { useRef, useState, forwardRef, useImperativeHandle, useCallback, useEffect } from 'react';
 import { Upload, Loader2, CheckCircle2, AlertCircle, FileSpreadsheet, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Owner } from '@/types';
+import type { Owner, OwnerMismatchWarning } from '@/types';
 import { PasswordDialog } from './PasswordDialog';
 import { UploadResultPopup } from './UploadResultPopup';
+import { OwnerMismatchDialog, type OwnerMismatchDecision } from './OwnerMismatchDialog';
+import { useAppContext } from '@/contexts/AppContext';
 import { setLastUploadTimestamp } from './TransactionRow';
 import { getPasswordPattern, getSourceDisplayName } from '@/lib/upload/filePatterns';
 import { readUploadStream } from '@/lib/upload/streaming';
@@ -122,6 +124,12 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
 
   // VestMail 메시지 핸들러 ref (팝업 열 때 등록)
   const vestmailMessageHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
+
+  // Owner 불일치 감지 상태
+  const { accountMode, setCurrentUser } = useAppContext();
+  const [ownerMismatchWarning, setOwnerMismatchWarning] = useState<OwnerMismatchWarning | null>(null);
+  const [showOwnerMismatch, setShowOwnerMismatch] = useState(false);
+  const ownerMismatchResolveRef = useRef<((decision: OwnerMismatchDecision) => void) | null>(null);
 
   /** VestMail 파일 브라우저 복호화 처리 */
   const processVestmailFile = useCallback(async (file: File): Promise<{
@@ -345,6 +353,47 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       setShowResult(false);
     }, 3000);
   };
+
+  /** Owner 불일치 체크 (couple 모드에서만) */
+  const checkOwnerMismatch = useCallback(
+    async (file: File, password?: string): Promise<OwnerMismatchDecision | null> => {
+      if (accountMode !== 'couple') return null;
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('owner', owner);
+        if (password) formData.append('password', password);
+
+        const res = await fetch('/api/upload/check-owner', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+
+        if (!data.success || !data.warning) return null;
+
+        // 경고 다이얼로그 표시
+        return new Promise<OwnerMismatchDecision>((resolve) => {
+          setOwnerMismatchWarning(data.warning);
+          ownerMismatchResolveRef.current = resolve;
+          setShowOwnerMismatch(true);
+        });
+      } catch {
+        return null; // 체크 실패 시 무시
+      }
+    },
+    [accountMode, owner]
+  );
+
+  /** Owner 불일치 다이얼로그 결정 핸들러 */
+  const handleOwnerMismatchDecision = useCallback((decision: OwnerMismatchDecision) => {
+    setShowOwnerMismatch(false);
+    if (ownerMismatchResolveRef.current) {
+      ownerMismatchResolveRef.current(decision);
+      ownerMismatchResolveRef.current = null;
+    }
+  }, []);
 
   /** 단일 파일 스트리밍 처리 */
   const processSingleFileWithStreaming = async (
@@ -631,6 +680,21 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
       const filePattern = getPasswordPattern(file.name);
       if (filePattern && filePasswords.has(filePattern)) {
         password = filePasswords.get(filePattern) || password;
+      }
+
+      // Owner 불일치 체크 (couple 모드에서만)
+      const ownerDecision = await checkOwnerMismatch(file, password || undefined);
+      if (ownerDecision === 'cancel') {
+        setFileProgresses((prev) =>
+          prev.map((p, idx) =>
+            idx === fileIndex ? { ...p, status: 'error', error: '건너뜀' } : p
+          )
+        );
+        continue;
+      }
+      if (ownerDecision === 'switch' && ownerMismatchWarning) {
+        // 감지된 owner로 전환
+        setCurrentUser(ownerMismatchWarning.detectedOwner);
       }
 
       // 첫 시도
@@ -1131,6 +1195,15 @@ export const FileUploader = forwardRef<FileUploaderRef, FileUploaderProps>(
           )}
           <span className="text-sm font-medium">{resultMessage}</span>
         </div>
+      )}
+
+      {/* Owner 불일치 경고 다이얼로그 */}
+      {ownerMismatchWarning && (
+        <OwnerMismatchDialog
+          open={showOwnerMismatch}
+          warning={ownerMismatchWarning}
+          onDecision={handleOwnerMismatchDecision}
+        />
       )}
 
       {/* 비밀번호 입력 다이얼로그 */}

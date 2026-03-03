@@ -14,7 +14,10 @@ export function getSourceDisplayName(fileName: string): string {
   } else if (name.includes('kb') || name.includes('국민') || name.includes('usage')) {
     return 'KB카드 명세서';
   }
-  // 은행
+  // 은행 (토스뱅크를 '거래내역' catch-all보다 먼저 체크)
+  else if (name.includes('토스뱅크') || name.includes('tossbank') || name.includes('toss bank')) {
+    return '토스뱅크 거래내역';
+  }
   else if (name.includes('거래내역') || name.includes('woori') || name.includes('우리')) {
     return '우리은행 거래내역';
   }
@@ -42,7 +45,7 @@ export function getSourceDisplayName(fileName: string): string {
  */
 export function getPasswordPattern(fileName: string): string | null {
   const lowerName = fileName.toLowerCase();
-  const patterns = ['chak', 'attach']; // 지원하는 패턴들
+  const patterns = ['chak', 'attach', '토스뱅크', 'tossbank']; // 지원하는 패턴들
   for (const pattern of patterns) {
     if (lowerName.includes(pattern)) {
       return pattern;
