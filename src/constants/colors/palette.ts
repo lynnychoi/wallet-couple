@@ -32,15 +32,15 @@ export const semantic = {
 // 거래 유형 컬러
 // ============================================
 export const transaction = {
-  expense: '#059669',       // 지출 (에메랄드 - Lynn 색상)
-  expenseLight: '#D1FAE5',
-  expenseDark: '#047857',   // 지출 진한 버전 (emerald-700)
+  expense: '#F43F5E',       // 지출 (로즈 - Lynn 색상)
+  expenseLight: '#FFE4E6',
+  expenseDark: '#E11D48',   // 지출 진한 버전 (rose-600)
   income: '#3182F6',        // 소득 (블루 - Terry 색상)
   incomeLight: '#E8F3FF',
   incomeDark: '#1D4ED8',    // 소득 진한 버전 (blue-700)
   balance: '#FF5252',       // 손익선 (빨간색)
   balancePositive: '#3182F6', // 양수 손익 (블루 - 소득)
-  balanceNegative: '#059669', // 음수 손익 (에메랄드 - 지출)
+  balanceNegative: '#F43F5E', // 음수 손익 (로즈 - 지출)
 } as const;
 
 // ============================================
@@ -49,8 +49,8 @@ export const transaction = {
 export const owner = {
   husband: '#3B82F6',       // 남편 (블루)
   husbandLight: '#DBEAFE',
-  wife: '#059669',          // 아내 (에메랄드 - 소득 초록)
-  wifeLight: '#D1FAE5',
+  wife: '#F43F5E',          // 아내 (로즈)
+  wifeLight: '#FFE4E6',
   solo: '#6366F1',          // 1인 모드 (인디고)
   soloLight: '#E0E7FF',
 } as const;

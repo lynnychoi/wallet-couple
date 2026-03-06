@@ -1,38 +1,38 @@
 /**
  * 카테고리별 차트/배지 색상
- * 지출(에메랄드/그린/틸) + 소득(블루) + owner 조합
+ * 지출(로즈/핑크/레드) + 소득(블루) + owner 조합
  */
 
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
 
 // ============================================
 // 차트 컬러 - 지출 카테고리 (17개)
-// 에메랄드/그린/틸 계열 (Lynn 색상 계열)
+// 로즈/핑크/레드 계열 (Lynn 색상 계열)
 // ============================================
 export const expenseChartColors = {
-  // 고정비용 (딥 에메랄드/틸 계열)
-  관리비: '#059669',        // emerald-600
-  대출이자: '#047857',      // emerald-700
-  기존할부: '#065F46',      // emerald-800
-  '세금/기부': '#0D9488',   // teal-600
-  양육비: '#14B8A6',        // teal-500
+  // 고정비용 (딥 로즈/핑크 계열)
+  관리비: '#E11D48',        // rose-600
+  대출이자: '#BE123C',      // rose-700
+  기존할부: '#9F1239',      // rose-800
+  '세금/기부': '#BE185D',   // pink-700
+  양육비: '#DB2777',        // pink-600
 
-  // 생활필수 (그린 계열)
-  식료품: '#16A34A',        // green-600
-  '외식/커피': '#22C55E',   // green-500
-  '통신/교통': '#15803D',   // green-700
+  // 생활필수 (로즈/핑크 계열)
+  식료품: '#F43F5E',        // rose-500
+  '외식/커피': '#FB7185',   // rose-400
+  '통신/교통': '#9D174D',   // pink-800
 
-  // 개인/생활 (라이트 에메랄드/틸 계열)
-  쇼핑: '#10B981',          // emerald-500
-  '병원/미용': '#34D399',   // emerald-400
-  육아: '#6EE7B7',          // emerald-300
+  // 개인/생활 (라이트 핑크 계열)
+  쇼핑: '#EC4899',          // pink-500
+  '병원/미용': '#F472B6',   // pink-400
+  육아: '#F9A8D4',          // pink-300
 
-  // 사교/특별 (딥 틸/그린 계열)
-  여행: '#0F766E',          // teal-700
-  부모님지출: '#0D9488',    // teal-600
-  '친구/동료': '#5EEAD4',   // teal-300
-  '경조사/선물': '#064E3B', // emerald-900
-  '가전/가구': '#115E59',   // teal-800
+  // 사교/특별 (레드/딥 핑크 계열)
+  여행: '#DC2626',          // red-600
+  부모님지출: '#B91C1C',    // red-700
+  '친구/동료': '#FDA4AF',   // rose-300
+  '경조사/선물': '#881337', // rose-900
+  '가전/가구': '#831843',   // pink-900
 
   // 기타
   기타: '#94A3B8',          // slate-400
@@ -54,13 +54,13 @@ export const incomeChartColors = {
 
 // ============================================
 // 차트 컬러 - 전체 필터용 소득 (owner+category 조합)
-// husband: 블루 계열, wife: 에메랄드 계열
+// husband: 블루 계열, wife: 로즈 계열
 // ============================================
 
 /** owner별 소득 카테고리 색상 (카테고리 키 -> 색상) */
 const ownerIncomeCategoryColors = {
   husband: { '급여': '#3B82F6', '강연': '#60A5FA', '기타': '#93C5FD' },
-  wife: { '급여': '#059669', '기타': '#6EE7B7' },
+  wife: { '급여': '#F43F5E', '기타': '#FDA4AF' },
 } as const;
 
 /** OWNER_NAMES로 키를 동적 생성하는 owner+category 차트 색상 */
@@ -85,23 +85,23 @@ export const chartColors: Record<string, string> = {
 // Tailwind 클래스 형태
 // ============================================
 export const badgeColors: Record<string, string> = {
-  // 지출 카테고리 - 에메랄드/그린/틸 계열 (Lynn 색상)
-  관리비: 'bg-emerald-50 text-emerald-700',
-  대출이자: 'bg-emerald-100 text-emerald-700',
-  기존할부: 'bg-emerald-100 text-emerald-800',
-  '세금/기부': 'bg-teal-50 text-teal-700',
-  양육비: 'bg-teal-50 text-teal-600',
-  식료품: 'bg-green-50 text-green-700',
-  '외식/커피': 'bg-green-50 text-green-600',
-  '통신/교통': 'bg-green-100 text-green-700',
-  쇼핑: 'bg-emerald-50 text-emerald-600',
-  '병원/미용': 'bg-emerald-50 text-emerald-500',
-  육아: 'bg-emerald-50 text-emerald-500',
-  여행: 'bg-teal-100 text-teal-700',
-  부모님지출: 'bg-teal-50 text-teal-600',
-  '친구/동료': 'bg-teal-50 text-teal-500',
-  '경조사/선물': 'bg-emerald-100 text-emerald-800',
-  '가전/가구': 'bg-teal-100 text-teal-800',
+  // 지출 카테고리 - 로즈/핑크/레드 계열 (Lynn 색상)
+  관리비: 'bg-rose-50 text-rose-600',
+  대출이자: 'bg-rose-100 text-rose-700',
+  기존할부: 'bg-rose-100 text-rose-800',
+  '세금/기부': 'bg-pink-50 text-pink-700',
+  양육비: 'bg-pink-50 text-pink-600',
+  식료품: 'bg-rose-50 text-rose-500',
+  '외식/커피': 'bg-rose-50 text-rose-400',
+  '통신/교통': 'bg-pink-100 text-pink-700',
+  쇼핑: 'bg-pink-50 text-pink-600',
+  '병원/미용': 'bg-pink-50 text-pink-500',
+  육아: 'bg-pink-50 text-pink-400',
+  여행: 'bg-red-100 text-red-700',
+  부모님지출: 'bg-red-50 text-red-700',
+  '친구/동료': 'bg-rose-50 text-rose-400',
+  '경조사/선물': 'bg-rose-100 text-rose-800',
+  '가전/가구': 'bg-pink-100 text-pink-800',
   기타: 'bg-slate-50 text-slate-500',
 
   // 소득 카테고리 (블루 계열 - Terry 색상)
