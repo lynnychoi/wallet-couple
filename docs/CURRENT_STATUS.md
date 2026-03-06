@@ -6,7 +6,7 @@
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
 - **현재 단계:** 코드 품질 리팩토링 (모듈 분할 + DRY + 하드코딩 제거) 완료
-- **안정성:** TypeScript 타입 체크 통과 (pre-existing 1건), 440개 테스트 통과
+- **안정성:** TypeScript 타입 체크 통과 (에러 0건), 461개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 - **데이터:** 전체 초기화 완료 (2026-03-03)
 
@@ -31,6 +31,9 @@
 - ✅ Owner 분리 리팩토링 (2026-02-26)
 - ✅ 변경이력 누락 해결 (2026-02-26)
 - ✅ Owner 불일치 감지 & 방지 시스템 (2026-03-03)
+- ✅ SeongnamParser extractNames 버그 수정 — 빈 칸 건너뛰기 (2026-03-07)
+- ✅ 지출/아내 색상 에메랄드 → 로즈 (코랄+블루 조합) (2026-03-07)
+- ✅ 헤더 이니셜 버튼 UI — 필터 버튼과 높이 통일 (2026-03-07)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors/palette.ts` + 모듈 분할)
@@ -90,9 +93,9 @@ src/lib/supabase/queries/index.ts                    # helpers re-export
 ## 4. 테스트 현황
 
 ```
-Test Files  41 passed (41)
-Tests       440 passed (440)
-Duration    ~21s
+Test Files  43 passed (43)
+Tests       461 passed (461)
+Duration    ~18s
 ```
 
 ## 5. Next Steps

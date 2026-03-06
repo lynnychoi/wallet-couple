@@ -16,7 +16,7 @@
 | 4 | `KBParser` | KB카드 | XLSX | 지출 |
 | 5 | `OnnuriParser` | 온누리상품권 | XLSX | 지출 |
 | 6 | `SeongnamParser` | 성남사랑상품권 | XLSX | 지출 |
-| 7 | `TossBankParser` | 토스뱅크 | CSV | 소득+지출 |
+| 7 | `TossBankParser` | 토스뱅크 | XLSX (암호화) | 소득+지출 |
 | 8 | `WooriExcelParser` | 우리은행 | XLSX | 소득+지출 |
 | 9 | `WooriParser` | 우리은행 | XLS (HTML 테이블) | 소득+지출 |
 | 10 | `woori-pdf` | 우리은행 | PDF | 소득+지출 |
@@ -55,6 +55,7 @@ ManualEntry -> Hyundai -> Samsung -> Lotte -> KB
 1. `src/lib/loaders/[name].ts` 파서 구현
    - `Parser` 인터페이스 구현 (`canParse`, `parse`, `sourceType`)
    - 선택: `extractIdentifiers` (Owner 불일치 감지용)
+   - 선택: `extractNames` (이름 기반 Owner 감지용, "회원명"/"성명" 등 라벨 이후 첫 비어있지 않은 셀)
 2. `src/lib/loaders/index.ts`에 등록 (우선순위 순서 고려)
 3. `src/lib/upload/filePatterns.ts` 패턴 추가
 4. `src/types/index.ts`의 `SourceType` 유니온에 추가
@@ -64,4 +65,4 @@ ManualEntry -> Hyundai -> Samsung -> Lotte -> KB
 
 ---
 
-*마지막 업데이트: 2026-03-07*
+*마지막 업데이트: 2026-03-07 (TossBankParser 파일 형식 XLSX 수정, extractNames 체크리스트 추가)*

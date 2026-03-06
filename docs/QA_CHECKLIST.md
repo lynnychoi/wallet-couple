@@ -7,7 +7,7 @@
 ## 1. 자동화 검증
 
 ```bash
-npm run test:run         # 419개 테스트, 39파일
+npm run test:run         # 461개 테스트, 43파일
 npx tsc --noEmit         # TypeScript 타입 체크
 ```
 
