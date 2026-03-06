@@ -16,6 +16,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { formatNumber } from '@/lib/utils/format';
+import { chart } from '@/constants/colors';
 import type { CategoryChartData, CategorySelection } from './incomeExpenseBarUtils';
 import type { TransactionType } from '@/types';
 
@@ -45,16 +46,16 @@ export function IncomeExpenseCategoryChart({
           data={data}
           margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+          <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} />
           <XAxis
             dataKey="month"
             tick={renderXAxisTick}
-            axisLine={{ stroke: '#E2E8F0' }}
+            axisLine={{ stroke: chart.axisStroke }}
             tickLine={false}
           />
           <YAxis
             domain={yAxisDomain}
-            tick={{ fontSize: 10, fill: '#64748B' }}
+            tick={{ fontSize: 10, fill: chart.labelFill }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) => `${(v / 10000).toFixed(0)}`}

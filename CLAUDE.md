@@ -16,7 +16,12 @@
 |------|------|
 | `docs/PRD_wallet.md` | 전체 제품 명세 (프로젝트 비전, 리팩토링 로드맵) |
 | `docs/CURRENT_STATUS.md` | 현재 진행 상황 |
-| `docs/CATEGORIES.md` | 카테고리 정의 (지출 17개 + 소득 6개) |
+| `docs/CATEGORIES.md` | 카테고리 정의 (지출 17개 + 소득 7개) |
+| `docs/CATEGORY_MANAGEMENT.md` | 카테고리 통합 관리 (색상, 배지, AI분류, 추가 체크리스트) |
+| `docs/DESIGN_SYSTEM.md` | 디자인 시스템 SSOT (색상, 차트, Tailwind 패턴) |
+| `docs/TECH_ARCHITECTURE.md` | 기술 아키텍처 (레이어, 파이프라인, 파일 규칙) |
+| `docs/DATA_LOADER.md` | 데이터 로더 명세 (10개 로더, 감지 조건, 추가 체크리스트) |
+| `docs/QA_CHECKLIST.md` | 품질 보증 절차 (테스트, 타입체크, 커밋 전 확인) |
 | `docs/Agents.md` | 코딩 원칙 (리팩토링 아키텍트) |
 
 ## 기술 스택
@@ -30,7 +35,7 @@
 | Styling | Tailwind CSS, shadcn/ui |
 | Charts | Recharts |
 | AI | Anthropic Claude API |
-| Testing | Vitest (169개 테스트) |
+| Testing | Vitest (419개 테스트, 39파일) |
 | Design System | 토스 스타일 블루 기반 (`colors.ts`) |
 
 ## 명령어
@@ -147,14 +152,14 @@ type Owner = 'husband' | 'wife' | 'solo';
 type AccountMode = 'single' | 'couple';
 ```
 
-## 카테고리 (23개)
+## 카테고리 (24개)
 
 ### 지출 (17개)
-- **Set A (AI 분류):** 식료품, 외식/커피, 쇼핑, 관리비, 통신/교통, 육아, 병원/미용, 기존할부, 대출이자, 양육비, 세금
-- **Set B (수동):** 여행, 부모님, 친구/동료, 경조사/선물, 가전/가구, 기타
+- **Set A (AI 분류):** 식료품, 외식/커피, 쇼핑, 관리비, 통신/교통, 육아, 병원/미용, 기존할부, 대출이자, 양육비, 세금/기부
+- **Set B (수동):** 여행, 부모님지출, 친구/동료, 경조사/선물, 가전/가구, 기타
 
-### 소득 (6개)
-급여, 상여, 정부/환급, 강연/자문, 금융소득, 기타소득
+### 소득 (7개)
+급여, 상여, 정부/환급, 강연/자문, 금융소득, 부모님지원, 기타소득
 
 ## 확장 가이드
 

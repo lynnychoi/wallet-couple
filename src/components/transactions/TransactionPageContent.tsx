@@ -31,6 +31,7 @@ import {
 } from '@/hooks/useSearchTransactions';
 import { useTransactionEditFlow } from '@/hooks/useTransactionEditFlow';
 import { formatNumber } from '@/lib/utils/format';
+import { ownerTw } from '@/constants/colors';
 import { useCategories, type DynamicCategory } from '@/hooks/useCategories';
 import type { Transaction, Category, SearchFilters, TransactionType as TxType } from '@/types';
 
@@ -352,7 +353,7 @@ export function TransactionPageContent({
                 onClick={() => setSearchExpanded(!searchExpanded)}
                 className={`shrink-0 w-9 h-9 flex items-center justify-center rounded-xl transition-all ${
                   searchExpanded || searchActive
-                    ? 'bg-blue-500 text-white'
+                    ? `${ownerTw[currentUser].bg} text-white`
                     : 'bg-white text-slate-500 border border-slate-100 shadow-sm hover:bg-slate-50'
                 }`}
               >
@@ -366,7 +367,7 @@ export function TransactionPageContent({
                     variant="secondary"
                     className={`shrink-0 cursor-pointer px-3 py-1.5 rounded-xl font-medium transition-all ${
                       selectedCategory === null
-                        ? 'bg-slate-900 text-white hover:bg-slate-800'
+                        ? `${ownerTw[currentUser].bg} text-white`
                         : 'bg-white text-slate-500 border border-slate-100 shadow-sm hover:bg-slate-50'
                     }`}
                     onClick={() => setSelectedCategory(null)}
@@ -384,7 +385,7 @@ export function TransactionPageContent({
                           !hasData
                             ? 'bg-slate-50 text-slate-300 border border-slate-100 cursor-not-allowed'
                             : selectedCategory === category
-                            ? 'bg-slate-900 text-white hover:bg-slate-800 cursor-pointer'
+                            ? `${ownerTw[currentUser].bg} text-white cursor-pointer`
                             : 'bg-white text-slate-500 border border-slate-100 shadow-sm hover:bg-slate-50 cursor-pointer'
                         }`}
                         onClick={() => hasData && setSelectedCategory(category)}

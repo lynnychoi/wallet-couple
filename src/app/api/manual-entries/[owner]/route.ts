@@ -10,16 +10,11 @@ import { getManualEntries } from '@/lib/repositories/manual-entries.repo';
 import { MANUAL_ENTRY_HEADERS } from '@/lib/loaders/manual';
 import { ALL_CATEGORIES } from '@/types';
 import type { Owner } from '@/types';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 
 interface RouteContext {
   params: Promise<{ owner: string }>;
 }
-
-const OWNER_NAMES: Record<Owner, string> = {
-  husband: '남편',
-  wife: '아내',
-  solo: '나',
-};
 
 export async function GET(
   request: NextRequest,

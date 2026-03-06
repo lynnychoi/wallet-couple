@@ -7,24 +7,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { X, Lock, Eye, EyeOff } from 'lucide-react';
+import { getPasswordPattern, PASSWORD_HINTS } from '@/lib/upload/filePatterns';
 
-/** 파일 패턴별 비밀번호 힌트 */
-const PASSWORD_HINTS: Record<string, string> = {
-  chak: '생년월일 8자리',
-  attach: '생년월일 6자리',
-  '토스뱅크': '생년월일 6자리',
-  tossbank: '생년월일 6자리',
-};
-
-/** 파일명에서 힌트 패턴 찾기 */
+/** 파일명에서 힌트 찾기 (getPasswordPattern과 동일한 매칭 사용) */
 function getPasswordHint(fileName: string): string | null {
-  const lowerName = fileName.toLowerCase();
-  for (const [pattern, hint] of Object.entries(PASSWORD_HINTS)) {
-    if (lowerName.includes(pattern)) {
-      return hint;
-    }
-  }
-  return null;
+  const pattern = getPasswordPattern(fileName);
+  if (!pattern) return null;
+  return PASSWORD_HINTS[pattern] || null;
 }
 
 interface PasswordDialogProps {

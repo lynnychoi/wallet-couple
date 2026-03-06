@@ -17,7 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatManwon } from '@/lib/utils/format';
 import { safeYAxisDomain } from '@/lib/utils/math';
-import { transaction } from '@/constants/colors';
+import { chart, transaction } from '@/constants/colors';
 import { type TransactionType, type Owner } from '@/types';
 import type { CombinedMonthData } from '@/hooks/useDashboard';
 import { CategoryPopup } from './CategoryPopup';
@@ -150,7 +150,7 @@ export function IncomeExpenseBarCard({
         y={y + 12}
         textAnchor="middle"
         fontSize={11}
-        fill="#64748B"
+        fill={chart.labelFill}
         className="cursor-pointer hover:fill-slate-900"
         onClick={() => dataPoint?.fullMonth && handleChartClick(dataPoint.fullMonth)}
       >

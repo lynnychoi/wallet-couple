@@ -8,7 +8,7 @@ import { useMemo, useState, useCallback, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CategoryPopup } from './CategoryPopup';
-import { getCategoryColor } from '@/constants/chart';
+import { getCategoryColor } from '@/constants/colors';
 import {
   calculateCategoriesForPeriod,
   buildStackedBarChartData,

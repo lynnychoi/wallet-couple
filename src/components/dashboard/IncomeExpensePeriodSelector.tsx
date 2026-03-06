@@ -5,6 +5,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
+import { ui } from '@/constants/colors';
 
 type PresetPeriod = '3' | '6' | '12';
 
@@ -74,12 +75,12 @@ export function IncomeExpensePeriodSelector({
             onBlur={() => {
               if (!customValue) onShowCustomInputChange(false);
             }}
-            className="w-12 px-1.5 py-0.5 text-xs rounded-md border border-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className={`w-12 px-1.5 py-0.5 text-xs rounded-md border border-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-500`}
             placeholder="1-24"
           />
           <button
             onClick={onCustomSubmit}
-            className="px-1.5 py-0.5 text-xs bg-blue-500 text-white rounded-md hover:bg-blue-600"
+            className={`px-1.5 py-0.5 text-xs ${ui.expense.bgStrong} text-white rounded-md ${ui.expense.bgStrongHover}`}
           >
             확인
           </button>

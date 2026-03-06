@@ -18,8 +18,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber, formatManwon } from '@/lib/utils/format';
-import { getCategoryColor } from '@/constants/chart';
-import { ui } from '@/constants/colors';
+import { getCategoryColor } from '@/constants/colors';
+import { chart, ui } from '@/constants/colors';
 import { useCategories } from '@/hooks/useCategories';
 import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category } from '@/types';
 
@@ -120,7 +120,7 @@ export function CategoryTrendCard({
             }}
             className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors ${
               categoryType === 'expense'
-                ? `${ui.expense.bgActive} text-blue-700`
+                ? `${ui.expense.bgActive} ${ui.expense.textActive}`
                 : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
             }`}
           >
@@ -133,7 +133,7 @@ export function CategoryTrendCard({
             }}
             className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors ${
               categoryType === 'income'
-                ? `${ui.income.bgActive} text-emerald-700`
+                ? `${ui.income.bgActive} ${ui.income.textActive}`
                 : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
             }`}
           >
@@ -175,16 +175,16 @@ export function CategoryTrendCard({
                     <stop offset="95%" stopColor={categoryColor} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} />
                 <XAxis
                   dataKey="month"
-                  tick={{ fontSize: 10, fill: '#64748B' }}
-                  axisLine={{ stroke: '#E2E8F0' }}
+                  tick={{ fontSize: 10, fill: chart.labelFill }}
+                  axisLine={{ stroke: chart.axisStroke }}
                   tickLine={false}
                 />
                 <YAxis
                   domain={yAxisDomain}
-                  tick={{ fontSize: 10, fill: '#64748B' }}
+                  tick={{ fontSize: 10, fill: chart.labelFill }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => `${(v / 10000).toFixed(0)}`}
@@ -194,7 +194,7 @@ export function CategoryTrendCard({
                   labelFormatter={(label) => `${label}`}
                   contentStyle={{
                     backgroundColor: 'white',
-                    border: '1px solid #E2E8F0',
+                    border: `1px solid ${chart.tooltipBorder}`,
                     borderRadius: '8px',
                     fontSize: '12px',
                   }}

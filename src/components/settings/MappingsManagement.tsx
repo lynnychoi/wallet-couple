@@ -21,6 +21,8 @@ import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
 import { useIgnorePatterns, useDeleteIgnorePattern } from '@/hooks/useIgnorePatterns';
 import { useAppContext } from '@/contexts/AppContext';
+import { ownerTw } from '@/constants/colors';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import {
   useAmountThreshold,
   useUpdateAmountThreshold,
@@ -716,9 +718,9 @@ export function MappingsManagement() {
                     <span>{file.source_type}</span>
                     {ownerFilter === 'all' && (
                       <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                        file.owner === 'husband' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'
+                        ownerTw[file.owner as keyof typeof ownerTw]?.badge ?? ownerTw.husband.badge
                       }`}>
-                        {file.owner === 'husband' ? '남편' : '아내'}
+                        {OWNER_NAMES[file.owner as keyof typeof OWNER_NAMES] ?? file.owner}
                       </span>
                     )}
                     <span>· {file.transaction_count}건 · {formatDateTime(file.created_at)}</span>
@@ -807,9 +809,9 @@ export function MappingsManagement() {
                       <span>{pattern.pattern_type === 'text' ? '텍스트' : pattern.pattern_type === 'amount' ? '금액' : '이용처'}</span>
                       {ownerFilter === 'all' && pattern.owner && (
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                          pattern.owner === 'husband' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'
+                          ownerTw[pattern.owner as keyof typeof ownerTw]?.badge ?? ownerTw.husband.badge
                         }`}>
-                          {pattern.owner === 'husband' ? '남편' : '아내'}
+                          {OWNER_NAMES[pattern.owner as keyof typeof OWNER_NAMES] ?? pattern.owner}
                         </span>
                       )}
                       {pattern.description && <span>· {pattern.description}</span>}

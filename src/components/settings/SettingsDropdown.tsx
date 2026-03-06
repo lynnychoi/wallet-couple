@@ -21,6 +21,8 @@ import { ResetConfirmDialog } from './ResetConfirmDialog';
 import { useAppContext } from '@/contexts/AppContext';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
+import { ownerTw } from '@/constants/colors';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import type { Owner } from '@/types';
 
 /** 남자 아이콘 */
@@ -218,14 +220,12 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
   const CurrentIcon = accountMode === 'single'
     ? SoloIcon
     : (currentUser === 'husband' ? MaleIcon : FemaleIcon);
+  const switchTarget: Owner = currentUser === 'husband' ? 'wife' : 'husband';
   const SwitchIcon = currentUser === 'husband' ? FemaleIcon : MaleIcon;
-  const switchToText = currentUser === 'husband' ? '아내' : '남편';
-  const currentIconBgColor = accountMode === 'single'
-    ? 'bg-indigo-500'
-    : (currentUser === 'husband' ? 'bg-blue-500' : 'bg-pink-500');
-  const currentIconHoverColor = accountMode === 'single'
-    ? 'hover:bg-indigo-600'
-    : (currentUser === 'husband' ? 'hover:bg-blue-600' : 'hover:bg-pink-600');
+  const switchToText = OWNER_NAMES[switchTarget];
+  const currentOwnerKey: Owner = accountMode === 'single' ? 'solo' : currentUser;
+  const currentIconBgColor = ownerTw[currentOwnerKey].bg;
+  const currentIconHoverColor = ownerTw[currentOwnerKey].bgHover;
 
   return (
     <>
@@ -251,8 +251,8 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
                 onClick={handleSwitchUser}
                 className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${currentUser === 'husband' ? 'bg-pink-100' : 'bg-blue-100'}`}>
-                  <SwitchIcon className={`w-4 h-4 ${currentUser === 'husband' ? 'text-pink-600' : 'text-blue-600'}`} />
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${currentUser === 'husband' ? ownerTw.wife.bgLight : ownerTw.husband.bgLight}`}>
+                  <SwitchIcon className={`w-4 h-4 ${currentUser === 'husband' ? ownerTw.wife.icon : ownerTw.husband.icon}`} />
                 </div>
                 <div className="flex-1 text-left">
                   <p className="text-sm font-medium text-slate-900">계정 전환</p>

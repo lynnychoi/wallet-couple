@@ -41,7 +41,7 @@ describe('ingestion/billing', () => {
   it('generates display name with billing month', () => {
     const name = generateDisplayName('sample.xlsx', '현대카드', 'husband', '2025-12');
     expect(name).toContain('2025년_12월');
-    expect(name).toContain('남편');
+    expect(name).toContain('Terry');
     expect(name).toContain('현대카드');
   });
 

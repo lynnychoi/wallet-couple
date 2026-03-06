@@ -16,6 +16,8 @@ import {
 import { useResetAllData } from '@/hooks/useFiles';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { useAppContext } from '@/contexts/AppContext';
+import { clearAllPasswords, clearPasswordsForOwner } from '@/lib/upload/passwordStorage';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import type { Owner } from '@/types';
 
 interface ResetConfirmDialogProps {
@@ -62,6 +64,12 @@ export function ResetConfirmDialog({ open, onOpenChange }: ResetConfirmDialogPro
       },
       {
         onSuccess: () => {
+          // 비밀번호는 항상 삭제 (캐시된 자격증명이므로 설정 유지와 무관)
+          if (preserveOtherOwner && otherOwner) {
+            clearPasswordsForOwner(currentUser);
+          } else {
+            clearAllPasswords();
+          }
           onOpenChange(false);
           setPreserveCustomizations(true); // 초기화 후 기본값으로 복원
           setPreserveOtherOwner(false);
@@ -117,7 +125,7 @@ export function ResetConfirmDialog({ open, onOpenChange }: ResetConfirmDialogPro
                   className="w-4 h-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
                 />
                 <span className="text-sm text-slate-600">
-                  {otherOwner === 'wife' ? '아내' : '남편'} 데이터/설정 유지 ({otherOwner === 'wife' ? '남편' : '아내'} 데이터만 삭제)
+                  {OWNER_NAMES[otherOwner]} 데이터/설정 유지 ({OWNER_NAMES[currentUser]} 데이터만 삭제)
                 </span>
               </label>
             )}

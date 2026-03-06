@@ -3,7 +3,9 @@
  *
  * 파일 형식: xlsx (비밀번호 보호)
  * 시트명: 토스뱅크 거래내역
- * 헤더 (9행, B열부터): 거래 일시, 적요, 거래 유형, 거래 기관, 계좌번호, 거래 금액, 거래 후 잔액, 메모
+ * 헤더: 거래 일시, 적요, 거래 유형, 거래 기관, 계좌번호, 거래 금액, 거래 후 잔액, 메모
+ * 포맷 A: A열 비어있음, 데이터 B열(offset 1)부터 시작
+ * 포맷 B: A열부터 데이터 시작(offset 0)
  *
  * 날짜 형식: 2025.12.31 11:38:08
  * 금액: 부호 있음 (양수=입금/소득, 음수=출금/지출)
@@ -14,17 +16,19 @@
 import type { ParsedTransaction, ParseResult, FlowType } from '@/types';
 import type { Parser, ExcelRow } from './types';
 
-/** 토스뱅크 컬럼 인덱스 (B열부터 시작하므로 인덱스 1부터) */
-const COLUMNS = {
-  DATE_TIME: 1,       // 거래 일시 (B열)
-  SUMMARY: 2,         // 적요 (C열)
-  TRANSACTION_TYPE: 3, // 거래 유형 (D열)
-  BANK: 4,            // 거래 기관 (E열)
-  ACCOUNT_NO: 5,      // 계좌번호 (F열)
-  AMOUNT: 6,          // 거래 금액 (G열) - 부호 있음
-  BALANCE: 7,         // 거래 후 잔액 (H열)
-  MEMO: 8,            // 메모 (I열)
-} as const;
+/** 컬럼 오프셋 적용한 인덱스 계산 */
+function getColumns(offset: number) {
+  return {
+    DATE_TIME: offset,
+    SUMMARY: offset + 1,
+    TRANSACTION_TYPE: offset + 2,
+    BANK: offset + 3,
+    ACCOUNT_NO: offset + 4,
+    AMOUNT: offset + 5,
+    BALANCE: offset + 6,
+    MEMO: offset + 7,
+  };
+}
 
 /** 식별 키워드 */
 const IDENTIFY_KEYWORDS = ['거래 일시', '거래 유형', '거래 금액'];
@@ -60,22 +64,28 @@ function parseAmount(value: unknown): number {
   return 0;
 }
 
+interface HeaderLocation {
+  rowIndex: number;
+  columnOffset: number;  // '거래 일시'가 시작하는 컬럼 인덱스 (0 또는 1)
+}
+
 /**
- * 헤더 행 인덱스 찾기
+ * 헤더 행 찾기 (행 인덱스 + 컬럼 오프셋 반환)
  */
-function findHeaderRowIndex(data: ExcelRow[]): number {
+function findHeader(data: ExcelRow[]): HeaderLocation | null {
   for (let i = 0; i < Math.min(15, data.length); i++) {
     const row = data[i];
     if (!row) continue;
-
-    const rowStr = row.map(c => String(c || '')).join(' ');
-    // 모든 식별 키워드가 포함된 행을 헤더로 인식
-    const hasAllKeywords = IDENTIFY_KEYWORDS.every(keyword => rowStr.includes(keyword));
-    if (hasAllKeywords) {
-      return i;
+    for (let c = 0; c < Math.min(3, row.length); c++) {
+      if (String(row[c] || '').normalize('NFC').trim() === '거래 일시') {
+        const remaining = row.slice(c).map(v => String(v || '').normalize('NFC')).join(' ');
+        if (IDENTIFY_KEYWORDS.every(k => remaining.includes(k))) {
+          return { rowIndex: i, columnOffset: c };
+        }
+      }
     }
   }
-  return -1;
+  return null;
 }
 
 /** ExcelRow 타입 alias */
@@ -89,7 +99,7 @@ export class TossBankParser implements Parser {
    */
   canParse(fileName: string, headers: string[]): boolean {
     // 파일명으로 확인
-    const fileNameLower = fileName.toLowerCase();
+    const fileNameLower = fileName.normalize('NFC').toLowerCase();
     if (
       fileNameLower.includes('토스뱅크') ||
       fileNameLower.includes('tossbank') ||
@@ -117,14 +127,15 @@ export class TossBankParser implements Parser {
     const data = allSheetData[0] as TossExcelRow[];
     if (!data) return [];
 
-    const headerRowIndex = findHeaderRowIndex(data as ExcelRow[]);
-    if (headerRowIndex === -1) return [];
+    const header = findHeader(data as ExcelRow[]);
+    if (!header) return [];
 
+    const cols = getColumns(header.columnOffset);
     const identifiers = new Set<string>();
-    for (let i = headerRowIndex + 1; i < data.length; i++) {
+    for (let i = header.rowIndex + 1; i < data.length; i++) {
       const row = data[i];
       if (!row || row.length < 6) continue;
-      const accountCell = String(row[COLUMNS.ACCOUNT_NO] || '').trim();
+      const accountCell = String(row[cols.ACCOUNT_NO] || '').trim();
       if (accountCell) {
         identifiers.add(accountCell);
       }
@@ -152,8 +163,8 @@ export class TossBankParser implements Parser {
     }
 
     // 헤더 행 찾기
-    const headerRowIndex = findHeaderRowIndex(data);
-    if (headerRowIndex === -1) {
+    const header = findHeader(data);
+    if (!header) {
       return {
         success: false,
         data: [],
@@ -163,33 +174,35 @@ export class TossBankParser implements Parser {
       };
     }
 
+    const cols = getColumns(header.columnOffset);
+
     // 데이터 행 처리 (헤더 다음 행부터)
-    for (let i = headerRowIndex + 1; i < data.length; i++) {
+    for (let i = header.rowIndex + 1; i < data.length; i++) {
       const row = data[i];
       if (!row || row.length < 7) continue;
 
       // 거래 일시 추출
-      const dateTimeCell = String(row[COLUMNS.DATE_TIME] || '').trim();
+      const dateTimeCell = String(row[cols.DATE_TIME] || '').trim();
       if (!dateTimeCell) continue;
 
       const date = parseDate(dateTimeCell);
       if (!date) continue;
 
       // 적요 (이용처로 사용)
-      const summary = String(row[COLUMNS.SUMMARY] || '').trim();
+      const summary = String(row[cols.SUMMARY] || '').trim();
       if (!summary) continue;
 
       // 거래 유형 (참고용)
-      const transactionType = String(row[COLUMNS.TRANSACTION_TYPE] || '').trim();
+      const transactionType = String(row[cols.TRANSACTION_TYPE] || '').trim();
 
       // 거래 기관
-      const bank = String(row[COLUMNS.BANK] || '').trim();
+      const bank = String(row[cols.BANK] || '').trim();
 
       // 메모
-      const memo = String(row[COLUMNS.MEMO] || '').trim();
+      const memo = String(row[cols.MEMO] || '').trim();
 
       // 금액 (부호 있음)
-      const amountSigned = parseAmount(row[COLUMNS.AMOUNT]);
+      const amountSigned = parseAmount(row[cols.AMOUNT]);
       if (amountSigned === 0) continue;
 
       // 이용처 결정: 적요 사용 (메모가 있으면 참고용으로 보관)

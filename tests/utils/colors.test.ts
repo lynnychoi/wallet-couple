@@ -26,8 +26,8 @@ describe('colors utility', () => {
 
   describe('getCategoryColor', () => {
     it('하드코딩된 카테고리 색상을 반환한다', () => {
-      expect(getCategoryColor('식료품')).toBe('#0EA5E9');
-      expect(getCategoryColor('급여')).toBe('#059669');
+      expect(getCategoryColor('식료품')).toBe('#16A34A');
+      expect(getCategoryColor('급여')).toBe('#3B82F6');
       expect(getCategoryColor('기타')).toBe('#94A3B8');
     });
 
@@ -62,8 +62,8 @@ describe('colors utility', () => {
 
   describe('getBadgeColorClass', () => {
     it('하드코딩된 배지 클래스를 반환한다', () => {
-      expect(getBadgeColorClass('식료품')).toBe('bg-sky-50 text-sky-700');
-      expect(getBadgeColorClass('급여')).toBe('bg-emerald-100 text-emerald-700');
+      expect(getBadgeColorClass('식료품')).toBe('bg-green-50 text-green-700');
+      expect(getBadgeColorClass('급여')).toBe('bg-blue-100 text-blue-700');
     });
 
     it('존재하지 않는 카테고리는 기타 배지를 반환한다', () => {
@@ -189,8 +189,8 @@ describe('colors utility', () => {
       clearCategoryColorCache();
 
       // transaction_type 제공해도 캐시에 없으면 하드코딩 색상 반환
-      expect(getCategoryColor('식료품', 'expense')).toBe('#0EA5E9');
-      expect(getCategoryColor('급여', 'income')).toBe('#059669');
+      expect(getCategoryColor('식료품', 'expense')).toBe('#16A34A');
+      expect(getCategoryColor('급여', 'income')).toBe('#3B82F6');
     });
   });
 
@@ -273,14 +273,14 @@ describe('colors utility', () => {
       expect(ui.action).toBeDefined();
     });
 
-    it('income UI 스타일이 emerald 계열이다', () => {
-      expect(ui.income.text).toContain('emerald');
-      expect(ui.income.bg).toContain('emerald');
+    it('income UI 스타일이 blue 계열이다', () => {
+      expect(ui.income.text).toContain('blue');
+      expect(ui.income.bg).toContain('blue');
     });
 
-    it('expense UI 스타일이 blue 계열이다', () => {
-      expect(ui.expense.text).toContain('blue');
-      expect(ui.expense.bg).toContain('blue');
+    it('expense UI 스타일이 emerald 계열이다', () => {
+      expect(ui.expense.text).toContain('emerald');
+      expect(ui.expense.bg).toContain('emerald');
     });
 
     it('action 스타일이 적절한 색상을 가진다', () => {
@@ -295,13 +295,13 @@ describe('colors utility', () => {
     it('expense 타입에 대해 expense UI를 반환한다', () => {
       const result = getTransactionTypeUI('expense');
       expect(result).toBe(ui.expense);
-      expect(result.text).toContain('blue');
+      expect(result.text).toContain('emerald');
     });
 
     it('income 타입에 대해 income UI를 반환한다', () => {
       const result = getTransactionTypeUI('income');
       expect(result).toBe(ui.income);
-      expect(result.text).toContain('emerald');
+      expect(result.text).toContain('blue');
     });
   });
 

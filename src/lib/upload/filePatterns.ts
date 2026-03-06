@@ -2,7 +2,7 @@
  * 업로드 파일 이름에서 표시용 소스명 추출
  */
 export function getSourceDisplayName(fileName: string): string {
-  const name = fileName.toLowerCase();
+  const name = fileName.normalize('NFC').toLowerCase();
 
   // 카드사
   if (name.includes('hyundai') || name.includes('현대')) {
@@ -40,12 +40,20 @@ export function getSourceDisplayName(fileName: string): string {
   return '파일';
 }
 
+/** 패턴별 비밀번호 힌트 (getPasswordPattern 반환값 기준) */
+export const PASSWORD_HINTS: Record<string, string> = {
+  chak: '생년월일 8자리 (YYYYMMDD)',
+  attach: '생년월일 6자리 (YYMMDD)',
+  '토스뱅크': '생년월일 6자리 (YYMMDD)',
+  tossbank: '생년월일 6자리 (YYMMDD)',
+};
+
 /**
  * 파일명에서 비밀번호 패턴 찾기 (저장/로드용)
  */
 export function getPasswordPattern(fileName: string): string | null {
-  const lowerName = fileName.toLowerCase();
-  const patterns = ['chak', 'attach', '토스뱅크', 'tossbank']; // 지원하는 패턴들
+  const lowerName = fileName.normalize('NFC').toLowerCase();
+  const patterns = ['chak', 'attach', '토스뱅크', 'tossbank'];
   for (const pattern of patterns) {
     if (lowerName.includes(pattern)) {
       return pattern;

@@ -5,7 +5,7 @@
 'use client';
 
 import { formatNumber } from '@/lib/utils/format';
-import { getCategoryColor } from '@/constants/chart';
+import { getCategoryColor } from '@/constants/colors';
 
 export interface MonthDetailData {
   month: string;

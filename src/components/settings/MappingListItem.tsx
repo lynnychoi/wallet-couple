@@ -7,7 +7,8 @@
 
 import { Trash2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { getBadgeColorClass } from '@/constants/colors';
+import { getBadgeColorClass, ownerTw } from '@/constants/colors';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import { formatDateTime } from '@/lib/utils/format';
 import type { CategoryMapping, MerchantNameMapping, MappingHistoryData } from './MappingDetailPopup';
 
@@ -109,9 +110,9 @@ export function MappingListItem({
           <div className="flex items-center gap-2 text-xs text-slate-400">
             {showOwnerBadge && mappingOwner && (
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                mappingOwner === 'husband' ? 'bg-blue-100 text-blue-700' : 'bg-pink-100 text-pink-700'
+                ownerTw[mappingOwner as keyof typeof ownerTw]?.badge ?? ownerTw.husband.badge
               }`}>
-                {mappingOwner === 'husband' ? '남편' : '아내'}
+                {OWNER_NAMES[mappingOwner as keyof typeof OWNER_NAMES] ?? mappingOwner}
               </span>
             )}
             <span>{affectedCount}건 적용</span>

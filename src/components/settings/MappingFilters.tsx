@@ -6,6 +6,9 @@
 'use client';
 
 import { Search } from 'lucide-react';
+import { OWNER_NAMES, OWNER_ALL_LABEL } from '@/lib/ingestion/constants';
+import { ownerTw } from '@/constants/colors';
+import { useAppContext } from '@/contexts/AppContext';
 
 export type OwnerFilter = 'all' | 'husband' | 'wife';
 
@@ -22,23 +25,31 @@ export function MappingFilters({
   searchQuery,
   onSearchQueryChange,
 }: MappingFiltersProps) {
+  const { currentUser } = useAppContext();
+
   return (
     <div className="flex items-center gap-2">
       {/* 소유자 필터 */}
       <div className="flex gap-1">
-        {(['all', 'husband', 'wife'] as const).map((filter) => (
-          <button
-            key={filter}
-            onClick={() => onOwnerFilterChange(filter)}
-            className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
-              ownerFilter === filter
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-            }`}
-          >
-            {filter === 'all' ? '전체' : filter === 'husband' ? '남편' : '아내'}
-          </button>
-        ))}
+        {(['all', 'husband', 'wife'] as const).map((filter) => {
+          const isActive = ownerFilter === filter;
+          const activeBg = filter === 'all'
+            ? ownerTw[currentUser].bg
+            : ownerTw[filter].bg;
+          return (
+            <button
+              key={filter}
+              onClick={() => onOwnerFilterChange(filter)}
+              className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors ${
+                isActive
+                  ? `${activeBg} text-white`
+                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+              }`}
+            >
+              {filter === 'all' ? OWNER_ALL_LABEL : OWNER_NAMES[filter]}
+            </button>
+          );
+        })}
       </div>
 
       {/* 검색창 */}

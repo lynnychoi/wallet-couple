@@ -8,20 +8,8 @@
 import { Badge } from '@/components/ui/badge';
 import { formatShortDate, formatNumber } from '@/lib/utils/format';
 import { getBadgeColorClass, getSourceColorClass } from '@/constants/colors';
+import { SOURCE_SHORT_NAMES } from '@/lib/ingestion/constants';
 import type { Transaction, Category } from '@/types';
-
-/** 소스 이름 축약 */
-const SOURCE_SHORT_NAMES: Record<string, string> = {
-  현대카드: '현대',
-  롯데카드: '롯데',
-  삼성카드: '삼성',
-  KB카드: 'KB',
-  토스뱅크: '토스',
-  우리은행: '우리',
-  온누리상품권: '온누리',
-  성남상품권: '성남',
-  한국투자증권: '한투',
-};
 
 /**
  * @deprecated CATEGORY_COLORS는 colors.ts의 badgeColors로 통합됨
@@ -182,9 +170,3 @@ export function TransactionRow({
     </div>
   );
 }
-
-/**
- * @deprecated colors.ts의 badgeColors를 사용하세요
- * 하위 호환성을 위해 badgeColors를 re-export
- */
-export { badgeColors as CATEGORY_COLORS } from '@/constants/colors';

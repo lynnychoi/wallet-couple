@@ -16,7 +16,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category, type Transaction, type Owner, type SourceType } from '@/types';
-import { CATEGORY_COLORS } from './TransactionRow';
 import {
   useUpdateTransaction,
   useDeleteTransaction,

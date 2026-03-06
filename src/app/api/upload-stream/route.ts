@@ -17,6 +17,8 @@ import { createActionHistory } from '@/lib/repositories/action-history.repo';
 import { storeOwnerFingerprints } from '@/lib/repositories/fingerprints.repo';
 import { createManualEntries } from '@/lib/repositories/manual-entries.repo';
 import { classifyTransactions, classifyIncomeTransactions, applyMerchantNameMappings } from '@/lib/classifier';
+import { filterTransactionsByIgnorePatterns } from '@/lib/patterns/ignore';
+import { filterTransactionsByThreshold, recordThresholdSkips } from '@/lib/ingestion/threshold';
 import type { CreateTransactionDto, Owner, Category } from '@/types';
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import {
@@ -174,8 +176,31 @@ export async function POST(request: NextRequest): Promise<Response> {
             // 이용처명 매핑 적용
             const mappedData = await applyMerchantNameMappings(parseResult.data);
 
+            // 무시 패턴 필터링
+            const ignoreResult = await filterTransactionsByIgnorePatterns(mappedData, owner);
+            let filtered = ignoreResult.filtered;
+
+            // 금액 임계값 필터링
+            const thresholdResult = await filterTransactionsByThreshold(filtered, owner);
+            filtered = thresholdResult.filtered;
+
+            // 임계값으로 건너뛴 거래 기록
+            if (thresholdResult.skippedTransactions.length > 0) {
+              const incomeSkipped = thresholdResult.skippedTransactions.filter(
+                tx => tx.transaction_type === 'income'
+              );
+              const expenseSkipped = thresholdResult.skippedTransactions.filter(
+                tx => tx.transaction_type !== 'income'
+              );
+
+              await Promise.all([
+                recordThresholdSkips(incomeSkipped, 'income', thresholdResult.incomeThreshold, owner),
+                recordThresholdSkips(expenseSkipped, 'expense', thresholdResult.expenseThreshold, owner),
+              ]);
+            }
+
             // AI 분류 준비 - 기본 카테고리만 분류
-            const prep = prepareClassificationInputs(mappedData, 'defaultOnly');
+            const prep = prepareClassificationInputs(filtered, 'defaultOnly');
             const { expenseInputs, incomeInputs, installmentIndices } = prep;
             const totalToClassify = expenseInputs.length + incomeInputs.length;
 
@@ -234,7 +259,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 
             // DB에 저장할 데이터 준비
             const transactionsToInsert = buildTransactionsWithFileId({
-              mappedData,
+              mappedData: filtered,
               originalData: parseResult.data,
               categoryMap,
               installmentIndices,
@@ -260,15 +285,9 @@ export async function POST(request: NextRequest): Promise<Response> {
 
             const { inserted, duplicates } = insertResult.data!;
 
-            // 0건인 경우 파일 삭제 (중복 파일 등)
+            // 0건이어도 파일 유지 (팝업에서 결과 표시 필요)
             if (inserted === 0) {
-              // 생성된 파일 삭제
-              await deleteUploadedFile(fileId);
-              // createdFileIds에서도 제거
-              const idx = createdFileIds.indexOf(fileId);
-              if (idx > -1) {
-                createdFileIds.splice(idx, 1);
-              }
+              await updateFileTransactionCount(fileId, 0);
 
               sendEvent(controller, 'file_complete', {
                 fileIndex,
@@ -277,7 +296,7 @@ export async function POST(request: NextRequest): Promise<Response> {
                 sourceType: parseResult.source_type,
                 inserted: 0,
                 duplicates,
-                // fileId는 전달하지 않음 (삭제됨)
+                fileId,
               });
               continue;
             }

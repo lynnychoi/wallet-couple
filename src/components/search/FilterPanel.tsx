@@ -182,7 +182,7 @@ export function FilterPanel({
                     className={cn(
                       'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                       localFilters.categories?.includes(category)
-                        ? 'bg-blue-600 text-white'
+                        ? `${ui.expense.bgStrong} text-white`
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     )}
                   >
@@ -199,7 +199,7 @@ export function FilterPanel({
                     className={cn(
                       'rounded-full px-3 py-1 text-xs font-medium transition-colors',
                       localFilters.categories?.includes(category)
-                        ? 'bg-emerald-600 text-white'
+                        ? `${ui.income.bgStrong} text-white`
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     )}
                   >

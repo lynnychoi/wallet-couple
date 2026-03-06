@@ -26,7 +26,8 @@ import {
   mergeCategoryMaps,
 } from '@/lib/ingestion/classify';
 import { buildTransactionsWithFileId } from '@/lib/ingestion/transform';
-import { filterTransactionsByThreshold } from '@/lib/ingestion/threshold';
+import { filterTransactionsByThreshold, recordThresholdSkips } from '@/lib/ingestion/threshold';
+import { filterTransactionsByIgnorePatterns } from '@/lib/patterns/ignore';
 
 interface VestmailUploadRequest {
   transactions: ParsedTransaction[];
@@ -79,14 +80,33 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     try {
       // 2. 이용처명 매핑 적용
-      let mappedData = await applyMerchantNameMappings(transactions);
+      const mappedData = await applyMerchantNameMappings(transactions);
 
-      // 2.5. 금액 임계값 필터링
-      const thresholdResult = await filterTransactionsByThreshold(mappedData, owner);
-      mappedData = thresholdResult.filtered;
+      // 2.5. 무시 패턴 필터링
+      const ignoreResult = await filterTransactionsByIgnorePatterns(mappedData, owner);
+      let filtered = ignoreResult.filtered;
+
+      // 2.6. 금액 임계값 필터링
+      const thresholdResult = await filterTransactionsByThreshold(filtered, owner);
+      filtered = thresholdResult.filtered;
+
+      // 임계값으로 건너뛴 거래 기록
+      if (thresholdResult.skippedTransactions.length > 0) {
+        const incomeSkipped = thresholdResult.skippedTransactions.filter(
+          tx => tx.transaction_type === 'income'
+        );
+        const expenseSkipped = thresholdResult.skippedTransactions.filter(
+          tx => tx.transaction_type !== 'income'
+        );
+
+        await Promise.all([
+          recordThresholdSkips(incomeSkipped, 'income', thresholdResult.incomeThreshold, owner),
+          recordThresholdSkips(expenseSkipped, 'expense', thresholdResult.expenseThreshold, owner),
+        ]);
+      }
 
       // 3. AI 분류 준비
-      const prep = prepareClassificationInputs(mappedData, 'defaultOnly');
+      const prep = prepareClassificationInputs(filtered, 'defaultOnly');
       const { expenseInputs, incomeInputs, installmentIndices } = prep;
 
       // 4. AI 분류 실행
@@ -111,7 +131,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       // 5. DB에 저장할 데이터 준비
       const transactionsToInsert = buildTransactionsWithFileId({
-        mappedData,
+        mappedData: filtered,
         originalData: transactions,
         categoryMap,
         installmentIndices,
@@ -135,15 +155,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       const { inserted, duplicates } = insertResult.data!;
 
-      // 7. 0건인 경우 파일 삭제
+      // 7. 0건이어도 파일 유지 (팝업에서 결과 표시 필요)
       if (inserted === 0) {
-        await deleteUploadedFile(fileId);
+        await updateFileTransactionCount(fileId, 0);
         return NextResponse.json({
           success: true,
           inserted: 0,
           duplicates,
           displayName,
           sourceType,
+          fileId,
         });
       }
 

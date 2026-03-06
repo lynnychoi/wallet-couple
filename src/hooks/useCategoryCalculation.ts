@@ -7,11 +7,11 @@ import { useMemo } from 'react';
 import {
   MIN_CATEGORIES,
   MAX_CATEGORIES,
-  getCategoryColor,
   type CategoryData,
   type ChartCategoryData,
   type CategoryCalculationResult,
 } from '@/constants/chart';
+import { getCategoryColor } from '@/constants/colors';
 import { safePercentage } from '@/lib/utils/math';
 
 import type { TransactionType } from '@/types';

@@ -13,8 +13,8 @@ import {
   Cell,
   LabelList,
 } from 'recharts';
-import { brand, transaction } from '@/constants/colors';
-import { getCategoryColor } from '@/constants/chart';
+import { brand, chart, neutral, transaction } from '@/constants/colors';
+import { getCategoryColor } from '@/constants/colors';
 import type { TransactionType } from '@/types';
 
 interface StackedBarChartProps {
@@ -71,7 +71,7 @@ export function StackedBarChart({
                   y={0}
                   dy={12}
                   textAnchor="middle"
-                  fill={isSelected ? brand.primary : '#94a3b8'}
+                  fill={isSelected ? brand.primary : chart.tickFill}
                   fontSize={11}
                   fontWeight={isSelected ? 600 : 400}
                 >
@@ -84,7 +84,7 @@ export function StackedBarChart({
         <YAxis
           axisLine={false}
           tickLine={false}
-          tick={{ fontSize: 10, fill: '#94a3b8' }}
+          tick={{ fontSize: 10, fill: chart.tickFill }}
           tickFormatter={(value) =>
             value >= 10000 ? `${Math.round(value / 10000)}만` : `${value}`
           }
@@ -149,7 +149,7 @@ export function StackedBarChart({
                         dominantBaseline="middle"
                         fontSize={10}
                         fontWeight={600}
-                        fill="#1e293b"
+                        fill={neutral.textPrimary}
                       >
                         {displayValue}만
                       </text>

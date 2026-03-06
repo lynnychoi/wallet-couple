@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber, formatYearMonth } from '@/lib/utils/format';
 import { CategoryPopup } from './CategoryPopup';
-import { CATEGORY_COLORS, getCategoryColor } from '@/constants/chart';
+import { getCategoryColor } from '@/constants/colors';
 import { transaction } from '@/constants/colors';
 import { useCategoryCalculation } from '@/hooks/useCategoryCalculation';
 import type { Category, TransactionType } from '@/types';

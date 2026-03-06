@@ -37,16 +37,16 @@ export function SharedBottomNav() {
 
   const tabs: NavTab[] = [
     {
-      href: '/expense',
-      label: '지출',
-      icon: <TrendingDown className="w-4 h-4" />,
-      activeColor: EXPENSE_COLOR,
-    },
-    {
       href: '/income',
       label: '소득',
       icon: <TrendingUp className="w-4 h-4" />,
       activeColor: INCOME_COLOR,
+    },
+    {
+      href: '/expense',
+      label: '지출',
+      icon: <TrendingDown className="w-4 h-4" />,
+      activeColor: EXPENSE_COLOR,
     },
     {
       href: '/household',

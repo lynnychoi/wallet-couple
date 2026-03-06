@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fetchUploadedFiles, removeAllFiles } from '@/lib/services/files.service';
-import * as repo from '@/lib/repositories/files.repo';
+import * as repo from '@/lib/supabase/queries';
 
-vi.mock('@/lib/repositories/files.repo', () => ({
+vi.mock('@/lib/supabase/queries', () => ({
   getUploadedFiles: vi.fn(),
   getUploadedFileById: vi.fn(),
   deleteUploadedFile: vi.fn(),

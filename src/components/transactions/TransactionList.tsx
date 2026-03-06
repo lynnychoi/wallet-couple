@@ -9,6 +9,8 @@ import { useMemo } from 'react';
 import { TransactionRow } from './TransactionRow';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Upload, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { useAppContext } from '@/contexts/AppContext';
+import { ownerTw } from '@/constants/colors';
 import type { Transaction } from '@/types';
 
 export type SortColumn = 'date' | 'amount';
@@ -62,11 +64,16 @@ function EmptyState({
   message = '내역이 없습니다',
   description = `카드 명세서를 업로드하여
 지출 내역을 확인해보세요`,
+  isWife = false,
 }: {
   onUploadClick?: () => void;
   message?: string;
   description?: string;
+  isWife?: boolean;
 }) {
+  const bgColor = isWife ? ownerTw.wife.bg : 'bg-brand-primary';
+  const hoverColor = isWife ? ownerTw.wife.bgHover : 'hover:bg-brand-primary-hover';
+
   return (
     <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
       <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-5">
@@ -81,7 +88,7 @@ function EmptyState({
       {onUploadClick && (
         <button
           onClick={onUploadClick}
-          className="h-12 px-6 bg-brand-primary text-white text-sm font-medium rounded-xl hover:bg-brand-primary-hover active:scale-[0.98] transition-all shadow-sm"
+          className={`h-12 px-6 ${bgColor} text-white text-sm font-medium rounded-xl ${hoverColor} active:scale-[0.98] transition-all shadow-sm`}
         >
           명세서 업로드
         </button>
@@ -147,6 +154,9 @@ export function TransactionList({
   onSortChange,
   showOwnerColor = false,
 }: TransactionListProps) {
+  const { currentUser, accountMode } = useAppContext();
+  const isWife = accountMode === 'couple' && currentUser === 'wife';
+
   // 정렬 핸들러 (서버 사이드 정렬 - 부모 컴포넌트에 위임)
   const handleSort = (column: SortColumn) => {
     if (!onSortChange) return;
@@ -184,6 +194,7 @@ export function TransactionList({
           onUploadClick={onUploadClick}
           message={emptyMessage}
           description={emptyDescription}
+          isWife={isWife}
         />
       </div>
     );

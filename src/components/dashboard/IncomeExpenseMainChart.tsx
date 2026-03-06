@@ -17,7 +17,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts';
-import { transaction } from '@/constants/colors';
+import { chart, neutral, transaction } from '@/constants/colors';
 import type { MainChartData } from './incomeExpenseBarUtils';
 
 interface IncomeExpenseMainChartProps {
@@ -40,22 +40,22 @@ export function IncomeExpenseMainChart({
           data={data}
           margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+          <CartesianGrid strokeDasharray="3 3" stroke={chart.gridStroke} />
           <XAxis
             dataKey="month"
             tick={renderXAxisTick}
-            axisLine={{ stroke: '#E2E8F0' }}
+            axisLine={{ stroke: chart.axisStroke }}
             tickLine={false}
           />
           <YAxis
             domain={yAxisDomain}
             allowDataOverflow={true}
-            tick={{ fontSize: 10, fill: '#64748B' }}
+            tick={{ fontSize: 10, fill: chart.labelFill }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) => `${Math.abs(v / 10000).toFixed(0)}`}
           />
-          <ReferenceLine y={0} stroke="#CBD5E1" strokeWidth={1} />
+          <ReferenceLine y={0} stroke={neutral.textDisabled} strokeWidth={1} />
           <Legend
             wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
             formatter={(value) => {

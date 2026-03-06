@@ -12,7 +12,8 @@ import { useAppContext } from '@/contexts/AppContext';
 import { formatYearMonth } from '@/lib/utils/format';
 import { SettingsDropdown } from '@/components/settings';
 import { FileUploader, type FileUploaderRef } from '@/components/transactions';
-import { owner } from '@/constants/colors';
+import { owner, ownerTw } from '@/constants/colors';
+import { OWNER_NAMES, OWNER_ALL_LABEL } from '@/lib/ingestion/constants';
 
 export function SharedHeader() {
   const fileUploaderRef = useRef<FileUploaderRef>(null);
@@ -58,11 +59,11 @@ export function SharedHeader() {
                 onClick={() => setSelectedOwner(null)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
                   selectedOwner === null
-                    ? 'bg-slate-900 text-white'
+                    ? `${ownerTw[currentUser].bg} text-white`
                     : 'bg-slate-100 text-slate-500'
                 }`}
               >
-                전체
+                {OWNER_ALL_LABEL}
               </button>
               <button
                 onClick={() => setSelectedOwner('husband')}
@@ -73,7 +74,7 @@ export function SharedHeader() {
                 }`}
                 style={selectedOwner === 'husband' ? { backgroundColor: owner.husband } : undefined}
               >
-                남편
+                {OWNER_NAMES.husband}
               </button>
               <button
                 onClick={() => setSelectedOwner('wife')}
@@ -84,7 +85,7 @@ export function SharedHeader() {
                 }`}
                 style={selectedOwner === 'wife' ? { backgroundColor: owner.wife } : undefined}
               >
-                아내
+                {OWNER_NAMES.wife}
               </button>
             </>
           )}

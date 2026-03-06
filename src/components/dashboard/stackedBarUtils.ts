@@ -2,7 +2,7 @@
  * StackedBarCard 관련 유틸리티 함수
  */
 
-import { getCategoryColor } from '@/constants/chart';
+import { getCategoryColor } from '@/constants/colors';
 import type { StackedBarMonthData } from '@/hooks/useCategoryCalculation';
 import type { TransactionType } from '@/types';
 

@@ -159,6 +159,8 @@ export function useResetAllData() {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['billing-comparison'] });
+      queryClient.invalidateQueries({ queryKey: ['amount-threshold'] });
+      queryClient.invalidateQueries({ queryKey: ['ignore-patterns'] });
     },
   });
 }

@@ -14,7 +14,7 @@ import { formatNumber, formatYearMonth, formatManwon } from '@/lib/utils/format'
 import { safePercentage } from '@/lib/utils/math';
 import { CategoryPopup } from './CategoryPopup';
 import { InsightText } from './InsightText';
-import { getCategoryColor } from '@/constants/chart';
+import { getCategoryColor } from '@/constants/colors';
 import { transaction, ui } from '@/constants/colors';
 import { usePieInsight } from '@/hooks/useHouseholdInsights';
 import type { Category, TransactionType, Owner } from '@/types';

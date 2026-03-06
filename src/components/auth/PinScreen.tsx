@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { PinInput } from './PinInput';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 
 export function PinScreen() {
   const router = useRouter();
@@ -107,7 +108,7 @@ export function PinScreen() {
           {/* 타이틀 */}
           <div className="mt-6 text-center">
             <h1 className="text-xl font-bold text-[#5D4E42]">가계부</h1>
-            <p className="text-sm text-[#8B7B6B] mt-1">Terry & Lynn</p>
+            <p className="text-sm text-[#8B7B6B] mt-1">{OWNER_NAMES.husband} & {OWNER_NAMES.wife}</p>
           </div>
         </div>
       </div>

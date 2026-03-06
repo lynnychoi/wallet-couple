@@ -6,6 +6,8 @@
 'use client';
 
 import { Plus } from 'lucide-react';
+import { useAppContext } from '@/contexts/AppContext';
+import { ownerTw } from '@/constants/colors';
 
 interface FloatingActionButtonsProps {
   /** 파일 업로드 버튼 클릭 핸들러 */
@@ -30,12 +32,18 @@ export function FloatingActionButtons({
   hideUpload = false,
   hideAdd = false,
 }: FloatingActionButtonsProps) {
+  const { currentUser, accountMode } = useAppContext();
+
+  const isWife = accountMode === 'couple' && currentUser === 'wife';
+  const bgColor = isWife ? ownerTw.wife.bg : 'bg-brand';
+  const hoverColor = isWife ? ownerTw.wife.bgHover : 'hover:bg-brand-hover';
+
   return (
     <div className="fixed bottom-24 left-1/2 -translate-x-1/2 flex gap-3 z-50">
       {!hideUpload && (
         <button
           onClick={onUploadClick}
-          className="flex items-center gap-2 px-4 py-3 bg-brand text-white rounded-2xl shadow-lg hover:bg-brand-hover active:scale-95 transition-all"
+          className={`flex items-center gap-2 px-4 py-3 ${bgColor} text-white rounded-2xl shadow-lg ${hoverColor} active:scale-95 transition-all`}
         >
           <svg
             className="w-5 h-5"
@@ -56,7 +64,7 @@ export function FloatingActionButtons({
       {!hideAdd && (
         <button
           onClick={onAddClick}
-          className="flex items-center gap-2 px-4 py-3 bg-brand text-white rounded-2xl shadow-lg hover:bg-brand-hover active:scale-95 transition-all"
+          className={`flex items-center gap-2 px-4 py-3 ${bgColor} text-white rounded-2xl shadow-lg ${hoverColor} active:scale-95 transition-all`}
         >
           <Plus className="w-5 h-5" />
           <span className="text-sm font-medium">{addLabel}</span>

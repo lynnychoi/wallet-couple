@@ -9,6 +9,8 @@ import { useState, useMemo } from 'react';
 import { Trash2, Loader2, FileSpreadsheet, Upload, Download, PenLine, ChevronDown, ChevronRight } from 'lucide-react';
 import { useUploadedFiles, useDeleteFile, useManualEntryCounts } from '@/hooks/useFiles';
 import { formatDateTime } from '@/lib/utils/format';
+import { ownerTw } from '@/constants/colors';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import { ResetConfirmDialog } from './ResetConfirmDialog';
 
 interface UploadedFile {
@@ -129,7 +131,7 @@ export function FileManagement({ onUploadClick }: FileManagementProps) {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = owner === 'husband' ? '남편_직접입력.xlsx' : '아내_직접입력.xlsx';
+      a.download = `${OWNER_NAMES[owner]}_직접입력.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -182,7 +184,7 @@ export function FileManagement({ onUploadClick }: FileManagementProps) {
             )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-slate-900 truncate">
-                남편_직접입력.xlsx
+                {OWNER_NAMES.husband}_직접입력.xlsx
               </p>
               <p className="text-xs text-slate-500">
                 {manualCounts?.husband || 0}건
@@ -193,20 +195,20 @@ export function FileManagement({ onUploadClick }: FileManagementProps) {
         </div>
 
         {/* 아내 직접입력 */}
-        <div className="flex items-center gap-3 p-3 bg-pink-50 rounded-xl">
+        <div className={`flex items-center gap-3 p-3 ${ownerTw.wife.bgLight} rounded-xl`}>
           <button
             onClick={() => handleDownloadManualEntry('wife')}
             disabled={downloadingId === 'manual-wife'}
-            className="flex items-center gap-3 flex-1 min-w-0 text-left hover:bg-pink-100 -m-2 p-2 rounded-lg transition-colors"
+            className={`flex items-center gap-3 flex-1 min-w-0 text-left ${ownerTw.wife.bgLightHover} -m-2 p-2 rounded-lg transition-colors`}
           >
             {downloadingId === 'manual-wife' ? (
               <Loader2 className="w-5 h-5 text-slate-400 animate-spin shrink-0" />
             ) : (
-              <PenLine className="w-5 h-5 text-pink-600 shrink-0" />
+              <PenLine className={`w-5 h-5 ${ownerTw.wife.icon} shrink-0`} />
             )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-slate-900 truncate">
-                아내_직접입력.xlsx
+                {OWNER_NAMES.wife}_직접입력.xlsx
               </p>
               <p className="text-xs text-slate-500">
                 {manualCounts?.wife || 0}건

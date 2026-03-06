@@ -51,11 +51,16 @@
 - ✅ 앱 레벨 프리페칭 (초기 로딩 최적화)
 - ✅ 추세 캐싱 (stale-while-revalidate)
 
+#### E. Owner 관리
+- ✅ Owner 불일치 감지 (카드번호/계좌번호 기반)
+- ✅ Owner 불일치 방지 시스템
+- ✅ 은행 거래 룰 엔진 (패턴 기반 분류)
+
 ### 2.2 지원 소스
 | 유형 | 지원 현황 |
 |------|----------|
 | **카드** | 현대, 롯데, 삼성, KB국민 |
-| **은행** | 우리은행 (소득+지출 통합) |
+| **은행** | 우리은행, 토스뱅크 (소득+지출 통합) |
 | **상품권** | 온누리, 성남사랑 |
 | **투자** | 한국투자증권 (예정) |
 
@@ -71,7 +76,7 @@ Styling: Tailwind CSS + shadcn/ui
 Charts: Recharts
 Database: Supabase (PostgreSQL + RLS)
 AI: Anthropic Claude API
-Testing: Vitest (192 tests)
+Testing: Vitest (419 tests, 39 files)
 ```
 
 ### 3.2 레이어 아키텍처
@@ -378,7 +383,7 @@ CREATE TABLE investment_transactions (
 - **탭 전환 속도**: 0.4-0.5초 (캐싱 덕분)
 - **파일 업로드**: 100건 기준 2-3초
 - **AI 분류**: 거래당 평균 0.5초
-- **테스트 커버리지**: 192개 테스트 (핵심 로직 100%)
+- **테스트 커버리지**: 419개 테스트, 39파일 (핵심 로직 100%)
 
 ### 8.2 알려진 제약사항
 - **Vercel 무료 티어**: 함수 실행 시간 10초 제한
@@ -405,7 +410,7 @@ CREATE TABLE investment_transactions (
 |------|------|------|
 | **CLAUDE.md** | 루트 | AI 에이전트용 프로젝트 개요 |
 | **Agents.md** | docs/ | 코딩 원칙 및 가이드라인 |
-| **CATEGORIES.md** | docs/ | 카테고리 정의 (지출 17개 + 소득 6개) |
+| **CATEGORIES.md** | docs/ | 카테고리 정의 (지출 17개 + 소득 7개) |
 | **CURRENT_STATUS.md** | docs/ | 현재 진행 상황 (주간 업데이트) |
 | **STATUS_ARCHIVE/** | docs/ | 과거 작업 히스토리 |
 

@@ -3,7 +3,7 @@ import {
   getUploadedFileById,
   deleteUploadedFile,
   deleteAllFiles,
-} from '@/lib/repositories/files.repo';
+} from '@/lib/supabase/queries';
 import type { Owner } from '@/types';
 
 export async function fetchUploadedFiles(owner?: Owner) {

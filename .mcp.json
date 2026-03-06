@@ -8,7 +8,7 @@
         "@modelcontextprotocol/server-github"
       ],
       "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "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"
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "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"
       },
       "comment": "terryum (terry.t.um@gmail.com) - 토큰을 생성하여 여기에 추가하세요"
     },

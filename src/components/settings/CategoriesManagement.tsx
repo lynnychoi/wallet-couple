@@ -196,7 +196,7 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
           onClick={() => { setActiveTab('income'); resetForm(); }}
           className={`flex-1 py-2.5 text-sm font-medium rounded-xl transition-colors ${
             activeTab === 'income'
-              ? 'bg-emerald-600 text-white'
+              ? `${ui.income.bgStrong} text-white`
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >

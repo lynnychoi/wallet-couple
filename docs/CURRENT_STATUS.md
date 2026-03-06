@@ -1,12 +1,12 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-03-03
+마지막 업데이트: 2026-03-07
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** Owner 불일치 감지 & 방지 시스템 구현 완료
-- **안정성:** TypeScript 타입 체크 통과, 419개 테스트 통과
+- **현재 단계:** 코드 품질 리팩토링 (모듈 분할 + DRY + 하드코딩 제거) 완료
+- **안정성:** TypeScript 타입 체크 통과 (pre-existing 1건), 440개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 - **데이터:** 전체 초기화 완료 (2026-03-03)
 
@@ -30,65 +30,69 @@
 - ✅ 우리은행 PDF/엑셀 로더
 - ✅ Owner 분리 리팩토링 (2026-02-26)
 - ✅ 변경이력 누락 해결 (2026-02-26)
-- ✅ **Owner 불일치 감지 & 방지 시스템** ✔️ 완료 (2026-03-03)
+- ✅ Owner 불일치 감지 & 방지 시스템 (2026-03-03)
 
 ### 기술 구조
-- ✅ 디자인 시스템 (토스 스타일 블루, `colors.ts`)
+- ✅ 디자인 시스템 (토스 스타일 블루, `colors/palette.ts` + 모듈 분할)
 - ✅ 컴포넌트 모듈화 (250줄 이하)
 - ✅ 앱 레벨 프리페칭 (DataPrefetcher)
 - ✅ 클린 아키텍처 (Services → Repositories → Supabase)
+- ✅ **코드 품질 리팩토링** (2026-03-07)
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-03-03)
+### 최근 완료 (2026-03-07)
 
-#### Owner 불일치 감지 & 방지 시스템
-- ✅ **문제**: 남편 파일을 아내 계정으로 업로드하거나, 다른 계정의 거래를 모르고 수정하는 실수 발생
-- ✅ **해결 (3계층 방어)**:
-  1. **업로드 시**: 카드번호/계좌번호 기반 owner fingerprint 감지 → 불일치 경고 다이얼로그
-  2. **수정 시**: 다른 owner의 거래 수정 시 amber 경고 배너 표시
-  3. **삭제 시**: DeleteConfirmModal 유사 거래 검색에 owner 필터 추가 (버그 수정)
-- ✅ **구현 상세**:
-  - `owner_source_fingerprints` 테이블 (identifier_hash → owner 매핑)
-  - 4개 파서에 `extractIdentifiers()` 추가 (현대/롯데/KB/토스뱅크)
-  - `/api/upload/check-owner` 경량 체크 API
-  - `OwnerMismatchDialog` ("전환"/"이대로"/"취소")
-  - 업로드 성공 시 fingerprint 자동 저장
-  - 식별자 없는 소스(삼성카드 등)는 uploaded_files 이력 기반 fallback
+#### 코드 품질 리팩토링 (모듈 분할 + DRY + 하드코딩 제거)
+
+**Phase 1: 하드코딩 수정 & export 누락**
+- ✅ `IncomeExpenseMainChart.tsx` — `#CBD5E1` → `neutral.textDisabled`
+- ✅ `StackedBarChart.tsx` — `#1e293b` → `neutral.textPrimary`
+- ✅ `classifier/index.ts` — `clearIncomeCategoryCache` export 추가
+
+**Phase 2: Classifier DRY 리팩토링 (~238줄 중복 제거)**
+- ✅ `classifier/shared.ts` 신규 — 캐시/프롬프트/파싱/배치 공통 유틸
+- ✅ `expense-classifier.ts` 간소화 (337→213줄)
+- ✅ `income-classifier.ts` 간소화 (225→111줄)
+- ✅ `tests/classifier/shared.test.ts` 신규 (캐시, 프롬프트, 파싱, 배치 테스트)
+
+**Phase 3: Queries 헬퍼 추출**
+- ✅ `queries/helpers.ts` 신규 — `getMonthDateRange`, `transactionKey`, `buildDuplicateKeySet`
+- ✅ transaction/file/manual-queries.ts에 헬퍼 적용
+- ✅ `tests/queries/helpers.test.ts` 신규 (윤년, 키 생성, 중복감지 테스트)
+
+**Phase 4: 하드코딩 전수 조사**
+- ✅ 컴포넌트 내 JSX inline style hex 0건 확인 (Tailwind arbitrary value는 정상)
 
 ### 수정 파일 목록
 
-**신규 (6개)**
+**신규 (4개)**
 ```
-supabase/migrations/20260303_create_owner_source_fingerprints.sql
-src/lib/repositories/fingerprints.repo.ts
-src/app/api/upload/check-owner/route.ts
-src/components/transactions/OwnerMismatchDialog.tsx
-tests/loaders/identifier-extraction.test.ts
-tests/repositories/fingerprints.repo.test.ts
+src/lib/classifier/shared.ts           # 분류기 공통 유틸리티
+src/lib/supabase/queries/helpers.ts    # 쿼리 공통 헬퍼
+tests/classifier/shared.test.ts        # shared.ts 테스트
+tests/queries/helpers.test.ts          # helpers.ts 테스트
 ```
 
-**수정 (10개)**
+**수정 (9개)**
 ```
-src/types/index.ts                              # ParseResult.identifiers, OwnerMismatchWarning
-src/lib/loaders/types.ts                        # Parser.extractIdentifiers
-src/lib/loaders/hyundai.ts                      # extractIdentifiers 구현
-src/lib/loaders/lotte.ts                        # extractIdentifiers 구현
-src/lib/loaders/kb.ts                           # extractIdentifiers 구현
-src/lib/loaders/tossbank.ts                     # extractIdentifiers 구현
-src/lib/loaders/index.ts                        # parseFile에서 identifier 통합
-src/app/api/upload-stream/route.ts              # fingerprint 저장
-src/components/transactions/FileUploader.tsx     # owner 체크 통합
-src/components/transactions/EditModal.tsx        # 경고 배너
-src/components/transactions/DeleteConfirmModal.tsx  # owner 필터 버그 수정
+src/components/dashboard/IncomeExpenseMainChart.tsx  # 하드코딩 hex 제거
+src/components/dashboard/StackedBarChart.tsx          # 하드코딩 hex 제거
+src/lib/classifier/index.ts                          # export 추가
+src/lib/classifier/expense-classifier.ts             # shared.ts 사용으로 간소화
+src/lib/classifier/income-classifier.ts              # shared.ts 사용으로 간소화
+src/lib/supabase/queries/transaction-queries.ts      # 헬퍼 사용
+src/lib/supabase/queries/file-queries.ts             # 헬퍼 사용
+src/lib/supabase/queries/manual-queries.ts           # 헬퍼 사용
+src/lib/supabase/queries/index.ts                    # helpers re-export
 ```
 
 ## 4. 테스트 현황
 
 ```
-Test Files  39 passed (39)
-Tests       419 passed (419)
-Duration    ~15s
+Test Files  41 passed (41)
+Tests       440 passed (440)
+Duration    ~21s
 ```
 
 ## 5. Next Steps
@@ -105,9 +109,9 @@ Duration    ~15s
 |------|------|
 | `CLAUDE.md` | AI 에이전트용 프로젝트 개요 |
 | `docs/PRD_wallet.md` | 전체 제품 명세 |
-| `docs/architecture_wallet.md` | 디렉토리 구조, API, 스키마 |
-| `docs/CATEGORIES.md` | 카테고리 정의 (지출 17 + 소득 6) |
-| `docs/Agents.md` | 코딩 원칙 |
+| `docs/CATEGORIES.md` | 카테고리 정의 (지출 17 + 소득 7) |
+| `docs/TECH_ARCHITECTURE.md` | 기술 아키텍처 (레이어, 파이프라인) |
+| `docs/DESIGN_SYSTEM.md` | 디자인 시스템 SSOT |
 
 ### 명령어
 ```bash

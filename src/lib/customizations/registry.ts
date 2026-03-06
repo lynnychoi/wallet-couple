@@ -12,12 +12,9 @@
 
 /** 커스텀 설정 종류 */
 export type CustomizationType =
-  | 'category_mapping'      // 카테고리 매핑 (이용처 → 카테고리)
-  | 'merchant_name_mapping' // 이용처명 매핑 (원본명 → 선호명)
-  // 향후 추가 예정:
-  // | 'custom_category'    // 사용자 정의 카테고리
-  // | 'parsing_rule'       // 통장 내역 파싱 룰
-  // | 'budget_setting'     // 예산 설정
+  | 'category_mapping'           // 카테고리 매핑 (이용처 → 카테고리)
+  | 'merchant_name_mapping'      // 이용처명 매핑 (원본명 → 선호명)
+  | 'owner_source_fingerprint'   // 소스별 owner 식별 (중복/소유자 감지)
   ;
 
 /** 커스텀 설정 구성 정보 */
@@ -59,6 +56,16 @@ export const CUSTOMIZATION_CONFIGS: readonly CustomizationConfig[] = [
     tableName: 'merchant_name_mappings',
     displayName: '이용처명 매핑',
     description: '이용처명 자동 변환 설정',
+    deleteFilter: {
+      column: 'id',
+      value: '00000000-0000-0000-0000-000000000000',
+    },
+  },
+  {
+    type: 'owner_source_fingerprint',
+    tableName: 'owner_source_fingerprints',
+    displayName: '소스 식별 정보',
+    description: '파일 소유자 자동 감지용 fingerprint',
     deleteFilter: {
       column: 'id',
       value: '00000000-0000-0000-0000-000000000000',

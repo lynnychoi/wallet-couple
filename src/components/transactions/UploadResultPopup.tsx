@@ -28,9 +28,6 @@ import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import type { Transaction } from '@/types';
 import { useQueryClient } from '@tanstack/react-query';
 
-/** 2단계 팝업을 지원하는 소스 타입 (소득+지출 동시 처리) */
-const DUAL_PHASE_SOURCES = ['우리은행', '한국투자증권'];
-
 /** 현재 팝업 단계 */
 type PopupPhase = 'expense' | 'income' | 'done';
 
@@ -55,7 +52,6 @@ export function UploadResultPopup({
 
   // 2단계 팝업 관련 상태
   const [phase, setPhase] = useState<PopupPhase>('expense');
-  const isDualPhase = DUAL_PHASE_SOURCES.includes(sourceType || '');
 
   // 삭제 뮤테이션
   const { mutate: deleteTransaction } = useDeleteTransaction();
@@ -72,6 +68,9 @@ export function UploadResultPopup({
   const incomeTransactions = allTransactions.filter(
     (t) => t.transaction_type === 'income'
   );
+
+  // 실제 데이터 기반으로 2단계 팝업 여부 판단
+  const isDualPhase = expenseTransactions.length > 0 && incomeTransactions.length > 0;
 
   // 현재 단계에서 보여줄 거래 목록
   const transactions = phase === 'income' ? incomeTransactions : expenseTransactions;
