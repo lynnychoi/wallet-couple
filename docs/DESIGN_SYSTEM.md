@@ -81,8 +81,13 @@ Owner별 Tailwind 클래스 그룹. 사용법: `ownerTw[owner].badge`
 ### ui.income / ui.expense
 거래 유형별 UI 클래스. 사용법: `ui.income.text`, `ui.expense.bg`
 
+- **동일 유형 내 태그는 모두 같은 색** (예: EditModal 카테고리 선택기, 가계분석 카테고리 필터)
+- 선택 상태: `bgStrong + text-white`, 미선택: `bg + text`
+
 ### badgeColors
 카테고리별 배지 클래스. 사용법: `getBadgeColorClass(category, transactionType)`
+
+- 차트 범례 등 카테고리를 **색으로 구분해야 할 때** 사용 (예: 파이/바 차트 레이블)
 
 ---
 
@@ -104,4 +109,4 @@ Owner별 Tailwind 클래스 그룹. 사용법: `ownerTw[owner].badge`
 
 ---
 
-*마지막 업데이트: 2026-03-07 (지출/아내 색상 에메랄드 → 로즈로 변경)*
+*마지막 업데이트: 2026-03-07 (지출/아내 색상 에메랄드 → 로즈, EditModal 카테고리 태그 유형별 통일)*
