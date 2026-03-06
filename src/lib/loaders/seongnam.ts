@@ -54,6 +54,30 @@ export class SeongnamParser implements Parser {
   }
 
   /**
+   * 회원명 추출 (3번째 줄에서 "회원명" 라벨 이후 첫 비어있지 않은 셀)
+   * 실제 파일: ["회원명", "", "엄태웅", ...] — 빈 칸을 건너뛰어야 함
+   */
+  extractNames(allSheetData: unknown[][], _fileName: string): string[] {
+    const data = allSheetData[0] as ExcelRow[];
+    if (!data || data.length < 3) return [];
+
+    const row = data[2]; // 3번째 줄 (index 2)
+    if (!row) return [];
+
+    for (let c = 0; c < row.length - 1; c++) {
+      const cell = String(row[c] || '').trim();
+      if (cell.includes('회원명')) {
+        // 다음 비어있지 않은 셀에서 이름 찾기 (빈 칸 허용)
+        for (let nc = c + 1; nc < row.length; nc++) {
+          const nameCell = String(row[nc] || '').trim();
+          if (nameCell) return [nameCell];
+        }
+      }
+    }
+    return [];
+  }
+
+  /**
    * 성남사랑상품권 결제내역 파싱
    */
   parse(allSheetData: unknown[][], fileName: string): ParseResult {

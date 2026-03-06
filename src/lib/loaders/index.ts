@@ -446,6 +446,10 @@ async function parseHtmlFile(
     if (htmlResult.success && parser.extractIdentifiers) {
       htmlResult.identifiers = parser.extractIdentifiers(allData, fileName);
     }
+    // 이름 추출 (이름 기반 owner 감지용)
+    if (htmlResult.success && parser.extractNames) {
+      htmlResult.names = parser.extractNames(allData, fileName);
+    }
 
     return htmlResult;
   }
@@ -555,6 +559,10 @@ export async function parseFile(
     // 식별자 추출 (owner 불일치 감지용)
     if (result.success && parser.extractIdentifiers) {
       result.identifiers = parser.extractIdentifiers(allData, fileName);
+    }
+    // 이름 추출 (이름 기반 owner 감지용)
+    if (result.success && parser.extractNames) {
+      result.names = parser.extractNames(allData, fileName);
     }
 
     return result;

@@ -144,6 +144,26 @@ export class TossBankParser implements Parser {
   }
 
   /**
+   * 성명 추출 (2번째 줄에서 "성명" 라벨 옆 셀)
+   */
+  extractNames(allSheetData: unknown[][], _fileName: string): string[] {
+    const data = allSheetData[0] as TossExcelRow[];
+    if (!data || data.length < 2) return [];
+
+    const row = data[1]; // 2번째 줄 (index 1)
+    if (!row) return [];
+
+    for (let c = 0; c < row.length - 1; c++) {
+      const cell = String(row[c] || '').normalize('NFC').trim();
+      if (cell.includes('성명')) {
+        const nameCell = String(row[c + 1] || '').trim();
+        if (nameCell) return [nameCell];
+      }
+    }
+    return [];
+  }
+
+  /**
    * 토스뱅크 거래내역 파싱
    */
   parse(allSheetData: unknown[][], fileName: string): ParseResult {

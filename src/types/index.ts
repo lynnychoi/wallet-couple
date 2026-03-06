@@ -188,6 +188,8 @@ export interface ParseResult {
   error_code?: 'PASSWORD_REQUIRED' | 'WRONG_PASSWORD' | string;
   /** 카드번호/계좌번호 등 소유자 식별용 (owner 불일치 감지) */
   identifiers?: string[];
+  /** 파일에서 추출한 소유자 이름 후보 (이름 기반 owner 감지용) */
+  names?: string[];
 }
 
 /** Owner 불일치 경고 */

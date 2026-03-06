@@ -21,6 +21,13 @@ export const OWNER_NAMES: Record<Owner, string> = {
   solo: '나',
 };
 
+/** Owner 실명/영문명 매핑 (이름 기반 owner 감지용) */
+export const OWNER_NAME_ALIASES: Record<Owner, readonly string[]> = {
+  husband: ['엄태웅', 'Terry'],
+  wife: ['최유경', 'Lynn'],
+  solo: [],
+};
+
 /** Owner 전체 보기 라벨 */
 export const OWNER_ALL_LABEL = 'All';
 

@@ -17,6 +17,9 @@ export interface Parser {
 
   /** 카드번호/계좌번호 등 소유자 식별자 추출 (owner 불일치 감지용) */
   extractIdentifiers?(data: unknown[][], fileName: string): string[];
+
+  /** 파일에서 소유자 이름 추출 (이름 기반 owner 감지용) */
+  extractNames?(data: unknown[][], fileName: string): string[];
 }
 
 /** 엑셀 파일의 행 데이터 (문자열 배열) */

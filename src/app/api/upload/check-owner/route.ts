@@ -10,6 +10,7 @@ import {
   checkOwnerFingerprints,
   checkSourceTypeOwner,
 } from '@/lib/repositories/fingerprints.repo';
+import { matchOwnerByName } from '@/lib/upload/ownerNameMatcher';
 import type { Owner, OwnerMismatchWarning } from '@/types';
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
 
@@ -69,6 +70,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           currentOwner: owner,
           sourceType: parseResult.source_type,
           identifierDisplay: parseResult.source_type,
+        };
+      }
+    }
+
+    // 3. 이름 기반 체크 (Step 1, 2에서 warning 없을 때만)
+    if (!warning && parseResult.names && parseResult.names.length > 0) {
+      const nameMismatch = matchOwnerByName(parseResult.names, owner);
+      if (nameMismatch) {
+        warning = {
+          detectedOwner: nameMismatch.detectedOwner,
+          currentOwner: owner,
+          sourceType: parseResult.source_type,
+          identifierDisplay: `이름: ${nameMismatch.matchedName}`,
         };
       }
     }
