@@ -28,7 +28,7 @@ import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { useCategories } from '@/hooks/useCategories';
 import { QuickCreateCategoryPopup } from './QuickCreateCategoryPopup';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
-import { getBadgeColorClass } from '@/constants/colors';
+import { ui } from '@/constants/colors';
 
 /** 은행 소스 타입 여부 */
 const BANK_SOURCE_TYPES: SourceType[] = ['우리은행', '토스뱅크'];
@@ -389,15 +389,17 @@ export function EditModal({
             </label>
             <div className="flex flex-wrap gap-1.5">
               {categoryList.map((category) => {
-                const colorClass = getBadgeColorClass(category, transactionType);
+                const typeUi = ui[transactionType];
                 const isSelected = formData.category === category;
 
                 return (
                   <Badge
                     key={category}
                     variant="secondary"
-                    className={`cursor-pointer text-xs ${colorClass} ${
-                      isSelected ? 'ring-2 ring-brand-primary' : ''
+                    className={`cursor-pointer text-xs border-0 ${
+                      isSelected
+                        ? `${typeUi.bgStrong} text-white`
+                        : `${typeUi.bg} ${typeUi.text} hover:${typeUi.bgActive}`
                     } ${isPending ? 'opacity-50 pointer-events-none' : ''}`}
                     onClick={() =>
                       setFormData({ ...formData, category: category as Category })
