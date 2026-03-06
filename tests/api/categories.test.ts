@@ -41,7 +41,7 @@ const mockCategory = {
   updated_at: '2026-01-17T00:00:00Z',
 };
 
-function createRequest(url: string, options?: RequestInit): NextRequest {
+function createRequest(url: string, options?: ConstructorParameters<typeof NextRequest>[1]): NextRequest {
   return new NextRequest(new URL(url, 'http://localhost:3000'), options);
 }
 

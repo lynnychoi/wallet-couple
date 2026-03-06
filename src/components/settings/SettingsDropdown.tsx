@@ -47,15 +47,6 @@ function FemaleIcon({ className }: { className?: string }) {
   );
 }
 
-/** 1인 모드 아이콘 */
-function SoloIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="7" r="4" />
-      <path d="M5.5 21v-2a6.5 6.5 0 0 1 13 0v2" />
-    </svg>
-  );
-}
 
 interface SettingsDropdownProps {
   onUploadClick?: () => void;
@@ -217,26 +208,25 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
   });
 
   // 현재 사용자 및 전환 대상 아이콘/텍스트 (모드에 따라 분기)
-  const CurrentIcon = accountMode === 'single'
-    ? SoloIcon
-    : (currentUser === 'husband' ? MaleIcon : FemaleIcon);
   const switchTarget: Owner = currentUser === 'husband' ? 'wife' : 'husband';
   const SwitchIcon = currentUser === 'husband' ? FemaleIcon : MaleIcon;
   const switchToText = OWNER_NAMES[switchTarget];
   const currentOwnerKey: Owner = accountMode === 'single' ? 'solo' : currentUser;
   const currentIconBgColor = ownerTw[currentOwnerKey].bg;
   const currentIconHoverColor = ownerTw[currentOwnerKey].bgHover;
+  // 이니셜: "Terry" → "T", "Lynn" → "L", "나" → "나"
+  const currentInitial = OWNER_NAMES[currentOwnerKey].charAt(0);
 
   return (
     <>
       <div className="relative">
-        {/* 사용자 아이콘 버튼 */}
+        {/* 이니셜 버튼 - 필터 버튼과 동일한 높이 */}
         <button
           ref={buttonRef}
           onClick={() => setIsOpen(!isOpen)}
-          className={`p-1.5 rounded-lg ${currentIconBgColor} ${currentIconHoverColor} active:scale-95 transition-all`}
+          className={`px-2.5 py-1.5 text-xs font-bold rounded-lg ${currentIconBgColor} ${currentIconHoverColor} text-white active:scale-95 transition-all`}
         >
-          <CurrentIcon className="w-5 h-5 text-white" />
+          {currentInitial}
         </button>
 
         {/* 드롭다운 메뉴 */}
