@@ -3,6 +3,7 @@
  */
 
 import { supabase } from '../client';
+import { RESET_TABLE_CONFIGS } from '../reset-config';
 import type {
   Transaction,
   CreateTransactionDto,
@@ -309,108 +310,51 @@ export async function updateFileTransactionCount(
 
 /**
  * 전체 초기화 - 모든 데이터 삭제
+ *
+ * 초기화 대상 테이블은 src/lib/supabase/reset-config.ts 에서 중앙 관리합니다.
+ * 새 테이블 추가 시 RESET_TABLE_CONFIGS 에만 등록하면 자동으로 처리됩니다.
  */
 export async function resetAllData(
   preserveCustomizations: boolean = false,
   preserveOwner?: Owner
 ): Promise<QueryResult<{ deleted: Record<string, number> }>> {
-  const { deleteAllCustomizations, deleteCustomizationsByOwner, CUSTOMIZATION_CONFIGS } = await import(
-    '@/lib/customizations'
-  );
-
   try {
     const deleted: Record<string, number> = {};
 
-    if (preserveOwner) {
-      const { data: txData } = await supabase
-        .from('transactions')
-        .select('id')
-        .neq('owner', preserveOwner);
-      deleted.transactions = txData?.length || 0;
-
-      const { error: txError } = await supabase
-        .from('transactions')
-        .delete()
-        .neq('owner', preserveOwner);
-      if (txError) throw new Error(`transactions 삭제 실패: ${txError.message}`);
-    } else {
-      const { data: txData } = await supabase.from('transactions').select('id');
-      deleted.transactions = txData?.length || 0;
-
-      const { error: txError } = await supabase
-        .from('transactions')
-        .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000');
-      if (txError) throw new Error(`transactions 삭제 실패: ${txError.message}`);
-    }
-
-    if (preserveOwner) {
-      const { data: filesData } = await supabase
-        .from('uploaded_files')
-        .select('id')
-        .neq('owner', preserveOwner);
-      deleted.uploaded_files = filesData?.length || 0;
-
-      const { error: filesError } = await supabase
-        .from('uploaded_files')
-        .delete()
-        .neq('owner', preserveOwner);
-      if (filesError) throw new Error(`uploaded_files 삭제 실패: ${filesError.message}`);
-    } else {
-      const { data: filesData } = await supabase.from('uploaded_files').select('id');
-      deleted.uploaded_files = filesData?.length || 0;
-
-      const { error: filesError } = await supabase
-        .from('uploaded_files')
-        .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000');
-      if (filesError) throw new Error(`uploaded_files 삭제 실패: ${filesError.message}`);
-    }
-
-    if (!preserveCustomizations) {
-      if (preserveOwner) {
-        const customResult = await deleteCustomizationsByOwner(preserveOwner);
-        for (const config of CUSTOMIZATION_CONFIGS) {
-          deleted[config.tableName] = customResult.deleted[config.tableName] || 0;
-        }
-        if (!customResult.success) {
-          console.error('커스텀 설정 삭제 중 일부 오류:', customResult.errors);
-        }
-      } else {
-        const customResult = await deleteAllCustomizations();
-        for (const config of CUSTOMIZATION_CONFIGS) {
-          deleted[config.tableName] = customResult.deleted[config.tableName] || 0;
-        }
-        if (!customResult.success) {
-          console.error('커스텀 설정 삭제 중 일부 오류:', customResult.errors);
-        }
-      }
-    } else {
-      for (const config of CUSTOMIZATION_CONFIGS) {
+    for (const config of RESET_TABLE_CONFIGS) {
+      // 사용자 설정 유지 옵션이 켜진 경우 customization 테이블 건너뜀
+      if (config.category === 'customization' && preserveCustomizations) {
         deleted[config.tableName] = 0;
+        continue;
       }
+
+      // 삭제할 owner 결정 (ownerColumn이 없으면 owner 구분 없이 전체 삭제)
+      const useOwnerFilter = preserveOwner && config.ownerColumn;
+
+      // 삭제 전 건수 조회
+      const countQuery = supabase.from(config.tableName).select('id');
+      if (useOwnerFilter) {
+        countQuery.neq(config.ownerColumn!, preserveOwner);
+      }
+      const { data: countData } = await countQuery;
+      deleted[config.tableName] = countData?.length || 0;
+
+      // 삭제 실행
+      const deleteQuery = supabase.from(config.tableName).delete();
+      if (useOwnerFilter) {
+        deleteQuery.neq(config.ownerColumn!, preserveOwner);
+      } else {
+        // Supabase는 필터 없는 전체 삭제를 막으므로 항상 존재하지 않는 ID 제외 조건 사용
+        deleteQuery.neq('id', '00000000-0000-0000-0000-000000000000');
+      }
+      const { error } = await deleteQuery;
+      if (error) throw new Error(`${config.displayName}(${config.tableName}) 삭제 실패: ${error.message}`);
     }
 
-    await supabase
-      .from('action_history')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000');
-
-    if (preserveOwner) {
-      await supabase
-        .from('ignore_patterns')
-        .delete()
-        .neq('owner', preserveOwner);
-    } else {
-      await supabase
-        .from('ignore_patterns')
-        .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000');
-    }
-
+    // amount_thresholds는 삭제가 아닌 기본값 복원 (config에서 제외)
     const DEFAULT_THRESHOLD = 1000;
     const allOwners: Owner[] = ['husband', 'wife', 'solo'];
-    const ownersToInit: Owner[] = preserveOwner
+    const ownersToInit = preserveOwner
       ? allOwners.filter(o => o !== preserveOwner)
       : allOwners;
 
