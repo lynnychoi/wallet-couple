@@ -123,13 +123,6 @@ Duration    ~18s
 | `docs/TECH_ARCHITECTURE.md` | 기술 아키텍처 (레이어, 파이프라인) |
 | `docs/DESIGN_SYSTEM.md` | 디자인 시스템 SSOT |
 
-### 명령어
-```bash
-npm run dev -- -p 3010   # 개발 서버 (포트 3010)
-npm run test:run         # 테스트 실행
-npx tsc --noEmit         # 타입 체크
-```
-
 ---
 
 > **세션 재개 시:** Next Steps의 "후속" 작업 수행 또는 사용자 요청에 따라 진행
