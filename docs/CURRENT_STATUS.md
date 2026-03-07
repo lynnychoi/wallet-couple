@@ -1,11 +1,11 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-03-08
+마지막 업데이트: 2026-03-07
 
 ## 1. Project Snapshot
 
 - **목적:** 금융 거래 내역 통합 분석 모바일 웹 앱
-- **현재 단계:** 코드 품질 리팩토링 (모듈 분할 + DRY + 하드코딩 제거) 완료
+- **현재 단계:** 버그 수정 + 초기화 로직 리팩토링 (lynn-2 브랜치)
 - **안정성:** TypeScript 타입 체크 통과 (에러 0건), 461개 테스트 통과
 - **배포:** https://wallet-terry-lynn.vercel.app
 - **데이터:** 전체 초기화 완료 (2026-03-03)
@@ -35,6 +35,7 @@
 - ✅ 지출/아내 색상 에메랄드 → 로즈 (코랄+블루 조합) (2026-03-07)
 - ✅ 헤더 이니셜 버튼 UI — 필터 버튼과 높이 통일 (2026-03-07)
 - ✅ 상세내역 카테고리 태그 색상 — 카테고리별 다색 → 유형별 통일 (지출=로즈, 소득=블루) (2026-03-08)
+- ✅ 초기화 대상 테이블 중앙 관리 — `reset-config.ts` 신설, `resetAllData` 리팩토링 (2026-03-07)
 
 ### 기술 구조
 - ✅ 디자인 시스템 (토스 스타일 블루, `colors/palette.ts` + 모듈 분할)
@@ -45,7 +46,18 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-03-08)
+### 최근 완료 (2026-03-07, lynn-2 브랜치)
+
+#### 초기화 로직 중앙 관리 리팩토링
+
+- ✅ `src/lib/supabase/reset-config.ts` 신설 — 초기화 대상 테이블 목록 SSOT
+  - `data`: transactions, uploaded_files, ignore_patterns
+  - `system`: action_history
+  - `customization`: category_mappings, merchant_name_mappings, owner_source_fingerprints
+- ✅ `resetAllData` — RESET_TABLE_CONFIGS 루프 기반으로 리팩토링 (테이블별 하드코딩 제거)
+- ✅ stale `uploaded_files` 레코드 DB 직접 삭제 (transaction_count=0 잔여 레코드)
+
+### 이전 완료 (2026-03-08)
 
 #### 상세내역 카테고리 태그 색상 통일
 
@@ -76,23 +88,24 @@
 
 ### 수정 파일 목록
 
-**신규 (4개)**
+**신규 (5개)**
 ```
+src/lib/supabase/reset-config.ts       # 초기화 테이블 중앙 관리 (신규)
 src/lib/classifier/shared.ts           # 분류기 공통 유틸리티
 src/lib/supabase/queries/helpers.ts    # 쿼리 공통 헬퍼
 tests/classifier/shared.test.ts        # shared.ts 테스트
 tests/queries/helpers.test.ts          # helpers.ts 테스트
 ```
 
-**수정 (9개)**
+**수정 (10개)**
 ```
+src/lib/supabase/queries/file-queries.ts             # resetAllData 리팩토링
 src/components/dashboard/IncomeExpenseMainChart.tsx  # 하드코딩 hex 제거
 src/components/dashboard/StackedBarChart.tsx          # 하드코딩 hex 제거
 src/lib/classifier/index.ts                          # export 추가
 src/lib/classifier/expense-classifier.ts             # shared.ts 사용으로 간소화
 src/lib/classifier/income-classifier.ts              # shared.ts 사용으로 간소화
 src/lib/supabase/queries/transaction-queries.ts      # 헬퍼 사용
-src/lib/supabase/queries/file-queries.ts             # 헬퍼 사용
 src/lib/supabase/queries/manual-queries.ts           # 헬퍼 사용
 src/lib/supabase/queries/index.ts                    # helpers re-export
 ```
