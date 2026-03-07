@@ -2,30 +2,11 @@
   "mcpServers": {
     "github": {
       "type": "stdio",
-      "command": "npx.cmd",
+      "command": "sh",
       "args": [
-        "-y",
-        "@modelcontextprotocol/server-github"
-      ],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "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"
-      },
-      "comment": "terryum (terry.t.um@gmail.com) - 토큰을 생성하여 여기에 추가하세요"
-    },
-    "supabase": {
-      "type": "stdio",
-      "command": "npx.cmd",
-      "args": [
-        "-y",
-        "@supabase/mcp-server-supabase"
-      ],
-      "env": {
-        "SUPABASE_ACCESS_TOKEN": "sbp_c3d50e2101a2c3ebf2f95c5c13eb6395071b4de0",
-        "SUPABASE_URL": "https://pcxgmvjtqhvkbnmkciho.supabase.co",
-        "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjeGdtdmp0cWh2a2JubWtjaWhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY2OTE0ODksImV4cCI6MjA4MjI2NzQ4OX0.CWtaPCQBOlt7H59SMkHu45YWccMuw9k66y-P9E4-ZrA",
-        "SUPABASE_SERVICE_ROLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBjeGdtdmp0cWh2a2JubWtjaWhvIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NjY5MTQ4OSwiZXhwIjoyMDgyMjY3NDg5fQ.fAfppvqY2ntatdFG5Im0d-H8YHg83x_CR_bBnRSf7EQ"
-      },
-      "comment": "terry.t.um@gmail.com - 프로젝트별 SUPABASE_URL/KEYS는 .env.local에서 자동 추가됨"
+        "-c",
+        "export $(grep GITHUB_PERSONAL_ACCESS_TOKEN /Users/lynnchoi/Desktop/Code2026/wallet-couple/.env.local | xargs) && npx -y @github/mcp-server"
+      ]
     }
   }
 }
