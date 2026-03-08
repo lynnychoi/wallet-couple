@@ -6,7 +6,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, FolderOpen, RotateCcw, History, Smartphone, Download, Check, Tags, Share } from 'lucide-react';
+import { ArrowRightLeft, FolderOpen, RotateCcw, History, Smartphone, Download, Check, Tags, Share, LogOut } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import { MappingsManagement } from './MappingsManagement';
 import { HistoryModal } from './HistoryModal';
 import { ResetConfirmDialog } from './ResetConfirmDialog';
 import { useAppContext } from '@/contexts/AppContext';
+import { useAuthContext } from '@/contexts/AuthContext';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { ownerTw } from '@/constants/colors';
@@ -64,6 +65,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
   const [desktopGuideOpen, setDesktopGuideOpen] = useState(false);
 
   const { currentUser, setCurrentUser, accountMode } = useAppContext();
+  const { logout } = useAuthContext();
   const { isInstallable, isInstalled, isIOS, isInstalling, isMounted, promptInstall } = usePWAInstall();
 
   // 외부 클릭 시 드롭다운 닫기
@@ -134,6 +136,11 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
     setTimeout(() => {
       setResetDialogOpen(true);
     }, 100);
+  };
+
+  const handleLogoutClick = async () => {
+    setIsOpen(false);
+    await logout();
   };
 
   const handleUploadFromFileManagement = () => {
@@ -342,6 +349,19 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
               </div>
               <div className="flex-1 text-left">
                 <p className="text-sm font-medium text-red-600">초기화</p>
+              </div>
+            </button>
+
+            {/* 7. 로그아웃 */}
+            <button
+              onClick={handleLogoutClick}
+              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
+            >
+              <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
+                <LogOut className="w-4 h-4 text-slate-600" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium text-slate-700">로그아웃</p>
               </div>
             </button>
           </div>

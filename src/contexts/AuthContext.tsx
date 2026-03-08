@@ -1,8 +1,3 @@
-/**
- * 인증 Context
- * PIN 인증, 세션 관리, 활동 추적
- */
-
 'use client';
 
 import {
@@ -13,173 +8,75 @@ import {
   useCallback,
   type ReactNode,
 } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import {
-  validatePin,
-  setSession,
-  clearSession,
-  isSessionValid,
-  updateActivity,
-  ACCOUNT_MODE_KEY,
-  ACTIVITY_THROTTLE_MS,
-  SESSION_CHECK_INTERVAL_MS,
-} from '@/lib/auth';
+import { useRouter } from 'next/navigation';
+import type { Session, User } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase/client';
+import type { Owner } from '@/types';
 
 interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (pin: string) => Promise<boolean>;
-  logout: () => void;
-  checkSession: () => boolean;
+  user: User | null;
+  defaultOwner: Owner | null;
+  login: (username: string, password: string) => Promise<boolean>;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const pathname = usePathname();
 
-  /**
-   * 세션 체크 및 상태 동기화
-   */
-  const checkSession = useCallback((): boolean => {
-    const valid = isSessionValid();
-    setIsAuthenticated(valid);
-    return valid;
-  }, []);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setIsLoading(false);
+    });
 
-  /**
-   * 로그인
-   * PIN 검증 후 세션 생성 및 계정 모드 설정
-   */
-  const login = useCallback(
-    async (pin: string): Promise<boolean> => {
-      // PIN 검증
-      if (!validatePin(pin)) {
-        return false;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session);
+      if (event === 'SIGNED_OUT') {
+        router.push('/');
       }
+    });
 
-      // 세션 생성
-      setSession();
-      setIsAuthenticated(true);
-
-      // 계정 모드를 'couple'로 설정 (localStorage)
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(ACCOUNT_MODE_KEY, 'couple');
-      }
-
-      return true;
-    },
-    []
-  );
-
-  /**
-   * 로그아웃
-   * 세션 클리어 후 홈으로 리다이렉트
-   */
-  const logout = useCallback(() => {
-    clearSession();
-    setIsAuthenticated(false);
-    router.push('/');
+    return () => subscription.unsubscribe();
   }, [router]);
 
-  /**
-   * 세션 타임아웃 핸들러
-   */
-  const handleSessionTimeout = useCallback(() => {
-    clearSession();
-    setIsAuthenticated(false);
-    // 현재 페이지가 홈이 아니면 홈으로 리다이렉트
-    if (pathname !== '/') {
-      router.push('/');
-    }
-  }, [pathname, router]);
+  const login = useCallback(async (username: string, password: string): Promise<boolean> => {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
 
-  /**
-   * 초기 세션 체크
-   */
-  useEffect(() => {
-    const valid = checkSession();
-    setIsLoading(false);
+    if (!res.ok) return false;
 
-    // 세션이 유효하지 않으면 클리어
-    if (!valid) {
-      clearSession();
-    }
-  }, [checkSession]);
+    const { access_token, refresh_token } = await res.json();
+    const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+    return !error;
+  }, []);
 
-  /**
-   * 라우트 변경 시 세션 체크
-   */
-  useEffect(() => {
-    if (isAuthenticated && !isSessionValid()) {
-      handleSessionTimeout();
-    }
-  }, [pathname, isAuthenticated, handleSessionTimeout]);
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
+  }, []);
 
-  /**
-   * 주기적 세션 유효성 체크 (30초마다)
-   */
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    const interval = setInterval(() => {
-      if (!isSessionValid()) {
-        handleSessionTimeout();
-      }
-    }, SESSION_CHECK_INTERVAL_MS);
-
-    return () => clearInterval(interval);
-  }, [isAuthenticated, handleSessionTimeout]);
-
-  /**
-   * 활동 추적
-   * 전역 이벤트 리스너로 사용자 활동 감지
-   */
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    let timeoutId: NodeJS.Timeout | null = null;
-
-    // 스로틀링된 활동 업데이트 핸들러
-    const handleActivity = () => {
-      if (timeoutId) return; // 이미 대기 중이면 무시
-
-      timeoutId = setTimeout(() => {
-        updateActivity();
-        timeoutId = null;
-      }, ACTIVITY_THROTTLE_MS);
-    };
-
-    // 이벤트 리스너 등록
-    window.addEventListener('click', handleActivity);
-    window.addEventListener('scroll', handleActivity, { passive: true });
-    window.addEventListener('keydown', handleActivity);
-    window.addEventListener('touchstart', handleActivity, { passive: true });
-
-    // 클린업
-    return () => {
-      window.removeEventListener('click', handleActivity);
-      window.removeEventListener('scroll', handleActivity);
-      window.removeEventListener('keydown', handleActivity);
-      window.removeEventListener('touchstart', handleActivity);
-
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [isAuthenticated]);
+  // owner는 Supabase user_metadata에서 읽음 (코드에 이메일/이름 없음)
+  const defaultOwner = (session?.user?.user_metadata?.owner as Owner) ?? null;
 
   return (
     <AuthContext.Provider
       value={{
-        isAuthenticated,
+        isAuthenticated: !!session,
         isLoading,
+        user: session?.user ?? null,
+        defaultOwner,
         login,
         logout,
-        checkSession,
       }}
     >
       {children}
@@ -187,9 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * AuthContext 훅
- */
 export function useAuthContext() {
   const context = useContext(AuthContext);
   if (!context) {

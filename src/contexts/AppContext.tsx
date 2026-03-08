@@ -5,9 +5,10 @@
 
 'use client';
 
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
 import { getLastMonth, getAdjacentMonth } from '@/lib/utils/date';
 import { getPrefetchManager } from '@/lib/prefetch';
+import { useAuthContext } from '@/contexts/AuthContext';
 import type { Owner, AccountMode } from '@/types';
 
 /** localStorage 키 */
@@ -39,6 +40,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { defaultOwner } = useAuthContext();
   const [selectedMonth, setSelectedMonth] = useState(getLastMonth);
   const [selectedOwner, setSelectedOwner] = useState<Owner | null>(null);
   const [currentUser, setCurrentUserState] = useState<Owner>('husband');
@@ -52,6 +54,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     return 'couple';
   });
+
+  // 로그인한 사용자에 맞게 currentUser/selectedOwner 동기화
+  useEffect(() => {
+    if (defaultOwner) {
+      setCurrentUserState(defaultOwner);
+      setSelectedOwner(defaultOwner);
+    }
+  }, [defaultOwner]);
 
   // currentUser 설정 (accountMode와 동기화)
   const setCurrentUser = useCallback((user: Owner) => {
