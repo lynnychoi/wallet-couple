@@ -1,6 +1,6 @@
 # CURRENT STATUS (DO NOT APPEND)
 
-마지막 업데이트: 2026-03-07 | 마지막 수정자: Claude (Lynn 요청)
+마지막 업데이트: 2026-03-08 | 마지막 수정자: Claude (Lynn 요청)
 
 ## 1. Project Snapshot
 
@@ -18,7 +18,7 @@
 - ✅ 5탭 네비게이션 (지출/소득/분석/가계/투자)
 - ✅ 대시보드 + 가계분석 통합
 - ✅ 매핑 관리 (카테고리/이용처 매핑, 복구)
-- ✅ PIN 인증 시스템 (4자리 PIN + 5분 세션)
+- ✅ 아이디/비밀번호 로그인 (Supabase Auth, 서버 API 경유 — 이메일 클라이언트 미노출)
 - ✅ 1인/2인 계정 지원 (solo/couple)
 - ✅ PWA (홈 화면 설치, 오프라인 캐싱)
 - ✅ 은행 거래 룰 엔진 (패턴 매칭, 우선순위, 재적용/롤백)
@@ -46,7 +46,19 @@
 
 ## 3. What Is ACTIVE (지금 작업 중)
 
-### 최근 완료 (2026-03-07, lynn-2 브랜치)
+### 최근 완료 (2026-03-08, lynn-26-3-7-21 브랜치)
+
+#### PIN 인증 → 아이디/비밀번호 로그인 전환
+
+- ✅ PIN 인증 제거 (`PinScreen`, `PinInput`, `session.ts`, `validation.ts` 삭제)
+- ✅ Supabase Auth 기반 `signInWithPassword` 로그인
+- ✅ 서버 API `/api/auth/login` — username→email 매핑 서버에서만 처리 (보안)
+- ✅ `TERRY_EMAIL`, `LYNN_EMAIL` env var 서버 전용 분리 (NEXT_PUBLIC_ 제거)
+- ✅ owner 정보 Supabase `user_metadata.owner`에서 읽음 (코드에 이메일/이름 없음)
+- ✅ 로그인 후 defaultOwner 기반 currentUser/selectedOwner 자동 설정
+- ✅ SettingsDropdown 로그아웃 버튼 추가
+
+### 이전 완료 (2026-03-07, lynn-2 브랜치)
 
 #### 초기화 로직 중앙 관리 리팩토링
 
