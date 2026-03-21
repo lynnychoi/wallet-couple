@@ -62,6 +62,31 @@ SUPABASE_ANON_KEY=xxx
 ANTHROPIC_API_KEY=xxx
 ```
 
+## 블로그 재료 기록 (scratch-notes)
+
+작업 세션이 끝나면 `scratch-notes/` 폴더에 기록을 남긴다.
+Lynn의 블로그(ai-coding-blog)의 원재료가 됨.
+
+- **파일명:** `YYYY-MM-DDTHH:MM:SS-키워드.md` (예: `2026-03-15T14:30:00-category-refactor.md`)
+- **형식:** `scratch-notes/HOW-TO-WRITE.md` 참고
+- **언제:** 흥미로운 버그, 새로 배운 것, 설계 결정, 삽질한 것이 있을 때
+
+### 블로그에 올리기 (로컬이 아닐 때)
+
+로컬 `npm run dev` 없이 블로그에서도 불러오려면 업로드 필요:
+
+```bash
+# .env에 아래 두 줄 추가 (한 번만)
+# BLOG_URL=https://lynn-ai-blog.vercel.app
+# BLOG_SECRET=블로그_어드민_비밀번호
+
+npx ts-node scripts/upload-note.ts scratch-notes/2026-03-15T14:30:00-파일명.md
+```
+
+또는 Lynn이 "이 노트 블로그에 올려줘"라고 하면 Claude Code가 위 명령 실행.
+
+---
+
 ## 개발 규칙
 
 1. TypeScript strict mode — `any` 사용 금지
