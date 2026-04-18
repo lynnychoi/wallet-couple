@@ -13,7 +13,7 @@ import {
   deleteTransaction,
 } from '@/lib/supabase/queries';
 import { createActionHistory } from '@/lib/repositories/action-history.repo';
-import type { UpdateTransactionDto, Transaction, Category } from '@/types';
+import type { UpdateTransactionDto, Transaction, Category, MappingScope } from '@/types';
 import { isValidCategory } from '@/lib/utils/validation';
 import { formatNumber } from '@/lib/utils/format';
 import { saveCategoryMapping } from '@/lib/services/mappings.service';
@@ -143,6 +143,9 @@ export async function PATCH(
 
     const body = await request.json();
 
+    // 매핑 저장 범위 (none: 건너뜀, personal: 본인 owner, shared: null owner)
+    const mappingScope: MappingScope = body.mapping_scope ?? 'personal';
+
     // 빈 업데이트 체크
     const allowedFields = [
       'transaction_date',
@@ -204,23 +207,47 @@ export async function PATCH(
       let merchantMappingId: string | undefined;
       let categoryMappingId: string | undefined;
 
-      if (merchantChanged) {
+      if (merchantChanged && mappingScope !== 'none') {
         try {
           // extractPattern으로 정규화하여 저장 (카테고리 매핑과 패턴 일치)
           const merchantPattern = extractPattern(previousData.merchant_name);
-          const { data: mappingData } = await supabase
-            .from('merchant_name_mappings')
-            .upsert(
-              {
-                original_pattern: merchantPattern,
-                preferred_name: updates.merchant_name,
-                owner: previousData.owner,
-                match_count: 1,
-              },
-              { onConflict: 'original_pattern,owner' }
-            )
-            .select('id')
-            .single();
+          // shared: owner=null, personal: owner=본인
+          const mappingOwner = mappingScope === 'shared' ? null : previousData.owner;
+
+          let mappingData: { id: string } | null = null;
+          if (mappingScope === 'shared') {
+            // NULL owner는 함수형 unique index라 upsert가 안 됨 → 수동 처리
+            const { data: existing } = await supabase
+              .from('merchant_name_mappings')
+              .select('id')
+              .eq('original_pattern', merchantPattern)
+              .is('owner', null)
+              .maybeSingle();
+            if (existing) {
+              await supabase
+                .from('merchant_name_mappings')
+                .update({ preferred_name: updates.merchant_name })
+                .eq('id', existing.id);
+              mappingData = existing;
+            } else {
+              const { data: inserted } = await supabase
+                .from('merchant_name_mappings')
+                .insert({ original_pattern: merchantPattern, preferred_name: updates.merchant_name, owner: null, match_count: 1 })
+                .select('id')
+                .single();
+              mappingData = inserted;
+            }
+          } else {
+            const { data } = await supabase
+              .from('merchant_name_mappings')
+              .upsert(
+                { original_pattern: merchantPattern, preferred_name: updates.merchant_name, owner: mappingOwner, match_count: 1 },
+                { onConflict: 'original_pattern,owner' }
+              )
+              .select('id')
+              .single();
+            mappingData = data;
+          }
 
           merchantMappingId = mappingData?.id;
 
@@ -242,11 +269,13 @@ export async function PATCH(
         }
       }
 
-      if (categoryChanged) {
+      if (categoryChanged && mappingScope !== 'none') {
         // 항상 원본(수정 전) 이용처명 기준으로 패턴 생성
         const targetMerchant = previousData.merchant_name;
+        // shared: owner=null, personal: owner=본인
+        const mappingOwner = mappingScope === 'shared' ? null : previousData.owner;
         try {
-          const result2 = await saveCategoryMapping(targetMerchant, updates.category as Category, previousData.owner, previousData.category);
+          const result2 = await saveCategoryMapping(targetMerchant, updates.category as Category, mappingOwner, previousData.category);
           categoryMappingId = result2.id || undefined;
         } catch (mappingError) {
           console.error('카테고리 매핑 저장 실패:', mappingError);

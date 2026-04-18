@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category, type Transaction, type Owner, type SourceType } from '@/types';
+import { ALL_EXPENSE_CATEGORIES, INCOME_CATEGORIES, type Category, type Transaction, type Owner, type SourceType, type MappingScope } from '@/types';
 import {
   useUpdateTransaction,
   useDeleteTransaction,
@@ -85,8 +85,8 @@ export function EditModal({
   });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  // 패턴 매핑 저장 관련 상태
-  const [saveMapping, setSaveMapping] = useState(true);
+  // 패턴 매핑 저장 범위 상태
+  const [mappingScope, setMappingScope] = useState<MappingScope>('personal');
   const [ruleScope] = useState<RuleScope>('source');
 
   // 빠른 카테고리 생성 상태
@@ -162,7 +162,7 @@ export function EditModal({
       });
     }
     setShowDeleteConfirm(false);
-    setSaveMapping(true);
+    setMappingScope('personal');
   }, [transaction, open, defaultTransactionType]);
 
   // 변경사항 확인 (편집 모드에서만 의미 있음)
@@ -263,14 +263,15 @@ export function EditModal({
             amount: Number(formData.amount),
             category: formData.category,
             memo: formData.memo || undefined,
+            mapping_scope: mappingScope,
           },
         },
         {
           onSuccess: () => {
             // 유사 패턴이 없는 경우에만 여기서 룰 생성 (유사 패턴이 있으면 팝업에서 처리)
-            // 룰 생성은 saveMapping이 true이고 canCreateRule일 때만
+            // 룰 생성은 mappingScope가 none이 아니고 canCreateRule일 때만
             const willShowSimilarModal = (hasMerchantChanged || hasCategoryChanged) && onFieldsChanged;
-            if (saveMapping && canCreateRule && !willShowSimilarModal) {
+            if (mappingScope !== 'none' && canCreateRule && !willShowSimilarModal) {
               handleCreateRule();
             }
 
@@ -290,7 +291,7 @@ export function EditModal({
                 changes.category = { old: oldCategory, new: newCategory };
               }
 
-              onFieldsChanged(txCopy, changes, saveMapping);
+              onFieldsChanged(txCopy, changes, mappingScope !== 'none');
             }
           },
         }
@@ -452,20 +453,33 @@ export function EditModal({
             />
           </div>
 
-          {/* 패턴 자동 수정 체크박스 (편집 모드에서 항상 표시) */}
-          {!isCreateMode && (
-            <label className="flex items-center gap-2.5 pt-3 border-t cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={saveMapping}
-                onChange={(e) => setSaveMapping(e.target.checked)}
-                className="w-4 h-4 rounded text-brand-primary accent-brand-primary"
-                disabled={isPending}
-              />
-              <span className="text-sm text-slate-600">
-                앞으로도 이 패턴은 자동으로 수정
-              </span>
-            </label>
+          {/* 매핑 저장 범위 선택 (이용처/카테고리 변경 시에만 표시) */}
+          {!isCreateMode && (hasMerchantChanged || hasCategoryChanged) && (
+            <div className="pt-3 border-t">
+              <p className="text-xs text-slate-500 mb-2">앞으로도 이 패턴 자동 수정</p>
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    { value: 'personal', label: '나만' },
+                    { value: 'shared', label: '공통' },
+                  ] as { value: MappingScope; label: string }[]
+                ).map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => setMappingScope(prev => prev === value ? 'none' : value)}
+                    className={`flex-1 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                      mappingScope === value
+                        ? 'bg-brand-primary text-white border-brand-primary'
+                        : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
+                    } disabled:opacity-50`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* 버튼 그룹 */}

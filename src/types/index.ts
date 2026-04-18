@@ -146,6 +146,9 @@ export interface CreateTransactionDto {
   raw_data?: Record<string, unknown>;
 }
 
+/** 매핑 저장 범위 */
+export type MappingScope = 'none' | 'personal' | 'shared';
+
 /** 거래 내역 수정 DTO */
 export interface UpdateTransactionDto {
   transaction_date?: string;
@@ -155,6 +158,8 @@ export interface UpdateTransactionDto {
   memo?: string;
   is_deleted?: boolean;
   deleted_reason?: 'threshold' | 'manual' | null;
+  /** 매핑 저장 범위: none=저장 안 함, personal=나만, shared=공통(owner null) */
+  mapping_scope?: MappingScope;
 }
 
 /** 파서 출력 스키마 (공통) */
