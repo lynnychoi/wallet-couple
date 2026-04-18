@@ -184,9 +184,9 @@ export function SwipeableRow({
 
   return (
     <div className="relative overflow-hidden rounded-xl">
-      {/* 삭제 버튼 배경 (스와이프용) */}
+      {/* 삭제 버튼 배경 (스와이프용) - 스와이프 전엔 숨김 */}
       <div
-        className="absolute inset-y-0 right-0 flex items-center justify-end bg-red-500"
+        className={`absolute inset-y-0 right-0 flex items-center justify-end bg-red-500 ${translateX < 0 ? 'visible' : 'invisible'}`}
         style={{ width: DELETE_BUTTON_WIDTH + 20 }}
       >
         <button
