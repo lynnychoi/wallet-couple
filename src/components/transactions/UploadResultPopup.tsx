@@ -6,7 +6,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import {
   Dialog,
@@ -53,13 +53,38 @@ export function UploadResultPopup({
   // 2단계 팝업 관련 상태
   const [phase, setPhase] = useState<PopupPhase>('expense');
 
+  // 확인 없이 닫기 시도 시 확인 다이얼로그
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // "확인" 버튼을 눌렀는지 여부
+  const confirmedRef = useRef(false);
+
   // 삭제 뮤테이션
   const { mutate: deleteTransaction } = useDeleteTransaction();
 
-  // 뒤로가기 버튼 처리 - 자식 모달이 없을 때만 닫기
-  const handleClose = useCallback(() => {
-    onOpenChange(false);
-  }, [onOpenChange]);
+  // 확인 없이 닫으려 할 때 → 다이얼로그 표시
+  const handleRequestClose = useCallback(() => {
+    if (confirmedRef.current || !fileId || allTransactions.length === 0) {
+      onOpenChange(false);
+      return;
+    }
+    setShowCancelConfirm(true);
+  }, [fileId, allTransactions.length, onOpenChange]);
+
+  // 삭제 후 닫기
+  const handleDeleteAndClose = useCallback(async () => {
+    if (!fileId) return;
+    setIsDeleting(true);
+    try {
+      await fetch(`/api/transactions/by-file/${fileId}`, { method: 'DELETE' });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    } finally {
+      setIsDeleting(false);
+      setShowCancelConfirm(false);
+      confirmedRef.current = true;
+      onOpenChange(false);
+    }
+  }, [fileId, queryClient, onOpenChange]);
 
   // 지출/소득 분리
   const expenseTransactions = allTransactions.filter(
@@ -132,12 +157,12 @@ export function UploadResultPopup({
   // phase가 바뀌면 새로운 modalId를 사용하여 history state를 갱신
   useModalBackHandler({
     isOpen: open,
-    onClose: handleClose,
+    onClose: handleRequestClose,
     modalId: `upload-result-popup-${phase}`, // phase별 다른 modalId
     disabled: isChildModalOpen, // 자식 모달이 열려있으면 back 핸들링 비활성화
   });
 
-  // 팝업 열릴 때 데이터 조회
+  // 팝업 열릴 때 데이터 조회 + confirmed 초기화
   useEffect(() => {
     if (!open || !fileId) {
       setAllTransactions([]);
@@ -145,6 +170,7 @@ export function UploadResultPopup({
       return;
     }
 
+    confirmedRef.current = false;
     fetchTransactions(true);
   }, [open, fileId, fetchTransactions]);
 
@@ -170,7 +196,7 @@ export function UploadResultPopup({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleRequestClose(); }}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-lg mx-auto rounded-2xl max-h-[80vh] !flex !flex-col overflow-hidden p-0">
           <DialogHeader className="shrink-0 px-5 pt-5 pb-2">
             <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-2">
@@ -256,7 +282,8 @@ export function UploadResultPopup({
                   // 지출 단계 완료 → 소득 단계로
                   setPhase('income');
                 } else {
-                  // 소득 단계 완료 또는 단일 단계 → 닫기
+                  // 소득 단계 완료 또는 단일 단계 → 확인 후 닫기
+                  confirmedRef.current = true;
                   onOpenChange(false);
                 }
               }}
@@ -269,6 +296,33 @@ export function UploadResultPopup({
               {isDualPhase && phase === 'expense' && incomeTransactions.length > 0
                 ? '다음 (소득 내역)'
                 : '확인'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 업로드 취소 확인 다이얼로그 */}
+      <Dialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-sm mx-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900">업로드 취소</DialogTitle>
+            <DialogDescription className="text-sm text-slate-500 mt-1">
+              업로드한 내역 {allTransactions.length}건을 삭제할까요?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2 mt-2">
+            <button
+              onClick={() => setShowCancelConfirm(false)}
+              className="flex-1 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200"
+            >
+              계속 검토
+            </button>
+            <button
+              onClick={handleDeleteAndClose}
+              disabled={isDeleting}
+              className="flex-1 py-2.5 text-sm font-medium text-white bg-red-500 rounded-xl hover:bg-red-600 disabled:opacity-50"
+            >
+              {isDeleting ? '삭제 중...' : '삭제하기'}
             </button>
           </div>
         </DialogContent>
