@@ -6,7 +6,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle, Ban, ArrowLeft, Clock } from 'lucide-react';
+import { Trash2, Loader2, Tag, Store, FileUp, AlertTriangle, Ban, ArrowLeft, Clock, Zap } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDate, formatDateTime, formatNumber } from '@/lib/utils/format';
@@ -20,6 +20,7 @@ import { MappingDetailView } from './MappingDetailView';
 import { MappingListItem } from './MappingListItem';
 import { MappingFilters, type OwnerFilter } from './MappingFilters';
 import { useIgnorePatterns, useDeleteIgnorePattern } from '@/hooks/useIgnorePatterns';
+import { useToggleRule, useDeleteRule } from '@/hooks/useRules';
 import { useAppContext } from '@/contexts/AppContext';
 import { ownerTw } from '@/constants/colors';
 import { OWNER_NAMES } from '@/lib/ingestion/constants';
@@ -30,7 +31,7 @@ import {
   useThresholdAction,
 } from '@/hooks/useAmountThresholds';
 import { ThresholdConfirmDialog } from './ThresholdConfirmDialog';
-import type { Owner, ThresholdActionPreview, IgnorePattern } from '@/types';
+import type { BankRule, Owner, ThresholdActionPreview, IgnorePattern } from '@/types';
 
 /** 업로드된 파일 타입 */
 interface UploadedFile {
@@ -45,7 +46,7 @@ interface UploadedFile {
 
 export function MappingsManagement() {
   const queryClient = useQueryClient();
-  const { currentUser } = useAppContext();
+  const { currentUser, accountMode } = useAppContext();
   const [activeTab, setActiveTab] = useState<TabType>('category');
   const [categoryMappings, setCategoryMappings] = useState<CategoryMapping[]>([]);
   const [merchantMappings, setMerchantMappings] = useState<MerchantNameMapping[]>([]);
@@ -67,6 +68,11 @@ export function MappingsManagement() {
 
   // 삭제 중 상태
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // bank_rules 상태
+  const [bankRules, setBankRules] = useState<BankRule[]>([]);
+  const { mutate: toggleRuleMutate } = useToggleRule();
+  const { mutate: deleteRuleMutate } = useDeleteRule();
 
   // 뷰 모드 상태 (리스트 <-> 상세)
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
@@ -248,6 +254,19 @@ export function MappingsManagement() {
     }
   }, []);
 
+  // 은행 룰 조회 (모든 owner)
+  const fetchBankRules = useCallback(async () => {
+    try {
+      const owners: Owner[] = accountMode === 'couple' ? ['husband', 'wife'] : ['solo'];
+      const results = await Promise.all(
+        owners.map(o => fetch(`/api/rules?owner=${o}&enabledOnly=false`).then(r => r.json()))
+      );
+      setBankRules(results.flatMap(r => r.success ? r.data : []));
+    } catch (err) {
+      console.error('bank rules 조회 실패:', err);
+    }
+  }, [accountMode]);
+
   // 개별 매핑의 히스토리 조회
   const fetchMappingHistory = useCallback(async (mappingId: string, mappingType: TabType): Promise<MappingHistoryData | null> => {
     // 캐시에 있으면 반환
@@ -320,13 +339,16 @@ export function MappingsManagement() {
   useEffect(() => {
     fetchMappings();
     fetchUploadedFiles(); // 마운트 시 파일 목록도 조회
-  }, [fetchMappings, fetchUploadedFiles]);
+    fetchBankRules();
+  }, [fetchMappings, fetchUploadedFiles, fetchBankRules]);
 
   useEffect(() => {
     if (activeTab === 'upload') {
       fetchUploadedFiles();
+    } else if (activeTab === 'bank_rule') {
+      fetchBankRules();
     }
-  }, [activeTab, fetchUploadedFiles]);
+  }, [activeTab, fetchUploadedFiles, fetchBankRules]);
 
   // 탭 변경 시 히스토리 데이터 사전 로드
   useEffect(() => {
@@ -555,6 +577,16 @@ export function MappingsManagement() {
       return f.display_name.toLowerCase().includes(searchQuery.toLowerCase());
     });
 
+  // 은행 룰 필터링
+  const filteredBankRules = bankRules
+    .filter((r) => {
+      if (ownerFilter !== 'all' && r.owner !== ownerFilter) return false;
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      return r.name.toLowerCase().includes(q) || r.match_value.toLowerCase().includes(q);
+    })
+    .sort((a, b) => b.priority - a.priority);
+
   // 카테고리 변경 핸들러
   const handleCategoryChange = (mappingId: string, newCategory: string) => {
     // 로컬 상태 업데이트
@@ -687,6 +719,15 @@ export function MappingsManagement() {
           >
             <FileUp className="w-4 h-4 shrink-0" />
             업로드 ({filteredUploadedFiles.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('bank_rule')}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+              activeTab === 'bank_rule' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
+            }`}
+          >
+            <Zap className="w-4 h-4 shrink-0" />
+            은행룰 ({filteredBankRules.length})
           </button>
         </div>
 
@@ -878,6 +919,71 @@ export function MappingsManagement() {
               })}
         </div>
       )}
+
+      {/* 은행 룰 탭 */}
+      {activeTab === 'bank_rule' && (
+        <div className="space-y-2 py-2">
+          {filteredBankRules.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+              <Zap className="w-10 h-10 mb-2 opacity-30" />
+              <p className="text-sm">은행 룰이 없습니다</p>
+            </div>
+          ) : filteredBankRules.map((rule) => {
+            const matchTypeLabel: Record<string, string> = { contains: '포함', equals: '일치', startsWith: '시작', endsWith: '끝', regex: '정규식' };
+            const matchFieldLabel: Record<string, string> = { descriptionNorm: '이용처', counterpartyNorm: '상대방', amount: '금액' };
+            const actionParts: string[] = [];
+            if (rule.action_category) actionParts.push(`카테고리→${rule.action_category}`);
+            if (rule.action_merchant_name) actionParts.push(`이용처→${rule.action_merchant_name}`);
+            if (rule.action_ignore) actionParts.push('무시');
+            return (
+              <div key={rule.id} className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${rule.enabled ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-100 opacity-60'}`}>
+                {/* 토글 */}
+                <button
+                  onClick={() => toggleRuleMutate({ id: rule.id, enabled: !rule.enabled }, { onSuccess: fetchBankRules })}
+                  className={`mt-0.5 w-9 h-5 rounded-full transition-colors shrink-0 ${rule.enabled ? 'bg-brand-primary' : 'bg-slate-300'}`}
+                >
+                  <span className={`block w-4 h-4 bg-white rounded-full shadow transition-transform mx-0.5 ${rule.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
+                </button>
+                {/* 내용 */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-slate-900 truncate">{rule.name}</span>
+                    {ownerFilter === 'all' && (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-medium ${ownerTw[rule.owner]?.badge || 'bg-slate-100 text-slate-500'}`}>
+                        {OWNER_NAMES[rule.owner]}
+                      </span>
+                    )}
+                    {rule.source_type && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">{rule.source_type}</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {matchFieldLabel[rule.match_field] ?? rule.match_field} {matchTypeLabel[rule.match_type] ?? rule.match_type}: <span className="font-mono">{rule.match_value}</span>
+                  </p>
+                  {actionParts.length > 0 && (
+                    <p className="text-xs text-slate-400 mt-0.5">{actionParts.join(' · ')}</p>
+                  )}
+                  {rule.match_count > 0 && (
+                    <p className="text-[10px] text-slate-300 mt-0.5">{rule.match_count}건 적용됨</p>
+                  )}
+                </div>
+                {/* 삭제 */}
+                <button
+                  onClick={async () => {
+                    if (!confirm(`"${rule.name}" 룰을 삭제할까요?`)) return;
+                    setDeletingId(rule.id);
+                    deleteRuleMutate(rule.id, { onSuccess: () => { fetchBankRules(); setDeletingId(null); }, onError: () => setDeletingId(null) });
+                  }}
+                  disabled={deletingId === rule.id}
+                  className="text-slate-300 hover:text-red-400 transition-colors shrink-0 disabled:opacity-50"
+                >
+                  {deletingId === rule.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
       </div>
 
       {/* 안내 문구 - 고정 영역 */}
@@ -888,6 +994,8 @@ export function MappingsManagement() {
           ? '패턴이 포함된 이용처명은 자동으로 변환됩니다'
           : activeTab === 'ignore'
           ? '패턴이 일치하는 거래는 업로드 시 자동으로 제외됩니다'
+          : activeTab === 'bank_rule'
+          ? '거래 업로드 시 조건에 맞는 거래를 자동으로 분류합니다'
           : '파일을 삭제하면 해당 파일의 모든 거래 내역이 함께 삭제됩니다'}
       </p>
 

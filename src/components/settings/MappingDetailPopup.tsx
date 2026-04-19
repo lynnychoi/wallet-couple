@@ -46,4 +46,4 @@ export interface MappingHistoryData {
   mappingCreatedAt: string;
 }
 
-export type TabType = 'category' | 'merchant' | 'ignore' | 'upload';
+export type TabType = 'category' | 'merchant' | 'ignore' | 'upload' | 'bank_rule';
