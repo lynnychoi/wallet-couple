@@ -19,6 +19,7 @@ import {
   type SortColumn,
   type SortDirection,
 } from '@/components/transactions';
+import { MissingUploadsPanel } from './MissingUploadsPanel';
 import { SharedHeader, SharedBottomNav } from '@/components/layout';
 import { FloatingActionButtons } from '@/components/common/FloatingActionButtons';
 import { SearchBar, FilterPanel } from '@/components/search';
@@ -413,6 +414,11 @@ export function TransactionPageContent({
           </div>
         )}
       </div>
+
+      {/* 누락 내역 알림 (지출 탭, 검색 비활성화 시에만 표시) */}
+      {!searchActive && transactionType === 'expense' && (
+        <MissingUploadsPanel onUploadClick={handleUploadClick} />
+      )}
 
       {/* 요약 카드 (검색 비활성화 시에만 표시) */}
       {!searchActive && (
