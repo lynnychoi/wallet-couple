@@ -118,23 +118,29 @@ export async function lookupCachedMappings(
         continue;
       }
 
-      // 3. 이 패턴을 포함하는 기존 매핑 찾기 (예: 기존 "스타벅스 강남" 매핑이 있을 때 "스타벅스" 검색, AI 매핑만)
-      let partialQuery = supabase
+      // 3. 저장된 패턴이 입력 패턴의 prefix인 경우 (예: 저장 "GS25" → 입력 "GS25 역삼")
+      //    단, 첫 단어만 비교하면 "KSNET 토스" 저장 시 "KSNET 신세계"에 오적용되므로
+      //    전체 패턴을 fetch 후 JS에서 startsWith로 필터링
+      let allMappingsQuery = supabase
         .from('category_mappings')
         .select('*')
-        .ilike('pattern', `${pattern.split(' ')[0]}%`)
         .is('source_category', null);
 
       if (owner) {
-        partialQuery = partialQuery.or(ownerFilter);
+        allMappingsQuery = allMappingsQuery.or(ownerFilter);
       } else {
-        partialQuery = partialQuery.is('owner', null);
+        allMappingsQuery = allMappingsQuery.is('owner', null);
       }
 
-      const { data: partialMatch } = await partialQuery
+      const { data: allMappings } = await allMappingsQuery
         .order('owner', { ascending: false, nullsFirst: false })
-        .order('match_count', { ascending: false })
-        .limit(1);
+        .order('match_count', { ascending: false });
+
+      const lowerPattern = pattern.toLowerCase();
+      // 입력 패턴이 저장 패턴으로 시작하는 것만 허용 (역방향 포함 방지)
+      const partialMatch = (allMappings ?? []).filter(
+        m => lowerPattern.startsWith(m.pattern.toLowerCase()) && m.pattern.length >= 2
+      );
 
       if (partialMatch && partialMatch.length > 0) {
         mappingMap.set(pattern, partialMatch[0] as CategoryMapping);
