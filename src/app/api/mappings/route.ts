@@ -9,6 +9,7 @@ import {
   saveCategoryMapping,
   updateCategoryMappingWithHistory,
   updateMerchantMappingWithHistory,
+  updateMappingOwnerWithHistory,
   deleteMappingByType,
 } from '@/lib/services/mappings.service';
 import { isValidCategory } from '@/lib/utils/validation';
@@ -95,22 +96,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 interface UpdateMappingRequest {
   type: 'category' | 'merchant';
   id: string;
-  // 카테고리 매핑 업데이트
   category?: Category;
-  // 이용처명 매핑 업데이트
   preferredName?: string;
-  // 소유자 (owner 검증용)
+  newOwner?: Owner | null; // undefined = 변경 안 함, null = 공통
   owner?: Owner;
 }
 
 /**
  * PATCH /api/mappings
- * 매핑 수정
+ * 매핑 수정 (카테고리, 이용처명, owner)
  */
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
   try {
     const body: UpdateMappingRequest = await request.json();
-    const { type, id, category, preferredName } = body;
+    const { type, id, category, preferredName, newOwner } = body;
 
     if (!type || !id) {
       return NextResponse.json(
@@ -119,42 +118,39 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    if (type === 'category') {
-      if (!category || !isValidCategory(category)) {
+    // owner 변경
+    if (newOwner !== undefined) {
+      const ownerResult = await updateMappingOwnerWithHistory(type, id, newOwner);
+      if (ownerResult.error) {
+        return NextResponse.json({ success: false, error: ownerResult.error }, { status: 500 });
+      }
+    }
+
+    if (type === 'category' && category) {
+      if (!isValidCategory(category)) {
         return NextResponse.json(
           { success: false, error: '유효한 category가 필요합니다.' },
           { status: 400 }
         );
       }
-
       const updateResult = await updateCategoryMappingWithHistory(id, category);
       if (updateResult.error) {
-        return NextResponse.json(
-          { success: false, error: updateResult.error },
-          { status: 500 }
-        );
+        return NextResponse.json({ success: false, error: updateResult.error }, { status: 500 });
       }
-    } else if (type === 'merchant') {
+    } else if (type === 'merchant' && preferredName !== undefined) {
       if (!preferredName) {
         return NextResponse.json(
           { success: false, error: 'preferredName이 필요합니다.' },
           { status: 400 }
         );
       }
-
       const updateResult = await updateMerchantMappingWithHistory(id, preferredName);
       if (updateResult.error) {
-        return NextResponse.json(
-          { success: false, error: updateResult.error },
-          { status: 500 }
-        );
+        return NextResponse.json({ success: false, error: updateResult.error }, { status: 500 });
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      message: '매핑이 수정되었습니다.',
-    });
+    return NextResponse.json({ success: true, message: '매핑이 수정되었습니다.' });
   } catch (err) {
     return NextResponse.json(
       { success: false, error: `서버 오류: ${String(err)}` },

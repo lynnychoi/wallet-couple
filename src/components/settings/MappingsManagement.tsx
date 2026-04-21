@@ -589,13 +589,41 @@ export function MappingsManagement() {
 
   // 카테고리 변경 핸들러
   const handleCategoryChange = (mappingId: string, newCategory: string) => {
-    // 로컬 상태 업데이트
     setCategoryMappings((prev) =>
       prev.map((m) => (m.id === mappingId ? { ...m, category: newCategory } : m))
     );
-    // 상세 뷰의 관련 매핑도 업데이트
     if (relatedCategoryMapping?.id === mappingId) {
       setRelatedCategoryMapping({ ...relatedCategoryMapping, category: newCategory });
+    }
+  };
+
+  // 이용처명 변경 핸들러
+  const handleMerchantNameChange = (mappingId: string, newName: string) => {
+    setMerchantMappings((prev) =>
+      prev.map((m) => (m.id === mappingId ? { ...m, preferred_name: newName } : m))
+    );
+    if (relatedMerchantMapping?.id === mappingId) {
+      setRelatedMerchantMapping({ ...relatedMerchantMapping, preferred_name: newName });
+    }
+  };
+
+  // Owner 변경 핸들러
+  const handleOwnerChange = (type: 'category' | 'merchant', mappingId: string, newOwner: Owner | null) => {
+    const mappingOwner = newOwner as 'husband' | 'wife' | null;
+    if (type === 'category') {
+      setCategoryMappings((prev) =>
+        prev.map((m) => (m.id === mappingId ? { ...m, owner: mappingOwner } : m))
+      );
+      if (relatedCategoryMapping?.id === mappingId) {
+        setRelatedCategoryMapping({ ...relatedCategoryMapping, owner: mappingOwner });
+      }
+    } else {
+      setMerchantMappings((prev) =>
+        prev.map((m) => (m.id === mappingId ? { ...m, owner: mappingOwner } : m))
+      );
+      if (relatedMerchantMapping?.id === mappingId) {
+        setRelatedMerchantMapping({ ...relatedMerchantMapping, owner: mappingOwner });
+      }
     }
   };
 
@@ -672,6 +700,8 @@ export function MappingsManagement() {
         onRestore={handleRestore}
         onDelete={() => selectedMapping && handleDelete(selectedMappingType, selectedMapping.id)}
         onCategoryChange={handleCategoryChange}
+        onMerchantNameChange={handleMerchantNameChange}
+        onOwnerChange={handleOwnerChange}
         owner={currentUser}
       />
     );

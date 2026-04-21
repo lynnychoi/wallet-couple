@@ -151,6 +151,26 @@ export async function updateMerchantMapping(id: string, preferredName: string) {
   return { data: data as MerchantNameMapping, error: null };
 }
 
+export async function updateMappingOwner(
+  type: 'category' | 'merchant',
+  id: string,
+  newOwner: Owner | null
+) {
+  const tableName = type === 'category' ? 'category_mappings' : 'merchant_name_mappings';
+  const { data, error } = await supabase
+    .from(tableName)
+    .update({ owner: newOwner })
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) {
+    if (error.code === 'PGRST116') return { data: null, error: '매핑을 찾을 수 없습니다.' };
+    return { data: null, error: error.message };
+  }
+  return { data, error: null };
+}
+
 /**
  * 매핑 삭제
  * @param type 매핑 타입 (category | merchant)

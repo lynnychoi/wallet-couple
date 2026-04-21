@@ -6,14 +6,16 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, RotateCcw, Loader2, Clock, ChevronDown, Check } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Loader2, Clock, ChevronDown, Check, Pencil, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getBadgeColorClass } from '@/constants/colors';
+import { getBadgeColorClass, ownerTw } from '@/constants/colors';
 import { formatDate, formatDateTime } from '@/lib/utils/format';
 import { useCategories, type DynamicCategory } from '@/hooks/useCategories';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAppContext } from '@/contexts/AppContext';
 import type { Category, Owner } from '@/types';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 import type {
   CategoryMapping,
   MerchantNameMapping,
@@ -29,6 +31,8 @@ export interface MappingDetailViewProps {
   onRestore: (historyId: string) => Promise<void>;
   onDelete: () => void;
   onCategoryChange?: (mappingId: string, newCategory: string) => void;
+  onMerchantNameChange?: (mappingId: string, newName: string) => void;
+  onOwnerChange?: (type: 'category' | 'merchant', mappingId: string, newOwner: Owner | null) => void;
   owner?: Owner;
 }
 
@@ -45,15 +49,28 @@ export function MappingDetailView({
   onRestore,
   onDelete,
   onCategoryChange,
+  onMerchantNameChange,
+  onOwnerChange,
   owner,
 }: MappingDetailViewProps) {
   const queryClient = useQueryClient();
+  const { accountMode } = useAppContext();
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [isSavingCategory, setIsSavingCategory] = useState(false);
   const [localCategory, setLocalCategory] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // 이용처명 편집 상태
+  const [isEditingMerchant, setIsEditingMerchant] = useState(false);
+  const [merchantEditValue, setMerchantEditValue] = useState('');
+  const [isSavingMerchant, setIsSavingMerchant] = useState(false);
+  const merchantInputRef = useRef<HTMLInputElement>(null);
+
+  // owner 변경 상태
+  const [isSavingOwner, setIsSavingOwner] = useState(false);
+  const [localOwner, setLocalOwner] = useState<Owner | null | undefined>(undefined);
 
   // 카테고리 목록 조회
   const { data: categories = [] } = useCategories({ transactionType: 'expense' });
@@ -116,6 +133,73 @@ export function MappingDetailView({
     }
   };
 
+  // 이용처명 편집 시작
+  const handleStartEditMerchant = () => {
+    setMerchantEditValue(merchantMapping?.preferred_name || '');
+    setIsEditingMerchant(true);
+    setTimeout(() => merchantInputRef.current?.focus(), 50);
+  };
+
+  // 이용처명 저장
+  const handleSaveMerchant = async () => {
+    if (!merchantMapping || !merchantEditValue.trim()) return;
+    if (merchantEditValue.trim() === merchantMapping.preferred_name) {
+      setIsEditingMerchant(false);
+      return;
+    }
+
+    setIsSavingMerchant(true);
+    try {
+      const res = await fetch('/api/mappings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'merchant', id: merchantMapping.id, preferredName: merchantEditValue.trim() }),
+      });
+      const data = await res.json();
+      if (!data.success) { alert(`이용처명 변경 실패: ${data.error}`); return; }
+      onMerchantNameChange?.(merchantMapping.id, merchantEditValue.trim());
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      window.dispatchEvent(new CustomEvent('mapping-changed'));
+      setIsEditingMerchant(false);
+    } catch {
+      alert('이용처명 변경 중 오류가 발생했습니다.');
+    } finally {
+      setIsSavingMerchant(false);
+    }
+  };
+
+  // owner 변경
+  const handleOwnerChange = async (newOwner: Owner | null) => {
+    const targetMapping = categoryMapping || merchantMapping;
+    const type = categoryMapping ? 'category' : 'merchant';
+    if (!targetMapping) return;
+
+    const currentOwner = localOwner !== undefined ? localOwner : targetMapping.owner;
+    if (currentOwner === newOwner) return;
+
+    setIsSavingOwner(true);
+    setLocalOwner(newOwner);
+    try {
+      const res = await fetch('/api/mappings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, id: targetMapping.id, newOwner }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        setLocalOwner(undefined);
+        alert(`소유자 변경 실패: ${data.error}`);
+        return;
+      }
+      onOwnerChange?.(type, targetMapping.id, newOwner);
+    } catch {
+      setLocalOwner(undefined);
+      alert('소유자 변경 중 오류가 발생했습니다.');
+    } finally {
+      setIsSavingOwner(false);
+    }
+  };
+
   if (!categoryMapping && !merchantMapping) return null;
 
   const handleRestore = async (historyId: string) => {
@@ -137,10 +221,24 @@ export function MappingDetailView({
   const previousCategory = firstAffected?.originalCategory || '자동 분류';
 
   // 이용처명 변경 여부
-  const hasMerchantChange = merchantMapping && merchantMapping.original_pattern !== merchantMapping.preferred_name;
+  const currentPreferredName = merchantEditValue && isEditingMerchant
+    ? merchantEditValue
+    : merchantMapping?.preferred_name;
+  const hasMerchantChange = merchantMapping && merchantMapping.original_pattern !== currentPreferredName;
 
   // 원본 이용처명
   const originalMerchantName = merchantMapping?.original_pattern || categoryMapping?.pattern || '-';
+
+  // 현재 owner (로컬 변경 반영)
+  const displayOwner = localOwner !== undefined ? localOwner
+    : (categoryMapping?.owner ?? merchantMapping?.owner ?? null) as Owner | null;
+
+  // owner 선택지: couple 모드면 Terry/Lynn/공통, single이면 표시 안 함
+  const ownerOptions: { value: Owner | null; label: string }[] = [
+    { value: 'husband', label: OWNER_NAMES.husband },
+    { value: 'wife', label: OWNER_NAMES.wife },
+    { value: null, label: '공통' },
+  ];
 
   // 제거된 항목을 필터링한 거래 목록
   const visibleTransactions = historyData?.affectedTransactions?.filter(
@@ -171,9 +269,39 @@ export function MappingDetailView({
             <span className="text-xs text-slate-400 w-14 shrink-0">이용처명</span>
             <span className="flex-1 text-sm text-slate-600 truncate">{originalMerchantName}</span>
             <span className="text-slate-300 shrink-0">→</span>
-            <span className={`flex-1 text-sm truncate text-right ${hasMerchantChange ? 'text-brand-primary font-medium' : 'text-slate-400'}`}>
-              {hasMerchantChange ? merchantMapping!.preferred_name : '변경 없음'}
-            </span>
+            {merchantMapping ? (
+              isEditingMerchant ? (
+                <div className="flex items-center gap-1 flex-1 justify-end">
+                  <input
+                    ref={merchantInputRef}
+                    value={merchantEditValue}
+                    onChange={e => setMerchantEditValue(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') handleSaveMerchant(); if (e.key === 'Escape') setIsEditingMerchant(false); }}
+                    className="text-sm text-right border border-brand-primary/40 rounded-lg px-2 py-0.5 w-28 focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                  />
+                  {isSavingMerchant ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400 shrink-0" />
+                  ) : (
+                    <>
+                      <button onClick={handleSaveMerchant} className="p-1 text-brand-primary hover:bg-brand-primary/10 rounded"><Check className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => setIsEditingMerchant(false)} className="p-1 text-slate-400 hover:bg-slate-200 rounded"><X className="w-3.5 h-3.5" /></button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <button
+                  onClick={handleStartEditMerchant}
+                  className="flex items-center gap-1 group"
+                >
+                  <span className={`text-sm ${hasMerchantChange ? 'text-brand-primary font-medium' : 'text-slate-400'}`}>
+                    {hasMerchantChange ? currentPreferredName : '변경 없음'}
+                  </span>
+                  <Pencil className="w-3 h-3 text-slate-300 group-hover:text-slate-500 transition-colors" />
+                </button>
+              )
+            ) : (
+              <span className="text-sm text-slate-400 flex-1 text-right">변경 없음</span>
+            )}
           </div>
 
           {/* 카테고리 행 */}
@@ -241,6 +369,34 @@ export function MappingDetailView({
             <span>{formatDateTime(mappingCreatedAt)}</span>
           </div>
         </div>
+
+        {/* Owner 선택 (couple 모드에서만 표시) */}
+        {accountMode === 'couple' && (
+          <div className="mt-3 pt-3 border-t border-slate-200">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400 w-14 shrink-0">적용 범위</span>
+              <div className="flex gap-1.5">
+                {ownerOptions.map(({ value, label }) => {
+                  const isSelected = displayOwner === value;
+                  const colorClass = value !== null ? ownerTw[value].bg : 'bg-slate-600';
+                  return (
+                    <button
+                      key={String(value)}
+                      onClick={() => handleOwnerChange(value)}
+                      disabled={isSavingOwner}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors disabled:opacity-50 ${
+                        isSelected ? `${colorClass} text-white` : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+                {isSavingOwner && <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-400 self-center" />}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 거래 목록 - 스크롤 영역 */}

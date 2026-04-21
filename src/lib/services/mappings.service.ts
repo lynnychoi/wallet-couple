@@ -6,6 +6,7 @@ import {
   getMerchantMappingById,
   updateCategoryMapping,
   updateMerchantMapping,
+  updateMappingOwner,
   deleteMapping,
   createMappingHistory,
   fetchMappingHistory,
@@ -130,6 +131,39 @@ export async function updateMerchantMappingWithHistory(
       previous_data: { preferred_name: prevData.preferred_name },
       new_data: { preferred_name: preferredName },
       owner: prevData.owner || null,
+    });
+  }
+
+  return { error: null, updated: true };
+}
+
+export async function updateMappingOwnerWithHistory(
+  type: 'category' | 'merchant',
+  id: string,
+  newOwner: Owner | null
+): Promise<{ error: string | null; updated: boolean }> {
+  const prev = type === 'category'
+    ? await getCategoryMappingById(id)
+    : await getMerchantMappingById(id);
+
+  if (prev.error) return { error: prev.error, updated: false };
+
+  const prevData = prev.data;
+  if (prevData && prevData.owner === newOwner) return { error: null, updated: false };
+
+  const updateResult = await updateMappingOwner(type, id, newOwner);
+  if (updateResult.error) return { error: updateResult.error, updated: false };
+
+  if (prevData) {
+    const ownerLabel = (o: Owner | null) => o ?? '공통';
+    await createMappingHistory({
+      action_type: 'update',
+      entity_type: 'mapping',
+      entity_id: id,
+      description: `매핑 소유자 변경: ${ownerLabel(prevData.owner as Owner | null)} → ${ownerLabel(newOwner)}`,
+      previous_data: { owner: prevData.owner },
+      new_data: { owner: newOwner },
+      owner: newOwner,
     });
   }
 
