@@ -6,6 +6,7 @@ import {
   getMerchantMappingById,
   updateCategoryMapping,
   updateMerchantMapping,
+  createMerchantMapping,
   updateMappingOwner,
   deleteMapping,
   createMappingHistory,
@@ -100,6 +101,27 @@ export async function updateCategoryMappingWithHistory(
   }
 
   return { error: null, updated: true };
+}
+
+export async function createMerchantMappingWithHistory(
+  originalPattern: string,
+  preferredName: string,
+  owner: Owner | null
+): Promise<{ error: string | null; data: import('@/lib/repositories/mappings.repo').MerchantNameMapping | null }> {
+  const result = await createMerchantMapping(originalPattern, preferredName, owner);
+  if (result.error) return { error: result.error, data: null };
+
+  await createMappingHistory({
+    action_type: 'create',
+    entity_type: 'mapping',
+    entity_id: result.data?.id || null,
+    description: `이용처명 매핑 생성: ${originalPattern} → ${preferredName}`,
+    previous_data: null,
+    new_data: { original_pattern: originalPattern, preferred_name: preferredName },
+    owner,
+  });
+
+  return { error: null, data: result.data };
 }
 
 export async function updateMerchantMappingWithHistory(

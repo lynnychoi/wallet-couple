@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   fetchAllMappings,
   saveCategoryMapping,
+  createMerchantMappingWithHistory,
   updateCategoryMappingWithHistory,
   updateMerchantMappingWithHistory,
   updateMappingOwnerWithHistory,
@@ -51,40 +52,56 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 interface SaveMappingRequest {
-  merchantName: string;
-  category: Category;
+  type?: 'category' | 'merchant';
+  // 카테고리 매핑
+  merchantName?: string;
+  category?: Category;
+  // 이용처명 매핑 신규 생성
+  originalPattern?: string;
+  preferredName?: string;
   owner?: Owner;
 }
 
 /**
  * POST /api/mappings
- * 수동 카테고리 매핑 저장
+ * 카테고리 매핑 저장 또는 이용처명 매핑 신규 생성
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const body: SaveMappingRequest = await request.json();
-    const { merchantName, category, owner } = body;
+    const { type, owner } = body;
 
+    if (type === 'merchant') {
+      const { originalPattern, preferredName } = body;
+      if (!originalPattern || !preferredName) {
+        return NextResponse.json(
+          { success: false, error: 'originalPattern과 preferredName이 필요합니다.' },
+          { status: 400 }
+        );
+      }
+      const result = await createMerchantMappingWithHistory(originalPattern, preferredName, owner ?? null);
+      if (result.error) {
+        return NextResponse.json({ success: false, error: result.error }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, data: result.data });
+    }
+
+    // 기존 카테고리 매핑 저장
+    const { merchantName, category } = body;
     if (!merchantName || !category) {
       return NextResponse.json(
         { success: false, error: 'merchantName과 category가 필요합니다.' },
         { status: 400 }
       );
     }
-
     if (!isValidCategory(category)) {
       return NextResponse.json(
         { success: false, error: '유효하지 않은 카테고리입니다.' },
         { status: 400 }
       );
     }
-
     await saveCategoryMapping(merchantName, category, owner);
-
-    return NextResponse.json({
-      success: true,
-      message: '매핑이 저장되었습니다.',
-    });
+    return NextResponse.json({ success: true, message: '매핑이 저장되었습니다.' });
   } catch (err) {
     return NextResponse.json(
       { success: false, error: `서버 오류: ${String(err)}` },

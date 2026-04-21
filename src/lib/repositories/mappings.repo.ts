@@ -133,6 +133,21 @@ export async function updateCategoryMapping(id: string, category: Category) {
   return { data: data as CategoryMapping, error: null };
 }
 
+export async function createMerchantMapping(
+  originalPattern: string,
+  preferredName: string,
+  owner: Owner | null
+) {
+  const { data, error } = await supabase
+    .from('merchant_name_mappings')
+    .insert({ original_pattern: originalPattern, preferred_name: preferredName, match_count: 0, owner })
+    .select()
+    .single();
+
+  if (error) return { data: null, error: error.message };
+  return { data: data as MerchantNameMapping, error: null };
+}
+
 export async function updateMerchantMapping(id: string, preferredName: string) {
   const { data, error } = await supabase
     .from('merchant_name_mappings')
