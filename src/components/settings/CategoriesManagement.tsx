@@ -1,21 +1,22 @@
 /**
- * 카테고리 관리 컴포넌트
- * 동적 카테고리 CRUD 및 정렬 관리
+ * 카테고리 관리
+ * - 항목 클릭 → 인라인 수정 폼
+ * - 순서 변경 버튼 → 드래그 앤 드롭 모드
+ * - 삭제 → 수정 폼 내부
  */
 
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Plus,
   Loader2,
   Layers,
   ArrowDownCircle,
   ArrowUpCircle,
-  Edit2,
-  Trash2,
-  ChevronDown,
-  ChevronUp,
+  GripVertical,
+  ArrowUpDown,
+  Check,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -29,11 +30,10 @@ import {
 } from '@/hooks/useCategories';
 import { CategoryForm, type CategoryFormData } from './CategoryForm';
 import { CategoryMigrationDialog } from './CategoryMigrationDialog';
-import { getColorPresets, ui } from '@/constants/colors';
+import { ui } from '@/constants/colors';
 import type { TransactionType } from '@/types';
 
 interface CategoriesManagementProps {
-  /** 초기 탭 */
   initialTab?: TransactionType;
 }
 
@@ -42,19 +42,24 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
   const [isAddMode, setIsAddMode] = useState(false);
   const [editingCategory, setEditingCategory] = useState<DynamicCategory | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<DynamicCategory | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  // API 훅
-  const { data: categories = [], isLoading, error, refetch } = useCategories({
-    transactionType: activeTab,
-  });
+  // 순서 변경 모드
+  const [isSortMode, setIsSortMode] = useState(false);
+  const [sortedCategories, setSortedCategories] = useState<DynamicCategory[]>([]);
+  const dragIndexRef = useRef<number | null>(null);
+  const dragOverIndexRef = useRef<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const { data: categories = [], isLoading, error, refetch } = useCategories({ transactionType: activeTab });
   const { mutate: createCategory, isPending: isCreating } = useCreateCategory();
   const { mutate: updateCategory, isPending: isUpdating } = useUpdateCategory();
   const { mutate: deleteCategory, isPending: isDeleting } = useDeleteCategory();
   const { mutate: reorderCategories, isPending: isReordering } = useReorderCategories();
 
-  // 색상 프리셋
-  const colorPresets = getColorPresets(activeTab);
+  // sort 모드 진입 시 로컬 목록 초기화
+  useEffect(() => {
+    if (isSortMode) setSortedCategories([...categories]);
+  }, [isSortMode, categories]);
 
   const resetForm = useCallback(() => {
     setIsAddMode(false);
@@ -64,97 +69,106 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
   const handleSubmit = (data: CategoryFormData) => {
     if (editingCategory) {
       updateCategory(
-        {
-          id: editingCategory.id,
-          data: {
-            name: data.name,
-            description: data.description,
-            chart_color: data.chartColor,
-            badge_class: data.badgeClass,
-            classification_type: data.classificationType,
-          },
-        },
-        {
-          onSuccess: () => {
-            resetForm();
-            refetch();
-          },
-        }
+        { id: editingCategory.id, data: { name: data.name, description: data.description, chart_color: data.chartColor, badge_class: data.badgeClass, classification_type: data.classificationType } },
+        { onSuccess: () => { resetForm(); refetch(); } }
       );
     } else {
       createCategory(
-        {
-          name: data.name,
-          description: data.description,
-          transaction_type: activeTab,
-          chart_color: data.chartColor,
-          badge_class: data.badgeClass,
-          classification_type: data.classificationType,
-        },
-        {
-          onSuccess: () => {
-            resetForm();
-            refetch();
-          },
-        }
+        { name: data.name, description: data.description, transaction_type: activeTab, chart_color: data.chartColor, badge_class: data.badgeClass, classification_type: data.classificationType },
+        { onSuccess: () => { resetForm(); refetch(); } }
       );
     }
   };
 
-  const handleEdit = (category: DynamicCategory) => {
-    setEditingCategory(category);
-    setIsAddMode(true);
-  };
-
   const handleDeleteConfirm = (replacementCategory: string) => {
     if (!deletingCategory) return;
-
     deleteCategory(
-      {
-        id: deletingCategory.id,
-        replacementCategory,
-        hard: false,
-      },
-      {
-        onSuccess: () => {
-          setDeletingCategory(null);
-          refetch();
-        },
-      }
+      { id: deletingCategory.id, replacementCategory, hard: false },
+      { onSuccess: () => { setDeletingCategory(null); resetForm(); refetch(); } }
     );
   };
 
-  const handleMoveUp = (index: number) => {
-    if (index === 0) return;
+  // 드래그 앤 드롭 (마우스)
+  const handleDragStart = (index: number) => {
+    dragIndexRef.current = index;
+  };
 
-    const newOrders = categories.map((cat, i) => ({
-      id: cat.id,
-      display_order: i === index ? categories[index - 1].display_order :
-                     i === index - 1 ? categories[index].display_order :
-                     cat.display_order,
-    }));
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (dragOverIndexRef.current !== index) {
+      dragOverIndexRef.current = index;
+      setDragOverIndex(index);
+    }
+  };
 
+  const handleDrop = (index: number) => {
+    const from = dragIndexRef.current;
+    if (from === null || from === index) {
+      dragIndexRef.current = null;
+      dragOverIndexRef.current = null;
+      setDragOverIndex(null);
+      return;
+    }
+    const next = [...sortedCategories];
+    const [moved] = next.splice(from, 1);
+    next.splice(index, 0, moved);
+    setSortedCategories(next);
+    dragIndexRef.current = null;
+    dragOverIndexRef.current = null;
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    dragIndexRef.current = null;
+    dragOverIndexRef.current = null;
+    setDragOverIndex(null);
+  };
+
+  // 터치 드래그 앤 드롭
+  const touchStartIndexRef = useRef<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleTouchStart = (index: number) => {
+    touchStartIndexRef.current = index;
+    dragIndexRef.current = index;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    const item = el?.closest('[data-sort-index]');
+    if (item) {
+      const idx = parseInt((item as HTMLElement).dataset.sortIndex ?? '-1');
+      if (idx >= 0 && dragOverIndexRef.current !== idx) {
+        dragOverIndexRef.current = idx;
+        setDragOverIndex(idx);
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    const from = dragIndexRef.current;
+    const to = dragOverIndexRef.current;
+    if (from !== null && to !== null && from !== to) {
+      const next = [...sortedCategories];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      setSortedCategories(next);
+    }
+    dragIndexRef.current = null;
+    dragOverIndexRef.current = null;
+    touchStartIndexRef.current = null;
+    setDragOverIndex(null);
+  };
+
+  const handleSaveSortOrder = () => {
+    const newOrders = sortedCategories.map((cat, i) => ({ id: cat.id, display_order: i }));
     reorderCategories(newOrders, {
-      onSuccess: () => refetch(),
+      onSuccess: () => { setIsSortMode(false); refetch(); },
     });
   };
 
-  const handleMoveDown = (index: number) => {
-    if (index === categories.length - 1) return;
-
-    const newOrders = categories.map((cat, i) => ({
-      id: cat.id,
-      display_order: i === index ? categories[index + 1].display_order :
-                     i === index + 1 ? categories[index].display_order :
-                     cat.display_order,
-    }));
-
-    reorderCategories(newOrders, {
-      onSuccess: () => refetch(),
-    });
-  };
-
-  // 로딩 상태
   if (isLoading) {
     return (
       <div className="space-y-3 py-4">
@@ -165,7 +179,6 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
     );
   }
 
-  // 에러 상태
   if (error) {
     return (
       <div className="py-8 text-center text-red-500">
@@ -177,27 +190,25 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
     );
   }
 
+  const displayList = isSortMode ? sortedCategories : categories;
+
   return (
     <div className="py-2">
       {/* 탭 */}
       <div className="flex gap-2 mb-4">
         <button
-          onClick={() => { setActiveTab('expense'); resetForm(); }}
+          onClick={() => { setActiveTab('expense'); resetForm(); setIsSortMode(false); }}
           className={`flex-1 py-2.5 text-sm font-medium rounded-xl transition-colors ${
-            activeTab === 'expense'
-              ? 'bg-brand-primary text-white'
-              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            activeTab === 'expense' ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >
           <ArrowDownCircle className="w-4 h-4 inline mr-1" />
           지출 ({categories.filter(c => c.transaction_type === 'expense').length || '...'})
         </button>
         <button
-          onClick={() => { setActiveTab('income'); resetForm(); }}
+          onClick={() => { setActiveTab('income'); resetForm(); setIsSortMode(false); }}
           className={`flex-1 py-2.5 text-sm font-medium rounded-xl transition-colors ${
-            activeTab === 'income'
-              ? `${ui.income.bgStrong} text-white`
-              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            activeTab === 'income' ? `${ui.income.bgStrong} text-white` : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           }`}
         >
           <ArrowUpCircle className="w-4 h-4 inline mr-1" />
@@ -205,45 +216,101 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
         </button>
       </div>
 
-      {/* 헤더 + 추가 버튼 */}
-      <div className="flex items-center justify-between mb-4">
+      {/* 헤더 */}
+      <div className="flex items-center justify-between mb-3">
         <div>
           <h3 className="font-medium text-slate-900">
             {activeTab === 'expense' ? '지출 카테고리' : '소득 카테고리'}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            카테고리를 추가하거나 수정할 수 있습니다
+            {isSortMode ? '드래그하여 순서를 변경하세요' : '항목을 탭하면 수정할 수 있습니다'}
           </p>
         </div>
-        <button
-          onClick={() => setIsAddMode(true)}
-          disabled={isAddMode}
-          className="p-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary-hover disabled:opacity-50"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
+        <div className="flex gap-2">
+          {!isSortMode && (
+            <>
+              <button
+                onClick={() => { setIsSortMode(true); resetForm(); }}
+                disabled={categories.length < 2}
+                className="p-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 disabled:opacity-30"
+                title="순서 변경"
+              >
+                <ArrowUpDown className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => { setIsAddMode(true); setEditingCategory(null); }}
+                disabled={isAddMode}
+                className="p-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary-hover disabled:opacity-50"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          {isSortMode && (
+            <>
+              <button
+                onClick={() => setIsSortMode(false)}
+                className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200"
+              >
+                취소
+              </button>
+              <button
+                onClick={handleSaveSortOrder}
+                disabled={isReordering}
+                className="px-3 py-1.5 text-xs font-medium text-white bg-brand-primary rounded-lg hover:bg-brand-primary-hover disabled:opacity-50 flex items-center gap-1"
+              >
+                {isReordering ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                저장
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* 카테고리 추가/수정 폼 */}
+      {/* 추가/수정 폼 */}
       {isAddMode && (
         <CategoryForm
           category={editingCategory}
-          colorPresets={colorPresets}
           isLoading={isCreating || isUpdating}
           onSubmit={handleSubmit}
           onCancel={resetForm}
+          onDelete={editingCategory ? () => setDeletingCategory(editingCategory) : undefined}
+          isDeleting={isDeleting}
         />
       )}
 
       {/* 카테고리 목록 */}
-      <div className="space-y-2">
-        {categories.map((category, index) => (
-          <div
-            key={category.id}
-            className="bg-slate-50 rounded-xl overflow-hidden"
-          >
-            {/* 메인 행 */}
-            <div className="flex items-center gap-3 p-3">
+      <div className="space-y-2" ref={listRef}>
+        {displayList.map((category, index) => {
+          const isEditing = editingCategory?.id === category.id && isAddMode;
+          if (isEditing) return null; // 수정 폼이 위에 표시됨
+
+          return (
+            <div
+              key={category.id}
+              data-sort-index={index}
+              draggable={isSortMode}
+              onDragStart={isSortMode ? () => handleDragStart(index) : undefined}
+              onDragOver={isSortMode ? (e) => handleDragOver(e, index) : undefined}
+              onDrop={isSortMode ? () => handleDrop(index) : undefined}
+              onDragEnd={isSortMode ? handleDragEnd : undefined}
+              onTouchStart={isSortMode ? () => handleTouchStart(index) : undefined}
+              onTouchMove={isSortMode ? handleTouchMove : undefined}
+              onTouchEnd={isSortMode ? handleTouchEnd : undefined}
+              onClick={!isSortMode ? () => { setEditingCategory(category); setIsAddMode(true); } : undefined}
+              className={`flex items-center gap-3 p-3 rounded-xl border transition-all select-none ${
+                isSortMode
+                  ? dragOverIndex === index
+                    ? 'border-brand-primary bg-blue-50 shadow-md'
+                    : 'border-slate-200 bg-slate-50 cursor-grab active:cursor-grabbing'
+                  : 'border-transparent bg-slate-50 hover:bg-slate-100 cursor-pointer hover:border-slate-200'
+              }`}
+            >
+              {/* 드래그 핸들 (sort 모드) */}
+              {isSortMode && (
+                <GripVertical className="w-4 h-4 text-slate-400 shrink-0" />
+              )}
+
               {/* 색상 원 */}
               <div
                 className="w-8 h-8 rounded-full shrink-0 border-2 border-white shadow-sm"
@@ -252,86 +319,27 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
 
               {/* 카테고리 정보 */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-slate-900 text-sm truncate">
-                    {category.name}
-                  </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-medium text-slate-900 text-sm truncate">{category.name}</span>
                   {category.is_system && (
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-600">
-                      기본
-                    </Badge>
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-blue-100 text-blue-600">기본</Badge>
                   )}
                   {category.classification_type === 'ai' && (
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-indigo-100 text-indigo-600">
-                      AI
-                    </Badge>
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-indigo-100 text-indigo-600">AI</Badge>
                   )}
                 </div>
                 {category.description && (
-                  <p className="text-xs text-slate-400 mt-0.5 truncate">
-                    {category.description}
-                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5 truncate">{category.description}</p>
                 )}
               </div>
 
               {/* 배지 미리보기 */}
-              <span className={`px-2 py-0.5 text-xs rounded-full ${category.badge_class}`}>
-                미리보기
+              <span className={`px-2 py-0.5 text-xs rounded-full shrink-0 ${category.badge_class}`}>
+                {category.name}
               </span>
-
-              {/* 확장/축소 버튼 */}
-              <button
-                onClick={() => setExpandedId(expandedId === category.id ? null : category.id)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg"
-              >
-                {expandedId === category.id ? (
-                  <ChevronUp className="w-4 h-4" />
-                ) : (
-                  <ChevronDown className="w-4 h-4" />
-                )}
-              </button>
             </div>
-
-            {/* 확장 패널 */}
-            {expandedId === category.id && (
-              <div className="px-3 pb-3 pt-1 border-t border-slate-200">
-                <div className="flex gap-2 justify-end">
-                  {/* 순서 변경 */}
-                  <button
-                    onClick={() => handleMoveUp(index)}
-                    disabled={index === 0 || isReordering}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg disabled:opacity-30"
-                  >
-                    <ChevronUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleMoveDown(index)}
-                    disabled={index === categories.length - 1 || isReordering}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg disabled:opacity-30"
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </button>
-
-                  {/* 수정 */}
-                  <button
-                    onClick={() => handleEdit(category)}
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-100 rounded-lg"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-
-                  {/* 삭제 */}
-                  <button
-                    onClick={() => setDeletingCategory(category)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-100 rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* 빈 상태 */}
@@ -339,10 +347,7 @@ export function CategoriesManagement({ initialTab = 'expense' }: CategoriesManag
         <div className="py-12 text-center text-slate-400">
           <Layers className="w-10 h-10 mx-auto mb-2 opacity-50" />
           <p className="text-sm">등록된 카테고리가 없습니다</p>
-          <button
-            onClick={() => setIsAddMode(true)}
-            className="mt-2 text-sm text-brand-primary hover:underline"
-          >
+          <button onClick={() => setIsAddMode(true)} className="mt-2 text-sm text-brand-primary hover:underline">
             카테고리 추가하기
           </button>
         </div>

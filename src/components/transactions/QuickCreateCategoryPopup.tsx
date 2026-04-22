@@ -5,23 +5,18 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Loader2, Check, X, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useCreateCategory } from '@/hooks/useCategories';
-import { getColorPresets, type ColorPreset } from '@/constants/colors';
+import { COLOR_FAMILIES, type ColorPreset } from '@/constants/colors/color-presets';
 import type { TransactionType, Owner } from '@/types';
 
 interface QuickCreateCategoryPopupProps {
-  /** 거래 유형 (지출/소득) */
   transactionType: TransactionType;
-  /** 생성 완료 시 콜백 */
   onCreated: (categoryName: string) => void;
-  /** 취소 콜백 */
   onCancel: () => void;
-  /** 소유자 (2인 계정에서 사용) */
   owner?: Owner | null;
-  /** 이용처명 (카테고리 매핑용) */
   merchantName?: string;
 }
 
@@ -30,23 +25,23 @@ export function QuickCreateCategoryPopup({
   onCreated,
   onCancel,
   owner,
-  merchantName,
 }: QuickCreateCategoryPopupProps) {
   const [name, setName] = useState('');
-  const [selectedPreset, setSelectedPreset] = useState<ColorPreset | null>(null);
+  const [selectedFamilyId, setSelectedFamilyId] = useState<string>(COLOR_FAMILIES[5].id); // 에메랄드 기본
+  const [selectedPreset, setSelectedPreset] = useState<ColorPreset>(COLOR_FAMILIES[5].tones[2]);
   const [error, setError] = useState<string | null>(null);
 
   const { mutate: createCategory, isPending } = useCreateCategory();
-  const colorPresets = getColorPresets(transactionType);
+  const selectedFamily = COLOR_FAMILIES.find(f => f.id === selectedFamilyId) ?? COLOR_FAMILIES[5];
 
-  // 기본 색상 선택
-  useEffect(() => {
-    setSelectedPreset(colorPresets[0]);
-  }, [colorPresets]);
+  const handleFamilySelect = (familyId: string) => {
+    setSelectedFamilyId(familyId);
+    const family = COLOR_FAMILIES.find(f => f.id === familyId)!;
+    setSelectedPreset(family.tones[2]);
+  };
 
-  const handleSubmit = async () => {
-    if (!name.trim() || !selectedPreset) return;
-
+  const handleSubmit = () => {
+    if (!name.trim()) return;
     setError(null);
 
     createCategory(
@@ -59,19 +54,11 @@ export function QuickCreateCategoryPopup({
         owner: owner || undefined,
       },
       {
-        onSuccess: () => {
-          // 카테고리 생성 성공 시 바로 콜백 호출
-          // 매핑 저장은 EditModal에서 "수정 완료" 시 처리됨
-          onCreated(name.trim());
-        },
-        onError: (err) => {
-          setError(err.message || '카테고리 생성에 실패했습니다.');
-        },
+        onSuccess: () => onCreated(name.trim()),
+        onError: (err) => setError(err.message || '카테고리 생성에 실패했습니다.'),
       }
     );
   };
-
-  const isValid = name.trim().length > 0 && selectedPreset !== null;
 
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
@@ -79,18 +66,14 @@ export function QuickCreateCategoryPopup({
         className="w-[calc(100%-2rem)] max-w-sm mx-auto bg-white rounded-2xl shadow-xl p-4 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 헤더 */}
         <div className="flex items-center justify-between">
           <h3 className="font-medium text-slate-900">새 카테고리</h3>
-          <button
-            onClick={onCancel}
-            className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg"
-          >
+          <button onClick={onCancel} className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* 이름 입력 */}
+        {/* 이름 */}
         <div>
           <label className="block text-xs text-slate-500 mb-1">카테고리명</label>
           <Input
@@ -103,50 +86,64 @@ export function QuickCreateCategoryPopup({
           />
         </div>
 
-        {/* 색상 선택 */}
+        {/* 색상 선택 - 2단계 */}
         <div>
           <label className="block text-xs text-slate-500 mb-2">색상</label>
-          <div className="flex flex-wrap gap-2">
-            {colorPresets.map((preset) => (
+
+          {/* 1단계: 계열 */}
+          <div className="flex flex-wrap gap-2 mb-2.5">
+            {COLOR_FAMILIES.map((family) => (
               <button
-                key={preset.color}
+                key={family.id}
                 type="button"
-                onClick={() => setSelectedPreset(preset)}
-                className={`relative w-7 h-7 rounded-full border-2 transition-all ${
-                  selectedPreset?.color === preset.color
-                    ? 'border-slate-900 scale-110'
-                    : 'border-white hover:scale-105'
+                onClick={() => handleFamilySelect(family.id)}
+                className={`w-6 h-6 rounded-full border-2 transition-all hover:scale-110 ${
+                  selectedFamilyId === family.id ? 'border-slate-800 scale-110 shadow' : 'border-white shadow-sm'
                 }`}
-                style={{ backgroundColor: preset.color }}
-                title={preset.name}
-              >
-                {selectedPreset?.color === preset.color && (
-                  <Check className="w-3.5 h-3.5 text-white absolute inset-0 m-auto" />
-                )}
-              </button>
+                style={{ backgroundColor: family.representative }}
+                title={family.name}
+              />
             ))}
+          </div>
+
+          {/* 2단계: 톤 */}
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-slate-400 shrink-0">{selectedFamily.name}</span>
+            <div className="flex gap-2">
+              {selectedFamily.tones.map((tone) => (
+                <button
+                  key={tone.color}
+                  type="button"
+                  onClick={() => setSelectedPreset(tone)}
+                  className={`relative w-7 h-7 rounded-full border-2 transition-all hover:scale-110 ${
+                    selectedPreset.color === tone.color ? 'border-slate-800 scale-110 shadow' : 'border-white shadow-sm'
+                  }`}
+                  style={{ backgroundColor: tone.color }}
+                >
+                  {selectedPreset.color === tone.color && (
+                    <Check className="w-3.5 h-3.5 text-white absolute inset-0 m-auto" />
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
         {/* 미리보기 */}
-        {selectedPreset && name && (
+        {name && (
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500">미리보기:</span>
-            <span className={`px-2 py-0.5 text-xs rounded-full ${selectedPreset.badge}`}>
-              {name}
-            </span>
+            <span className={`px-2 py-0.5 text-xs rounded-full ${selectedPreset.badge}`}>{name}</span>
           </div>
         )}
 
-        {/* 에러 메시지 */}
         {error && (
           <div className="flex items-center gap-2 p-2 bg-red-50 rounded-lg text-red-600 text-sm">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        {/* 버튼 */}
         <div className="flex gap-2">
           <button
             onClick={onCancel}
@@ -156,14 +153,10 @@ export function QuickCreateCategoryPopup({
           </button>
           <button
             onClick={handleSubmit}
-            disabled={!isValid || isPending}
+            disabled={!name.trim() || isPending}
             className="flex-1 py-2 text-sm font-medium text-white bg-brand-primary rounded-xl hover:bg-brand-primary-hover disabled:opacity-50"
           >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-            ) : (
-              '추가'
-            )}
+            {isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : '추가'}
           </button>
         </div>
       </div>
