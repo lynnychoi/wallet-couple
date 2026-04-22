@@ -17,6 +17,7 @@ import type { UpdateTransactionDto, Transaction, Category, MappingScope } from '
 import { isValidCategory } from '@/lib/utils/validation';
 import { formatNumber } from '@/lib/utils/format';
 import { saveCategoryMapping } from '@/lib/services/mappings.service';
+import { getCategories } from '@/lib/services/categories.service';
 import { extractPattern } from '@/lib/classifier';
 import { supabase } from '@/lib/supabase/client';
 
@@ -158,13 +159,26 @@ export async function PATCH(
     const updates: UpdateTransactionDto = {};
     let hasUpdates = false;
 
+    // 동적 카테고리 목록 (커스텀 카테고리 허용을 위해 미리 조회)
+    let dynamicCategoryNames: string[] = [];
+    if (body.category !== undefined) {
+      const catResult = await getCategories({ activeOnly: true });
+      if (catResult.success && catResult.data) {
+        dynamicCategoryNames = catResult.data.map((c) => c.name);
+      }
+    }
+
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
-        if (field === 'category' && !isValidCategory(body[field])) {
-          return NextResponse.json(
-            { success: false, error: '유효하지 않은 카테고리입니다.' },
-            { status: 400 }
-          );
+        if (field === 'category') {
+          const isHardcoded = isValidCategory(body[field]);
+          const isDynamic = dynamicCategoryNames.includes(body[field]);
+          if (!isHardcoded && !isDynamic) {
+            return NextResponse.json(
+              { success: false, error: '유효하지 않은 카테고리입니다.' },
+              { status: 400 }
+            );
+          }
         }
 
         if (field === 'amount') {
