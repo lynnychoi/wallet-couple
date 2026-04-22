@@ -58,7 +58,7 @@ describe('useTransactionEditFlow', () => {
       result.current.editModalProps.onFieldsChanged?.(baseTransaction, {
         merchant: { old: 'Test Store', new: 'New Store' },
         category: { old: '식료품', new: '쇼핑' },
-      }, true);
+      }, 'personal');
     });
 
     expect(result.current.similarModalProps?.open).toBe(false);
@@ -85,11 +85,11 @@ describe('useTransactionEditFlow', () => {
       result.current.openEdit(baseTransaction);
     });
 
-    // saveMapping = false로 전달
+    // scope = 'none'으로 전달 → initialSaveMapping false
     act(() => {
       result.current.editModalProps.onFieldsChanged?.(baseTransaction, {
         category: { old: '식료품', new: '쇼핑' },
-      }, false);
+      }, 'none');
     });
 
     expect(result.current.similarModalProps?.initialSaveMapping).toBe(false);

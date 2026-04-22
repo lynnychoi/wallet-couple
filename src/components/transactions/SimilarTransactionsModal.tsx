@@ -11,7 +11,7 @@ import { Sparkles } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import { getBadgeColorClass } from '@/constants/colors';
-import type { Transaction, Category } from '@/types';
+import type { Transaction, Category, MappingScope } from '@/types';
 import { TransactionBulkActionModal } from './TransactionBulkActionModal';
 
 // 변경 타입: 카테고리, 이용처명, 또는 둘 다
@@ -29,6 +29,8 @@ interface SimilarTransactionsModalProps {
   onBulkUpdated?: () => void;
   // EditModal에서 전달된 초기 체크박스 상태
   initialSaveMapping?: boolean;
+  // 나만/공통 여부 (similar 조회 범위 결정)
+  mappingScope?: MappingScope;
 }
 
 export function SimilarTransactionsModal({
@@ -40,6 +42,7 @@ export function SimilarTransactionsModal({
   newMerchantName,
   onBulkUpdated,
   initialSaveMapping = true,
+  mappingScope = 'personal',
 }: SimilarTransactionsModalProps) {
   const queryClient = useQueryClient();
   const [similarTransactions, setSimilarTransactions] = useState<Transaction[]>([]);
@@ -79,8 +82,9 @@ export function SimilarTransactionsModal({
         const params = new URLSearchParams({
           merchant: originalTransaction.merchant_name,
           exclude_id: originalTransaction.id,
-          transaction_type: originalTransaction.transaction_type, // 지출은 지출끼리, 소득은 소득끼리
-          owner: originalTransaction.owner, // 남편/아내 데이터 분리
+          transaction_type: originalTransaction.transaction_type,
+          // 공통이면 전체 owner 검색, 나만이면 해당 owner만
+          ...(mappingScope !== 'shared' && { owner: originalTransaction.owner }),
         });
 
         const res = await fetch(`/api/transactions/similar?${params}`);
@@ -249,6 +253,9 @@ export function SimilarTransactionsModal({
 
       // 결과 메시지
       resultMessage={result}
+
+      // owner 배지 항상 표시
+      showOwnerBadge={true}
     />
   );
 }

@@ -17,6 +17,8 @@ import {
 import type { Transaction } from '@/types';
 import { formatCurrency, formatShortDate } from '@/lib/utils/format';
 import { useModalBackHandler } from '@/hooks/useModalBackHandler';
+import { ownerTw } from '@/constants/colors';
+import { OWNER_NAMES } from '@/lib/ingestion/constants';
 
 // 색상 테마 정의
 export type ColorTheme = 'destructive' | 'primary';
@@ -87,6 +89,9 @@ export interface TransactionBulkActionModalProps {
   // 결과 메시지 (선택적)
   resultMessage?: string | null;
 
+  // owner 배지 표시 여부
+  showOwnerBadge?: boolean;
+
   // 테마
   colorTheme: ColorTheme;
 }
@@ -132,6 +137,9 @@ export function TransactionBulkActionModal({
 
   // 결과 메시지
   resultMessage,
+
+  // owner 배지
+  showOwnerBadge = false,
 
   // 테마
   colorTheme,
@@ -353,6 +361,11 @@ export function TransactionBulkActionModal({
                                       <span className="text-xs text-slate-700">
                                         {formatCurrency(tx.amount)}
                                       </span>
+                                      {showOwnerBadge && (
+                                        <span className={`text-xs px-1.5 py-0.5 rounded-full shrink-0 ${ownerTw[tx.owner].badge}`}>
+                                          {OWNER_NAMES[tx.owner]}
+                                        </span>
+                                      )}
                                     </div>
 
                                     {/* 제거 버튼 */}
