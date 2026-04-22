@@ -6,7 +6,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRightLeft, FolderOpen, RotateCcw, History, Smartphone, Download, Check, Tags, Share, LogOut } from 'lucide-react';
+import { ArrowRightLeft, FolderOpen, RotateCcw, History, Smartphone, Download, Check, Tags, Share, LogOut, Layers } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { FileManagement } from './FileManagement';
 import { MappingsManagement } from './MappingsManagement';
+import { CategoriesManagement } from './CategoriesManagement';
 import { HistoryModal } from './HistoryModal';
 import { ResetConfirmDialog } from './ResetConfirmDialog';
 import { useAppContext } from '@/contexts/AppContext';
@@ -60,6 +61,7 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [fileManagementOpen, setFileManagementOpen] = useState(false);
   const [mappingsManagementOpen, setMappingsManagementOpen] = useState(false);
+  const [categoriesManagementOpen, setCategoriesManagementOpen] = useState(false);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [desktopGuideOpen, setDesktopGuideOpen] = useState(false);
@@ -116,6 +118,13 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
     }, 100);
   };
 
+  const handleCategoriesManagementClick = () => {
+    setIsOpen(false);
+    setTimeout(() => {
+      setCategoriesManagementOpen(true);
+    }, 100);
+  };
+
   const handleInstallClick = async () => {
     setIsOpen(false);
     if (isIOS) {
@@ -158,6 +167,10 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
     setMappingsManagementOpen(false);
   }, []);
 
+  const handleCategoriesManagementClose = useCallback(() => {
+    setCategoriesManagementOpen(false);
+  }, []);
+
   const handleIosGuideClose = useCallback(() => {
     setIosGuideOpen(false);
   }, []);
@@ -184,6 +197,20 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
     modalId: 'settings-dropdown-mappings-management',
     disabled:
       fileManagementOpen ||
+      categoriesManagementOpen ||
+      resetDialogOpen ||
+      historyModalOpen ||
+      iosGuideOpen ||
+      desktopGuideOpen,
+  });
+
+  useModalBackHandler({
+    isOpen: categoriesManagementOpen,
+    onClose: handleCategoriesManagementClose,
+    modalId: 'settings-dropdown-categories-management',
+    disabled:
+      fileManagementOpen ||
+      mappingsManagementOpen ||
       resetDialogOpen ||
       historyModalOpen ||
       iosGuideOpen ||
@@ -290,7 +317,21 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
               </div>
             </button>
 
-            {/* 4. 변경 히스토리 */}
+            {/* 4. 카테고리 관리 */}
+            <button
+              onClick={handleCategoriesManagementClick}
+              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
+            >
+              <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center">
+                <Layers className="w-4 h-4 text-indigo-600" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium text-slate-900">카테고리 관리</p>
+                <p className="text-xs text-slate-500">지출/소득 카테고리 추가 및 수정</p>
+              </div>
+            </button>
+
+            {/* 5. 변경 히스토리 */}
             <button
               onClick={handleHistoryClick}
               className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors"
@@ -398,6 +439,23 @@ export function SettingsDropdown({ onUploadClick }: SettingsDropdownProps) {
           </DialogHeader>
           <div className="flex-1 overflow-y-auto -mx-6 px-6">
             <MappingsManagement />
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 카테고리 관리 모달 */}
+      <Dialog open={categoriesManagementOpen} onOpenChange={setCategoriesManagementOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md mx-auto rounded-2xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
+              카테고리 관리
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              지출 및 소득 카테고리를 관리합니다.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+            <CategoriesManagement />
           </div>
         </DialogContent>
       </Dialog>

@@ -197,7 +197,7 @@ export function SettingsSheet({ open, onOpenChange, onUploadClick }: SettingsShe
     <>
       {/* 설정 메뉴 시트 */}
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="rounded-t-3xl">
+        <SheetContent side="bottom" className="rounded-t-3xl max-h-[85vh] overflow-y-auto">
           <SheetHeader className="pb-4">
             <SheetTitle>설정</SheetTitle>
           </SheetHeader>
